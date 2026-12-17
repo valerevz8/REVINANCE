@@ -53,3 +53,9 @@ Kalau mau alamatnya jadi bagian dari domain Revelect kamu (misal `finance.revele
 
 - Setiap orang yang daftar akun sendiri = data mereka otomatis terpisah & aman (karena Row Level Security di Supabase).
 - Kalau mau ganti sistem login jadi satu sama Revelect trading (single login), itu langkah lanjutan — bilang aja nanti.
+
+## Tests
+
+- `npm test` builds a test copy of the app (Supabase replaced by an in-memory fake, clock pinned to 2026-12-18 WIB) and runs every `tests/**/*.test.mjs`: unit tests for money, dates, budgets, statement parsing and edge-function currency detection, plus integration tests that mount the real app in jsdom and check balances, debts, goals, recurring bills and imports.
+- `npm run lint` must have 0 errors (warnings are allowed).
+- GitHub Actions (`.github/workflows/ci.yml`) runs lint, tests and build on every push; Netlify runs `npm test` before building, so a failing test blocks the deploy.

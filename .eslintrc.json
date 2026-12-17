@@ -1,0 +1,19 @@
+{
+  "root": true,
+  "parserOptions": { "ecmaVersion": 2022, "sourceType": "module", "ecmaFeatures": { "jsx": true } },
+  "env": { "browser": true, "es2022": true },
+  "plugins": ["react", "react-hooks"],
+  "settings": { "react": { "version": "18" } },
+  "rules": {
+    "no-undef": "error",
+    "no-unused-vars": ["warn", { "args": "none" }],
+    "react/jsx-no-undef": "error",
+    "react-hooks/rules-of-hooks": "error",
+    "no-dupe-keys": "error",
+    "no-unreachable": "error",
+    "no-const-assign": "error",
+    "no-redeclare": "error",
+    "react/jsx-uses-vars": "error",
+    "react/jsx-uses-react": "error"
+  }
+}

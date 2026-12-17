@@ -2362,7 +2362,7 @@ function bioSet(uid, v) { try { if (v) localStorage.setItem(bioKey(uid), v); els
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = (str) => Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 async function bioSupported() {
-  try { return !!(window.PublicKeyCredential && navigator.credentials && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; }
+  try { return !!(window.PublicKeyCredential && navigator.credentials && await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; }
 }
 async function bioEnroll(uid, email) {
   const cred = await navigator.credentials.create({ publicKey: {

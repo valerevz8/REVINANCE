@@ -1,0 +1,21 @@
+# Runs on every push and pull request: lint (errors only), the test suite, and a production build.
+# Netlify runs `npm test` too before it deploys, so a failing test never reaches app.revinance.app.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
