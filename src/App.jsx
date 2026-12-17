@@ -192,7 +192,7 @@ const T = {
     editDraftTitle: 'Edit Draft', backToList: 'Balik ke Draft', removeDraftLabel: 'Hapus draft ini', itemNameLabel: 'Nama Item',
     recordAgain: 'Rekam Ulang',
     todayLabel: 'Hari Ini', thisWeekLabel: 'Minggu Ini', thisMonthLabel: 'Bulan Ini',
-    txCount: '{n} transaksi', leftLabel: 'sisa', reservedLabel: 'Dicadangkan', committedLabel: 'Komitmen',
+    txCount: '{n} transaksi', debtMonthLabel: 'Hutang bulan ini', debtPaidWord: 'dibayar', debtLeftLine: 'Sisa {amt} · {pct}% lagi', debtDoneLine: 'Semua tagihan bulan ini sudah dibayar', pSpendTab: 'Pengeluaran', pOtherTab: 'Hutang bulan ini', leftLabel: 'sisa', reservedLabel: 'Dicadangkan', committedLabel: 'Komitmen',
     balanceLabel: 'Saldo', calendarNoTx: 'Tidak ada transaksi di tanggal ini.', calendarSelectDate: 'Pilih tanggal untuk melihat detail.',
     calendarTitle: 'Kalender',
     dueToday: 'Hari ini', dueTomorrow: 'Besok', dueInDays: '{n} hari lagi', dueOverdue: 'Telat', dueOverdueDays: 'Telat {n} hari',
@@ -239,7 +239,7 @@ const T = {
     insightNoData: 'Belum cukup data untuk pola pengeluaran yang andal.',
     nextDueDate: 'Tanggal Jatuh Tempo', dueDateHint: 'Opsional. Isi kalau debt ini punya tanggal bayar spesifik yang ingin dipantau di Upcoming.',
     tenorMonths: 'Tenor (bulan)', installmentTotalHint: 'Otomatis dihitung dari cicilan/bulan × tenor — bisa diubah manual kalau beda.',
-    billPaidToast: 'Tagihan sudah dibayar', txToastOk: 'Transaksi berhasil dicatat', txToastOkN: '{n} transaksi berhasil dicatat', txToastUpdated: 'Transaksi berhasil diperbarui', txToastFail: 'Transaksi gagal dicatat',
+    billPaidToast: 'Tagihan dibayar tercatat.', billPaidSub: 'Tidak dihitung sebagai pengeluaran.', txToastOk: 'Transaksi berhasil dicatat', txToastOkN: '{n} transaksi berhasil dicatat', txToastUpdated: 'Transaksi berhasil diperbarui', txToastFail: 'Transaksi gagal dicatat',
     payInstallment: 'Bayar Cicilan',
     dueDayPick: 'Pilih tanggal', dueDayOpt: '{n}', safeInfoClose: 'Mengerti', safeInfoPeriod: 'Periode ini: {from} – {to}', safeInfoFormula: 'Aman Untuk Dipakai = Saldo − Komitmen − Dicadangkan', safeInfoNow: 'Saat ini',
     infoBalanceTitle: 'Saldo', infoBalanceBody: 'Total saldo dari semua akunmu saat ini.',
@@ -407,7 +407,7 @@ const T = {
     editDraftTitle: 'Edit Draft', backToList: 'Back to Draft List', removeDraftLabel: 'Remove this draft', itemNameLabel: 'Item Name',
     recordAgain: 'Record Again',
     todayLabel: 'Today', thisWeekLabel: 'This Week', thisMonthLabel: 'This Month',
-    txCount: '{n} transactions', leftLabel: 'left', reservedLabel: 'Reserved', committedLabel: 'Committed',
+    txCount: '{n} transactions', debtMonthLabel: 'Debt this month', debtPaidWord: 'paid', debtLeftLine: '{amt} left · {pct}% to go', debtDoneLine: 'All of this month\'s bills are paid', pSpendTab: 'Spending', pOtherTab: 'Debt this month', leftLabel: 'left', reservedLabel: 'Reserved', committedLabel: 'Committed',
     balanceLabel: 'Balance', calendarNoTx: 'No transactions on this date.', calendarSelectDate: 'Select a date to see details.',
     calendarTitle: 'Calendar',
     dueToday: 'Today', dueTomorrow: 'Tomorrow', dueInDays: 'in {n} days', dueOverdue: 'Overdue', dueOverdueDays: 'Overdue {n}d',
@@ -454,7 +454,7 @@ const T = {
     insightNoData: 'Not enough data yet for a reliable spending pattern.',
     nextDueDate: 'Due Date', dueDateHint: 'Optional. Fill this if this debt has a specific payment date you want tracked in Upcoming.',
     tenorMonths: 'Tenor (months)', installmentTotalHint: 'Auto-calculated from monthly payment × tenor — you can override it manually if it differs.',
-    billPaidToast: 'Bill paid', txToastOk: 'Transaction recorded', txToastOkN: '{n} transactions recorded', txToastUpdated: 'Transaction updated', txToastFail: 'Transaction could not be recorded',
+    billPaidToast: 'Bill payment recorded.', billPaidSub: 'Not counted as spending.', txToastOk: 'Transaction recorded', txToastOkN: '{n} transactions recorded', txToastUpdated: 'Transaction updated', txToastFail: 'Transaction could not be recorded',
     payInstallment: 'Pay Installment',
     dueDayPick: 'Select a day', dueDayOpt: '{n}', safeInfoClose: 'Got it', safeInfoPeriod: 'This period: {from} – {to}', safeInfoFormula: 'Safe to Spend = Balance − Committed − Reserved', safeInfoNow: 'Right now',
     infoBalanceTitle: 'Balance', infoBalanceBody: 'The total balance across all your accounts right now.',
@@ -3264,7 +3264,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   // iOS only lets audio start after a touch, so the audio context is created on the first tap and reused later.
   useEffect(() => { const evs = ['touchend', 'click', 'keydown']; const un = () => rvAudioUnlock(); evs.forEach(e => window.addEventListener(e, un, { passive: true })); return () => evs.forEach(e => window.removeEventListener(e, un)); }, []);
   useEffect(() => { const h = (e) => { const d = (e && e.detail) || {}; if (d.text) flashTxToast(!!d.ok, d.text); }; window.addEventListener('rv-toast', h); return () => window.removeEventListener('rv-toast', h); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  function flashTxToast(ok, text) { playTxSound(ok); setTxToast({ ok, text }); clearTimeout(txToastTimer.current); txToastTimer.current = setTimeout(() => setTxToast(null), ok ? 2400 : 3600); }
+  function flashTxToast(ok, text, sub) { playTxSound(ok); setTxToast({ ok, text, sub }); clearTimeout(txToastTimer.current); txToastTimer.current = setTimeout(() => setTxToast(null), ok ? 2400 : 3600); }
   // Over the daily allowance: one alert per day, only when a change made THIS session pushes today's spending over (never on load).
   const dailySpentNow = useMemo(() => dailySpentOf(transactions, todayISO()).sum, [transactions]); // eslint-disable-line react-hooks/exhaustive-deps
   const dailyPrev = useRef(null);
@@ -3599,6 +3599,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       /* already recorded earlier: nothing new to announce */
     } else {
       if (payload.type === 'investment') rvSavedKind('investment', !!payload.id, true);
+      else if (payload.type === 'debt_payment' && !payload.id) flashTxToast(true, t.billPaidToast, t.billPaidSub); // a payment is not spending: say it was recorded and where to see it
       else flashTxToast(true, payload.id ? t.txToastUpdated : t.txToastOk);
     }
   }
@@ -3843,7 +3844,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
         const { error: dueErr } = await supabase.from('finance_recurring').update({ next_due_date: nextDue }).eq('id', source.id);
         if (dueErr) { console.error('markUpcomingPaid: failed to advance next_due_date', dueErr); return false; }
         setRecurringItems(prev => prev.map(r => r.id === source.id ? { ...r, nextDueDate: nextDue } : r));
-        flashTxToast(true, t.billPaidToast);
+        flashTxToast(true, t.billPaidToast); // a recurring bill (electricity, subscription...) IS spending: no "not counted" line
         return true;
       }
       // Debt-sourced items need an account picked first (see openDebtPayPrompt) — this
@@ -3872,7 +3873,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     { const dd = debtsRaw.find(d => d.id === did);
       const monthly = dd && (dd.debtType === 'installment' || (dd.debtType === 'card' && Number(dd.tenorMonths) > 1));
       if (!monthly) await clearDebtDueDate(did); } // instalments and paylater instalments already moved to next month inside addTransaction
-    flashTxToast(true, t.billPaidToast);
+    flashTxToast(true, t.billPaidToast, t.billPaidSub);
     return true;
   }
   async function saveBudgets(cleaned) {
@@ -4286,7 +4287,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       {whatsNew && <WhatsNewModal lang={lang} mode={whatsNew} onClose={closeWhatsNew} />}
       <div className="fc-toast-stack">
       {warnToast && <div className="fc-toast fc-toast-error" style={toastStyle(warnToast)} role="alert" data-testid="funds-toast">{warnToast}</div>}
-      {txToast && <div className={`fc-toast ${txToast.ok ? 'fc-toast-success' : 'fc-toast-error fc-toast-x'}`} style={toastStyle(txToast.text)} role={txToast.ok ? 'status' : 'alert'} data-testid="tx-toast">{txToast.text}</div>}
+      {txToast && <div className={`fc-toast ${txToast.ok ? 'fc-toast-success' : 'fc-toast-error fc-toast-x'}`} style={toastStyle(txToast.text)} role={txToast.ok ? 'status' : 'alert'} data-testid="tx-toast">{txToast.text}{txToast.sub && <span className="fc-toast-sub">{txToast.sub}</span>}</div>}
       {trialToast && <div className={`fc-toast${subInfo?.trialNotice?.ok ? " fc-toast-success" : ""}`} style={toastStyle(trialToast)} role="status" data-testid="trial-toast">{trialToast}</div>}
       {gmailToast && (
         <div className={`fc-toast ${gmailToast.status === 'success' ? 'fc-toast-success' : 'fc-toast-error'}`} style={toastStyle(gmailToast.status === 'success' ? t.gmailConnectSuccess : t.gmailConnectError)}>
@@ -5978,6 +5979,16 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
   const inRange = (dateStr, start, end) => { const k = String(dateStr).slice(0, 10); return k >= toLocalISO(start) && k <= toLocalISO(end); }; // ISO day compare: no UTC-vs-local drift (it used to drop the last day of the week for UTC+ timezones)
   const weekTx = (transactions || []).filter(tx => (isSpendTx(tx)) && inRange(tx.date, weekAgo, weekEnd));
   const weekTotal = weekTx.reduce((s, tx) => s + Number(tx.amount), 0);
+  // Second page of the period tiles (swipe, never the first thing Home shows): this month's debt / card / paylater bills, paid vs still due.
+  // Only exists in a month that has such bills; otherwise there is no second page and no dots.
+  const monthDebtTx = homeMonthTx.filter(tx => tx.type === 'debt_payment');
+  const debtPaidMonth = monthDebtTx.reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
+  const monthEndISO = toLocalISO(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  const debtDueMonth = buildUpcomingList([], debts, today, Math.max(1, isoDayNum(monthEndISO) - isoDayNum(today) + 1)).reduce((s, r) => s + (Number(r.amount) || 0), 0); // still to pay this month (overdue included)
+  const debtMonthTotal = debtPaidMonth + debtDueMonth;
+  const debtPct = debtMonthTotal > 0 ? Math.min(100, Math.round(debtPaidMonth / debtMonthTotal * 100)) : 0;
+  const showDebtPage = debtMonthTotal > 0.5;
+  const periodRef = useRef(null); const [periodIdx, setPeriodIdx] = useState(0);
   const weekByCat = {};
   weekTx.forEach(tx => { const k = catKey(tx); if (k) weekByCat[k] = (weekByCat[k] || 0) + Number(tx.amount); });
   const weekTopCatEntry = Object.entries(weekByCat).sort((a, b) => b[1] - a[1])[0];
@@ -6155,7 +6166,8 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
           )}
 
           {/* TODAY / THIS WEEK / THIS MONTH */}
-          <div className="fc-period-grid">
+          <div className="fc-period-carousel" ref={periodRef} data-testid="period-carousel" onScroll={(e) => { const el = e.currentTarget; const i = el.clientWidth ? Math.round(el.scrollLeft / el.clientWidth) : 0; if (i !== periodIdx) setPeriodIdx(i); }}>
+          <div className="fc-period-grid fc-period-page">
             <div className="fc-period-card">
               <div className="fc-period-label">{t.todayLabel}</div>
               <div className="fc-period-amount">{fmtIDR(todayExpenseTotal)}</div>
@@ -6172,6 +6184,24 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
               <div className="fc-period-count">{t.txCount.replace('{n}', homeMonthExpenseTx.length)}</div>
             </div>
           </div>
+          {showDebtPage && (
+            <div className="fc-period-page fc-debtpage" data-testid="period-page-2">
+                <div className="fc-debtcard fc-debtcard-b" data-testid="debt-card">
+                  <div className="fc-debtring" style={{ '--p': debtPct }}><span>{debtPct}%</span></div>
+                  <div className="fc-debtcard-main">
+                    <div className="fc-period-label">{t.debtMonthLabel}</div>
+                    <div className="fc-debtcard-amt">{fmtIDR(debtPaidMonth)} <em>{t.debtPaidWord}</em></div>
+                    <div className="fc-debtcard-sub">{debtDueMonth > 0.5 ? t.debtLeftLine.replace('{amt}', fmtIDR(debtDueMonth)).replace('{pct}', 100 - debtPct) : t.debtDoneLine}</div>
+                  </div>
+                </div>
+            </div>
+          )}
+          </div>
+          {showDebtPage && (
+            <div className="fc-hero-dots fc-period-dots" role="tablist">
+              {[0, 1].map((i) => <button key={i} type="button" role="tab" aria-selected={periodIdx === i} aria-label={i === 0 ? t.pSpendTab : t.pOtherTab} className={`fc-hero-dot${periodIdx === i ? ' on' : ''}`} onClick={() => { setPeriodIdx(i); const el = periodRef.current; if (el && el.scrollTo) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' }); }} />)}
+            </div>
+          )}
 
           {/* UPCOMING */}
           <div className="fc-section fc-section-upcoming">
@@ -14409,6 +14439,8 @@ const CSS = `
 .fc-toast { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 100; padding: 10px 18px; border-radius: 13px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,0.3); white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .fc-toast-success { background: #7c9a72; color: #14100c; }
 .fc-toast-error { background: #7A2020; color: #fff; }
+.fc-toast-sub { display: block; font-size: 11.5px; font-weight: 500; opacity: .85; margin-top: 3px; white-space: normal; }
+.fc-toast:has(.fc-toast-sub) { text-align: center; white-space: normal; width: max-content; max-width: calc(100vw - 32px); }
 .fc-voice-circle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 140px; height: 140px; border-radius: 50%; margin: 0 auto 16px; background: var(--fc-surface); border: 1px dashed var(--fc-border); color: var(--fc-text); cursor: pointer; position: relative; transition: border-color 0.25s ease; }
 .fc-voice-circle:hover { border-color: var(--fc-gold); }
 .fc-voice-circle-active { border-style: solid; border-color: var(--fc-gold); }
@@ -14458,6 +14490,25 @@ const CSS = `
 .fc-period-label { font-size: 10.5px; letter-spacing: 0.4px; text-transform: uppercase; color: var(--fc-text-dim); margin-bottom: 6px; }
 .fc-period-amount { font-size: 16px; font-weight: 700; color: var(--fc-text); line-height: 1.2; }
 .fc-period-count { font-size: 10.5px; color: var(--fc-text-dim); margin-top: 3px; }
+.fc-period-carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 0 8px; }
+.fc-period-carousel::-webkit-scrollbar { display: none; }
+.fc-period-carousel > .fc-period-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; margin-bottom: 0; }
+.fc-period-dots { margin-bottom: 22px; }
+.fc-period-carousel { align-items: flex-start; }
+.fc-period-carousel:not(:has(.fc-debtpage)) { margin-bottom: 22px; }
+.fc-debtpage { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; }
+.fc-debtcard { background: var(--fc-surface); border: 1px solid var(--fc-border-card, var(--fc-border)); border-radius: 18px; padding: 12px 14px; }
+.fc-debtcard-amt { font-size: 16px; font-weight: 700; color: var(--fc-text); line-height: 1.2; margin-top: 6px; }
+.fc-debtcard-amt em { font-style: normal; font-weight: 500; font-size: 11.5px; color: var(--fc-text-dim); }
+.fc-debtcard-b { display: flex; align-items: center; gap: 14px; }
+.fc-debtcard-b .fc-period-label { margin-bottom: 2px; }
+.fc-debtcard-b .fc-debtcard-amt { margin-top: 0; }
+.fc-debtcard-main { min-width: 0; flex: 1 1 auto; }
+.fc-debtcard-sub { font-size: 10.5px; color: var(--fc-text-dim); margin-top: 3px; }
+.fc-debtring { --p: 0; flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.fc-debtring::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--fc-gold-bright) calc(var(--p) * 1%), rgba(197,180,157,.16) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); }
+.fc-debtring span { position: relative; font-size: 12px; font-weight: 700; color: var(--fc-text); }
+
 
 .fc-budget-list { display: flex; flex-direction: column; gap: 14px; }
 .fc-budget-row-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
