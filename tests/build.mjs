@@ -26,13 +26,17 @@ const HOOK = "  if (typeof window !== 'undefined') window.__rv = { addTransactio
 src = src.replace(ANCHOR, HOOK + ANCHOR);
 
 src += `
+${['time', 'dates', 'money', 'debts', 'transactions', 'statement'].map((m) => `import * as __L${m} from './lib/${m}.js';`).join('\n')}
 export { FinanceApp };
-export const __T = { buildUpcomingList, etaFromDeposits, fmtRp, parseStmtDate, isSpendTx, budgetCycle, cycleDueDate, cardFeeCalc, calcInstallmentMonthly, calcInstallmentPrincipal, roundCcy, convertAmt, fxMerge, sumDisp, fmtMoney, dailySpentOf, etaCore, addMonthsISO, parseStmtNumber, stmtRowsToTx: typeof stmtRowsToTx !== 'undefined' ? stmtRowsToTx : null, tripDayCount, setCcy: (c) => { APP_CCY = c; } };
+const __lib = { ...__Ltime, ...__Ldates, ...__Lmoney, ...__Ldebts, ...__Ltransactions, ...__Lstatement };
+export const __T = { ...__lib, convertAmt, fxMerge, sumDisp, setCcy: (c) => { APP_CCY = c; } };
 export { React as __React };
 export { createRoot as __createRoot } from 'react-dom/client';
 export { DB as __DB } from './fakesupa.js';
 `;
 
+// the copy lives in tests/.build, so the app's own modules are imported from src/ by absolute path
+src = src.replaceAll("from './lib/", `from '${join(root, 'src', 'lib').replaceAll('\\', '/')}/`);
 writeFileSync(join(out, 'app.jsx'), src);
 copyFileSync(join(root, 'tests', 'support', 'fakesupa.js'), join(out, 'fakesupa.js'));
 await build({
