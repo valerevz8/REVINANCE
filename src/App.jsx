@@ -212,7 +212,7 @@ const T = {
     settingsProfile: 'PROFIL', profileName: 'Nama', bankNameLabel: 'Nama di bank', bankNameHint: 'Opsional. Isi nama lengkap persis seperti di rekening bank kamu. Dipakai waktu scan: resi atau transfer yang ditujukan ke nama ini otomatis dikenali sebagai pemasukan ke akun kamu, bukan pengeluaran.', spaceLabel: 'Ledger',
     settingsMoney: 'KEUANGAN', settingsGoals: 'Target Tabungan/Bulan', settingsBudget: 'Kategori & Budget', settingsRecurring: 'Transaksi Berulang', settingsReminders: 'Pengingat',
     savingsTargetLabel: 'Target Tabungan per Bulan', savingsTargetHint: 'Realisasinya bakal keliatan di halaman Review, dibandingin sama sisa uang (pemasukan − pengeluaran − bayar hutang) tiap bulan.',
-    settingsPreferences: 'PREFERENSI', settingsCurrency: 'Mata Uang', settingsFx: 'Kurs', fxUpdated: 'Diperbarui', fxUnavailable: 'Kurs terbaru tidak tersedia. Menampilkan kurs terakhir yang tersedia.', fxRefresh: 'Perbarui kurs', fxNoRate: 'Kurs belum tersedia. Coba lagi sebentar.', fxImpact: 'Akan memengaruhi akun sekitar', txCurrency: 'Mata uang transaksi', accCurrency: 'Mata uang akun', accCurrencyLocked: 'Mata uang akun tidak bisa diubah setelah dibuat.', debtImpact: 'Akan mengurangi hutang sekitar', ccyLocked: 'Mata uang tidak bisa diubah setelah dibuat.', itemCurrency: 'Mata uang', displayCurrencyNote: 'Mata uang tampilan untuk total dan ringkasan. Transaksi tetap dalam mata uang aslinya.', settingsLanguage: 'Bahasa', settingsNotifications: 'Notifikasi', settingsAppearance: 'Tampilan',
+    settingsPreferences: 'PREFERENSI', settingsCurrency: 'Mata Uang', settingsFx: 'Kurs', fxUpdated: 'Diperbarui', fxUnavailable: 'Kurs terbaru tidak tersedia. Menampilkan kurs terakhir yang tersedia.', settingsLoadFail: 'Pengaturan kamu belum berhasil dimuat. Periksa koneksi lalu muat ulang.', settingsRetry: 'Muat ulang', fxGap: 'Kurs mata uang asing belum tersedia. Saldo, tagihan, dan transaksi non-Rupiah belum ikut dihitung sampai kurs berhasil dimuat (perlu koneksi internet).', fxRefresh: 'Perbarui kurs', fxNoRate: 'Kurs belum tersedia. Coba lagi sebentar.', fxImpact: 'Akan memengaruhi akun sekitar', txCurrency: 'Mata uang transaksi', accCurrency: 'Mata uang akun', accCurrencyLocked: 'Mata uang akun tidak bisa diubah setelah dibuat.', debtImpact: 'Akan mengurangi hutang sekitar', ccyLocked: 'Mata uang tidak bisa diubah setelah dibuat.', itemCurrency: 'Mata uang', displayCurrencyNote: 'Mata uang tampilan untuk total dan ringkasan. Transaksi tetap dalam mata uang aslinya.', settingsLanguage: 'Bahasa', settingsNotifications: 'Notifikasi', settingsAppearance: 'Tampilan',
     trTitle: 'Transfer Antar Akun', trButton: 'Transfer', trFrom: 'Dari akun', trTo: 'Ke akun', trAmount: 'Jumlah', trReceived: 'Diterima', trRateNote: 'Dihitung dari kurs saat ini. Bisa kamu ubah kalau beda.', trNoRate: 'Kurs belum tersedia. Isi jumlah yang diterima manual.', trFee: 'Biaya admin (opsional)', trFeeNote: 'Dicatat sebagai pengeluaran dari akun asal.', trDate: 'Tanggal', trNote: 'Catatan (opsional)', trSubmit: 'Transfer', trOver: 'Saldo akun asal tidak cukup.', trFailed: 'Transfer gagal. Coba lagi ya.', trDone: 'Transfer berhasil', trRecent: 'Transfer terakhir', trUndo: 'Batalkan transfer', trUndoConfirm: 'Batalkan transfer ini? Saldo kedua akun dikembalikan.', trToLabel: 'Transfer ke {n}', trFromLabel: 'Transfer dari {n}',
     settingsBudgetGroup: 'ANGGARAN', settingsBudgetReset: 'Tanggal reset anggaran', budgetResetFirst: '1', budgetResetNote: 'Pilih tanggal gajian kamu. Anggaran di Beranda dihitung dari tanggal ini sampai sebelum tanggal yang sama bulan depan. Laporan & grafik bulanan tetap per bulan kalender. Tanggal 29–31 otomatis jadi akhir bulan di bulan yang lebih pendek.', budgetCycleLabel: 'Periode anggaran: {a} – {b}',
     settingsWeekStart: 'Awal Minggu', weekStartSunday: 'Minggu', weekStartMonday: 'Senin',
@@ -250,7 +250,7 @@ const T = {
     installmentCalcHint: 'Isi pokok + bunga + tenor → cicilan/bulan dihitung otomatis. Atau isi cicilan/bulan + bunga → pokok dihitung otomatis. Semuanya tetap bisa diubah manual.', interestBadge: 'Bunga {r}%/bln',
     installmentBadge: 'Cicilan', tenorProgress: 'Cicilan ke-{done} dari {total} bulan',
     remindMe: 'Pengingat', debtPaymentDueLabel: 'Bayar Debt',
-    connectGmail: 'Connect Gmail', syncGmail: 'Sync Gmail', gmailSoonTitle: 'Segera hadir', gmailSoonBody: 'Sync Gmail lagi kami siapkan. Nantinya Revinance bisa membaca email notifikasi transaksi dari bank atau e-wallet lu dan mengubahnya jadi catatan otomatis. Saat ini fitur ini belum bisa dipakai karena masih menunggu persetujuan dari Google.', gmailSoonAlt: 'Sementara itu, lu tetap bisa mencatat lewat scan struk, suara, atau input manual.', gmailSoonOk: 'Mengerti', gmailConnectSuccess: 'Gmail berhasil terhubung!',
+    connectGmail: 'Connect Gmail', syncGmail: 'Sync Gmail', gmailSoonTitle: 'Segera hadir', gmailSoonBody: 'Sync Gmail lagi kami siapkan. Nantinya Revinance bisa membaca email notifikasi transaksi dari bank atau e-wallet kamu dan mengubahnya jadi catatan otomatis. Saat ini fitur ini belum bisa dipakai karena masih menunggu persetujuan dari Google.', gmailSoonAlt: 'Sementara itu, kamu tetap bisa mencatat lewat scan struk, suara, atau input manual.', gmailSoonOk: 'Mengerti', gmailConnectSuccess: 'Gmail berhasil terhubung!',
     gmailConnectError: 'Gagal menghubungkan Gmail, coba lagi.', gmailSyncing: 'Nyari & baca email transaksi...',
     gmailNoNew: 'Tidak ada transaksi baru dari email.', gmailFoundCount: 'Ditemukan {n} transaksi. Pilih yang ingin dimasukkan:',
     gmailReauthNeeded: 'Koneksi Gmail perlu di-refresh. Coba hubungkan ulang.', importSelected: 'Memasukkan {n} Transaksi',
@@ -427,7 +427,7 @@ const T = {
     settingsProfile: 'PROFILE', profileName: 'Name', bankNameLabel: 'Name on your bank account', bankNameHint: 'Optional. Your full name exactly as it appears on your bank account. Used when scanning: a receipt or transfer addressed to this name is recognised as income into your account, not an expense.', spaceLabel: 'Ledger',
     settingsMoney: 'MONEY', settingsGoals: 'Monthly Savings Target', settingsBudget: 'Category & Budget', settingsRecurring: 'Recurring Transactions', settingsReminders: 'Reminders',
     savingsTargetLabel: 'Monthly Savings Target', savingsTargetHint: "Your progress will show on the Review page, compared against what's left each month (income − expenses − debt payments).",
-    settingsPreferences: 'PREFERENCES', settingsCurrency: 'Currency', settingsFx: 'Exchange rates', fxUpdated: 'Updated', fxUnavailable: 'Latest exchange rate unavailable. Showing last available rate.', fxRefresh: 'Refresh rates', fxNoRate: 'Exchange rate not available yet. Try again shortly.', fxImpact: 'Will affect the account by about', txCurrency: 'Transaction currency', accCurrency: 'Account currency', accCurrencyLocked: "Account currency can't be changed after it's created.", debtImpact: 'Will reduce the debt by about', ccyLocked: "Currency can't be changed after it's created.", itemCurrency: 'Currency', displayCurrencyNote: 'Display currency for totals and summaries. Transactions stay in their original currency.', settingsLanguage: 'Language', settingsNotifications: 'Notifications', settingsAppearance: 'Appearance',
+    settingsPreferences: 'PREFERENCES', settingsCurrency: 'Currency', settingsFx: 'Exchange rates', fxUpdated: 'Updated', fxUnavailable: 'Latest exchange rate unavailable. Showing last available rate.', settingsLoadFail: 'Your settings could not be loaded. Check your connection and reload.', settingsRetry: 'Reload', fxGap: 'Exchange rates are not available yet. Balances, bills and transactions in other currencies are not counted until rates load (needs an internet connection).', fxRefresh: 'Refresh rates', fxNoRate: 'Exchange rate not available yet. Try again shortly.', fxImpact: 'Will affect the account by about', txCurrency: 'Transaction currency', accCurrency: 'Account currency', accCurrencyLocked: "Account currency can't be changed after it's created.", debtImpact: 'Will reduce the debt by about', ccyLocked: "Currency can't be changed after it's created.", itemCurrency: 'Currency', displayCurrencyNote: 'Display currency for totals and summaries. Transactions stay in their original currency.', settingsLanguage: 'Language', settingsNotifications: 'Notifications', settingsAppearance: 'Appearance',
     trTitle: 'Transfer Between Accounts', trButton: 'Transfer', trFrom: 'From account', trTo: 'To account', trAmount: 'Amount', trReceived: 'Received', trRateNote: 'Calculated from the current rate. Edit it if yours differs.', trNoRate: 'No rate available. Enter the received amount manually.', trFee: 'Admin fee (optional)', trFeeNote: 'Recorded as an expense from the source account.', trDate: 'Date', trNote: 'Note (optional)', trSubmit: 'Transfer', trOver: 'Not enough balance in the source account.', trFailed: 'Transfer failed. Please try again.', trDone: 'Transfer complete', trRecent: 'Recent transfers', trUndo: 'Undo transfer', trUndoConfirm: 'Undo this transfer? Both balances are restored.', trToLabel: 'Transfer to {n}', trFromLabel: 'Transfer from {n}',
     settingsBudgetGroup: 'BUDGET', settingsBudgetReset: 'Budget reset day', budgetResetFirst: '1', budgetResetNote: 'Pick your payday. Budgets on Home run from this day until the day before the same date next month. Monthly reports & charts stay on calendar months. Days 29–31 fall back to the last day of shorter months.', budgetCycleLabel: 'Budget period: {a} – {b}',
     settingsWeekStart: 'Week Starts On', weekStartSunday: 'Sun', weekStartMonday: 'Mon',
@@ -1073,7 +1073,7 @@ function fmtNat(native, cur, baseIdr, fxMissing) {
 }
 function fmtRp(n) { // always rupiah
   const v = Math.round(n || 0);
-  return 'Rp' + v.toLocaleString('id-ID');
+  return (v < 0 ? '-Rp' : 'Rp') + Math.abs(v).toLocaleString('id-ID'); // -Rp1.250.000 (never "Rp-1.250.000" or "Rp-0")
 }
 // Format an amount that is ALREADY in `code` (original transaction / account amounts). Never converts.
 function fmtMoney(v, code) {
@@ -1170,8 +1170,7 @@ function clamp01(x) { return Math.max(0, Math.min(1, x)); }
 // If a debt already has an active recurring item pointing at it due in the same window, the
 // debt's own due_date entry is skipped so the same obligation is never counted twice.
 function buildUpcomingList(recurringItems, debts, todayStr, windowDays) {
-  const windowEnd = new Date(todayStr); windowEnd.setDate(windowEnd.getDate() + windowDays - 1);
-  const windowEndISO = toLocalISO(windowEnd);
+  const windowEndISO = isoAddDays(todayStr, windowDays - 1); // pure date math: same result in every time zone
   const items = [];
   // Recurring = income, monthly bills (electricity, subscriptions...) and investments only. Debts / instalments carry their own schedule (below).
   (recurringItems || []).forEach(r => {
@@ -1184,7 +1183,9 @@ function buildUpcomingList(recurringItems, debts, todayStr, windowDays) {
     if (Number(d.remaining) <= 0.005) return; // fully paid: nothing left to remind
     // Paylater installment: month 1 also carries the admin fee; the last bill is never more than what is left.
     const firstExtra = ((d.debtType === 'card' && Number(d.tenorMonths) > 1) || d.debtType === 'installment') && Number(d.nativeRemaining) >= Number(d.nativeTotal) - 0.005 ? Number(d.cardAdminFee) || 0 : 0;
-    const nPlan = d.nativeMonthlyPlan ? Math.min(Number(d.nativeMonthlyPlan) + firstExtra, Number(d.nativeRemaining) || Infinity) : 0;
+    let nPlan = d.nativeMonthlyPlan ? Math.min(Number(d.nativeMonthlyPlan) + firstExtra, Number(d.nativeRemaining) || Infinity) : 0;
+    // Rounding: 1.000.000 over 3 months is 333.333 x 3 = 999.999. The last bill absorbs the leftover instead of creating a tiny 4th bill.
+    if (nPlan) { const unit = Math.pow(10, -((CURRENCY_META[d.currency] || CURRENCY_META.IDR).dec)); const left = Number(d.nativeRemaining) - nPlan; if (left > 0 && left <= unit * Math.max(1, Number(d.tenorMonths) || 1) + 1e-9) nPlan = Number(d.nativeRemaining); }
     const fx = Number(d.nativeMonthlyPlan) > 0 ? Number(d.monthlyPlan) / Number(d.nativeMonthlyPlan) : 1;
     items.push({ id: `d-${d.id}`, source: 'debt', dueDate: d.dueDate, amount: nPlan ? nPlan * fx : Number(d.monthlyPlan || d.remaining || 0), nativeAmount: nPlan || Number(d.nativeMonthlyPlan || d.nativeRemaining || 0), currency: d.currency, category: null, debtId: d.id, debtName: d.name, reminders: d.reminders || [] });
   });
@@ -1196,8 +1197,7 @@ function buildUpcomingList(recurringItems, debts, todayStr, windowDays) {
 // Kept separate from buildUpcomingList on purpose: this is money coming IN, so it must never
 // be summed into committedUpcoming / safe-to-spend (which only counts money going OUT).
 function buildUpcomingReceivables(receivables, todayStr, windowDays) {
-  const windowEnd = new Date(todayStr); windowEnd.setDate(windowEnd.getDate() + windowDays - 1);
-  const windowEndISO = toLocalISO(windowEnd);
+  const windowEndISO = isoAddDays(todayStr, windowDays - 1);
   return (receivables || [])
     .filter(r => r.status !== 'paid' && r.dueDate && r.dueDate <= windowEndISO)
     .map(r => ({ id: `rc-${r.id}`, source: 'receivable', receivableId: r.id, dueDate: r.dueDate, amount: Number(r.amount || 0), nativeAmount: r.nativeAmount, currency: r.currency, name: r.name, category: null, reminders: [] }));
@@ -1219,7 +1219,8 @@ function toCamel(type) { if (type === 'debt_payment') return 'debtPayment'; retu
 // money moving out of the bank but NOT new spending (the spending was counted when the card was used) — so it is excluded from spend totals.
 const CARD_PAY_CAT = 'card_bill';
 const isCardPay = (tx) => tx.type === 'debt_payment' && tx.category === CARD_PAY_CAT;
-const isSpendTx = (tx) => tx.type === 'expense' || (tx.type === 'debt_payment' && tx.category !== CARD_PAY_CAT);
+// "Pengeluaran" = expenses only, on every screen (Home, Charts, Review, PDF). Paying a loan or a card bill is shown separately as debt payment, never as spending.
+const isSpendTx = (tx) => tx.type === 'expense';
 // Budget cycle: budgets reset on `resetDay` (1-31, clamped to short months) instead of the 1st.
 // Returns { from, to } ISO dates (inclusive) of the cycle containing `iso`. resetDay 1 === calendar month.
 function budgetCycle(iso, resetDay) {
@@ -1433,11 +1434,14 @@ function etaCore(total, spanDays, remaining, today) {
 }
 // Saving goal / emergency fund: pace since the FIRST deposit.
 function etaFromDeposits(deposits, remaining, today) {
-  const ds = (deposits || []).filter(d => d && d.date && Number(d.amount) > 0);
+  const all = (deposits || []).filter(d => d && d.date && Number(d.amount));
+  const ds = all.filter(d => Number(d.amount) > 0);
   if (!ds.length) return remaining > 0.005 ? { state: 'wait' } : { state: 'done' };
   const first = ds.reduce((m, d) => (d.date < m ? d.date : m), ds[0].date);
   const span = isoDayNum(today) - isoDayNum(first) + 1;
-  return etaCore(ds.reduce((a, d) => a + Number(d.amount), 0), span, remaining, today);
+  // NET pace: withdrawals (stored as negative deposits) slow the goal down, so they count too.
+  const net = all.filter(d => d.date >= first).reduce((a, d) => a + Number(d.amount), 0);
+  return etaCore(net, span, remaining, today);
 }
 // Monthly investment plan: pace since the start of the month; "late" when the projection lands after month end.
 function etaMonthPace(total, remaining, today) {
@@ -1762,6 +1766,7 @@ function mapTxRow(row) {
     id: row.id, date: row.date, type: row.type, category: row.category, debtId: row.debt_id, accountId: row.account_id || null, amount: Number(row.amount), note: row.note || '', receiptPath: row.receipt_path || null,
     currency: isCcy(row.currency) ? row.currency : 'IDR',
     accountAmount: row.account_amount != null ? Number(row.account_amount) : null,
+    balanceApplied: row.balance_applied !== false, // false = imported history row: it never changed the account balance
     debtAmount: row.debt_amount != null ? Number(row.debt_amount) : null, // frozen impact on the paid debt, in the DEBT's currency (debt payments only)
   };
 }
@@ -2626,6 +2631,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   // Home mode (Daily/Travel) + selected trip: per-device convenience, persisted defensively (storage may be unavailable).
   const [homeMode, setHomeModeState] = useState(() => { try { return localStorage.getItem('rv_home_mode') === 'travel' ? 'travel' : 'daily'; } catch { return 'daily'; } });
   const setHomeMode = (m) => { setHomeModeState(m); try { localStorage.setItem('rv_home_mode', m); } catch (e) { /* ignore */ } };
+  useEffect(() => { if (subInfo !== undefined && !isPro && homeMode === 'travel') setHomeMode('daily'); }, [subInfo, isPro, homeMode]); // eslint-disable-line -- Travel is Pro: a lapsed Pro opens in Daily, not on a lock
   const [travelCcy, setTravelCcyState] = useState(() => { try { const v = localStorage.getItem('rv_travel_ccy'); return v && isCcy(v) ? v : ''; } catch { return ''; } });
   const setTravelCcy = (c) => { setTravelCcyState(c); try { if (c) localStorage.setItem('rv_travel_ccy', c); else localStorage.removeItem('rv_travel_ccy'); } catch (e) { /* ignore */ } };
   const [selectedTripId, setSelectedTripIdState] = useState(() => { try { return localStorage.getItem('rv_trip_sel') || null; } catch { return null; } });
@@ -2682,8 +2688,11 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     APP_TZ = v; setAppTzState(v || '');
     try { if (v) localStorage.setItem(TZ_LS, v); else localStorage.removeItem(TZ_LS); } catch (e) { /* ignore */ }
     setSelectedMonth(monthKey(nowInTz()));
-    try { await supabase.auth.updateUser({ data: { timezone: v || '' } }); } catch (e) { /* best effort: stays on this device */ }
-    rvSaved();
+    let ok = true;
+    try { const { error } = await supabase.auth.updateUser({ data: { timezone: v || '' } }); if (error) { console.error('timezone save failed:', error); ok = false; } } catch (e) { ok = false; }
+    const devTz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return null; } })();
+    if (ok) await supabase.from('finance_notification_prefs').update({ tz: v || devTz || 'Asia/Jakarta' }).eq('user_id', userId); // reminders follow the chosen zone
+    rvSaved(ok);
   }
   useEffect(() => { // pick the zone up on another device (stored in the account's metadata)
     let off = false;
@@ -2733,10 +2742,12 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   }, []);
   async function changeCurrency(c) {
     if (!isPro && !FREE_CCY.includes(c)) return; // options are disabled for Free; this is just a guard
+    const prevCcy = APP_CCY;
     APP_CCY = isCcy(c) ? c : 'IDR';
     setAppCcy(APP_CCY);
     const { error: ccyErr } = await supabase.from('finance_settings').upsert({ user_id: userId, currency: APP_CCY }, { onConflict: 'user_id' });
     rvSaved(!ccyErr);
+    if (ccyErr) { APP_CCY = prevCcy; setAppCcy(prevCcy); return; } // not saved: keep showing what is really stored
     if (APP_CCY !== 'IDR' && (!fxReady('IDR', APP_CCY) || !FX_AT || Date.now() - FX_AT > FX_TTL_MS)) refreshFx(false);
   }
   // Hourly cache: load once on start, then re-check every 30 min (a no-op unless the cache is >~60 min old). No polling.
@@ -2758,8 +2769,13 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   // Average monthly spending of the last 90 days (IDR base) = the yardstick for "x months of expenses".
   const avgMonthlyExpenseIdr = useMemo(() => {
     const from = new Date(Date.now() - 90 * 86400000); const f = `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`;
-    const sum = transactions.filter(x => x.type === 'expense' && x.date >= f).reduce((a, x) => a + (Number(x.amount) || 0), 0);
-    return sum > 0 ? Math.round(sum / 3) : 0;
+    const exp = transactions.filter(x => x.type === 'expense');
+    const sum = exp.filter(x => x.date >= f).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+    if (!(sum > 0)) return 0;
+    // Divide by the days the user has ACTUALLY been recording (14-90), not always 3 months: a new user with 30 days of data is not averaged over 90.
+    const first = exp.reduce((m, x) => (x.date < m ? x.date : m), todayISO());
+    const span = Math.min(90, Math.max(14, isoDayNum(todayISO()) - isoDayNum(first) + 1));
+    return Math.round(sum / span * 30);
   }, [transactions]); // eslint-disable-line
   // Trip context for capture flows: ONLY while Travel Mode is showing an ACTIVE trip on Home. Daily Mode (or any other tab) => null => capture is unchanged.
   const currentTrip = resolveTrip(trips, selectedTripId, tripView);
@@ -2772,14 +2788,18 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   const investBudgets = useMemo(() => normBudgetMap(investBudgetsRaw), [investBudgetsRaw, fxTick]); // eslint-disable-line
   const investPlan = useMemo(() => { const sum = Object.values(investBudgets).reduce((s2, v) => s2 + (Number(v) || 0), 0); return sum > 0 ? sum : investPlanLegacy; }, [investBudgets, investPlanLegacy]);
   const fxProblem = FX_FAILED && (APP_CCY !== 'IDR' || accountsRaw.some(a => a.currency !== 'IDR') || transactionsRaw.some(x => x.currency !== 'IDR') || debtsRaw.some(x => x.currency !== 'IDR') || receivablesRaw.some(x => x.currency !== 'IDR') || savingGoalsRaw.some(x => x.currency !== 'IDR') || recurringRaw.some(x => x.currency !== 'IDR') || Object.values(budgetsRaw).some(x => x.currency !== 'IDR') || Object.values(investBudgetsRaw).some(x => x.currency !== 'IDR'));
+  // Some amounts could not be converted at all (no rate yet, e.g. first launch offline): those count as 0 until a rate arrives, so say so loudly.
+  const fxGap = accounts.some(a => a.fxMissing) || debts.some(d => d.fxMissing) || transactions.some(x => x.fxMissing) || receivables.some(r => r.fxMissing) || Object.entries(budgetsRaw || {}).some(([, v]) => v && v.currency && v.currency !== 'IDR' && toBaseIdr(v.amount, v.currency) === null);
   const [savingsTargetRaw, setSavingsTargetRaw] = useState({ amount: 0, currency: 'IDR' }); // original amount + its own currency
   const savingsTarget = useMemo(() => { const v = toBaseIdr(savingsTargetRaw.amount, savingsTargetRaw.currency); return v === null ? 0 : v; }, [savingsTargetRaw, fxTick]); // eslint-disable-line -- IDR-base view
   async function changeSavingsTarget(amount, currency) {
     const cur = isCcy(currency) ? currency : 'IDR';
+    const prev = savingsTargetRaw;
     setSavingsTargetRaw({ amount, currency: cur });
     // savings_target keeps the ORIGINAL amount; a legacy row without savings_target_currency is IDR.
     const { error } = await supabase.from('finance_settings').upsert({ user_id: userId, savings_target: amount, savings_target_currency: cur }, { onConflict: 'user_id' });
     rvSaved(!error);
+    if (error) setSavingsTargetRaw(prev);
   }
   const [dailyBudgetRaw, setDailyBudgetRaw] = useState({ amount: 0, currency: 'IDR' });
   const dailyBudget = useMemo(() => { const v = toBaseIdr(dailyBudgetRaw.amount, dailyBudgetRaw.currency); return v === null ? 0 : v; }, [dailyBudgetRaw, fxTick]); // eslint-disable-line -- IDR-base view
@@ -2787,15 +2807,19 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   const [showDailyBudgetModal, setShowDailyBudgetModal] = useState(false);
   async function changeDailyBudget(amount, currency, alertOn) {
     const cur = isCcy(currency) ? currency : 'IDR'; const amt = Number(amount) > 0 ? Number(amount) : 0;
+    const prev = dailyBudgetRaw, prevAlert = dailyBudgetAlert;
     setDailyBudgetRaw({ amount: amt, currency: cur }); setDailyBudgetAlert(!!alertOn);
     const { error } = await supabase.from('finance_settings').upsert({ user_id: userId, daily_budget: amt > 0 ? amt : null, daily_budget_currency: amt > 0 ? cur : null, daily_budget_alert: !!alertOn }, { onConflict: 'user_id' });
     rvSaved(!error);
+    if (error) { setDailyBudgetRaw(prev); setDailyBudgetAlert(prevAlert); }
   }
   const [weekStart, setWeekStartState] = useState('sunday');
   async function changeWeekStart(newStart) {
+    const prev = weekStart;
     setWeekStartState(newStart);
     const { error } = await supabase.from('finance_settings').upsert({ user_id: userId, week_start: newStart }, { onConflict: 'user_id' });
     rvSaved(!error);
+    if (error) setWeekStartState(prev);
   }
   const [allocPlan, setAllocPlan] = useState(AL_DEFAULT);
   async function changeAllocPlan(p, silent) {
@@ -2807,9 +2831,11 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   const [budgetResetDay, setBudgetResetDayState] = useState(1);
   async function changeBudgetResetDay(d) {
     const v = Math.min(31, Math.max(1, parseInt(d, 10) || 1));
+    const prev = budgetResetDay;
     setBudgetResetDayState(v);
     const { error } = await supabase.from('finance_settings').upsert({ user_id: userId, budget_reset_day: v }, { onConflict: 'user_id' });
     rvSaved(!error);
+    if (error) setBudgetResetDayState(prev);
   }
   const [showGmailSyncModal, setShowGmailSyncModal] = useState(false);
   const [showGmailSoon, setShowGmailSoon] = useState(false); // Gmail sync is paused until Google approves the restricted scope
@@ -2850,9 +2876,10 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   const [avatarUrl, setAvatarUrl] = useState(null);
   const [spaceName, setSpaceName] = useState('');
   const [showOnboardingWizard, setShowOnboardingWizard] = useState(false);
+  const [settingsFailed, setSettingsFailed] = useState(false); // settings could not be read: never treat the user as new, never overwrite their profile
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || settingsFailed) return;
     setShowOnboardingWizard(!displayName);
   }, [loaded, displayName]);
 
@@ -2875,6 +2902,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     return true;
   }
   async function updateProfile(name, space, bank) {
+    if (settingsFailed) { rvSaved(false, t.settingsLoadFail); return false; } // the real profile was never loaded: saving now would overwrite it
     const holder = String(bank || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     const { error } = await supabase.from('finance_settings').upsert(
       { user_id: userId, display_name: name, space_name: (space || '').trim() || null, bank_name: holder || null },
@@ -2967,7 +2995,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
         setInvestBudgets(ib);
         investTotal = Object.values(ib).reduce((s, v) => s + (Number(v.amount) || 0), 0);
       }
-      if (settingsRes.error) console.error('settings fetch failed:', settingsRes.error);
+      if (settingsRes.error) { console.error('settings fetch failed:', settingsRes.error); setSettingsFailed(true); }
       if (settingsRes.data?.language) setLang(settingsRes.data.language);
       if (settingsRes.data?.theme && settingsRes.data.theme !== theme) onThemeChange(settingsRes.data.theme);
       // Prefer the sum of per-category targets; fall back to the legacy single-number plan
@@ -2983,10 +3011,12 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       if (settingsRes.data && settingsRes.data.daily_budget_alert === false) setDailyBudgetAlert(false);
       if (settingsRes.data && settingsRes.data.recurring_in_home === false) setRecurringInHome(false);
       if (settingsRes.data?.savings_target != null) setSavingsTargetRaw({ amount: Number(settingsRes.data.savings_target), currency: isCcy(settingsRes.data.savings_target_currency) ? settingsRes.data.savings_target_currency : 'IDR' });
-      setDisplayName(settingsRes.data?.display_name || '');
-      APP_HOLDER = settingsRes.data?.bank_name || ''; setBankName(APP_HOLDER);
-      setSpaceName(settingsRes.data?.space_name || '');
-      setAvatarPath(settingsRes.data?.avatar_path || null);
+      if (!settingsRes.error) {
+        setDisplayName(settingsRes.data?.display_name || '');
+        APP_HOLDER = settingsRes.data?.bank_name || ''; setBankName(APP_HOLDER);
+        setSpaceName(settingsRes.data?.space_name || '');
+        setAvatarPath(settingsRes.data?.avatar_path || null);
+      }
       if (accountRes.data) setAccounts(sortAccounts(accountRes.data.map(mapAccountRow)));
       if (recurringRes.data) setRecurringItems(recurringRes.data.map(mapRecurringRow).filter(r => r.type !== 'debt_payment' && !r.debtId)); // debts own their schedule; legacy debt rows never show
       setLoaded(true);
@@ -3035,18 +3065,22 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
 
   async function changeTheme(newTheme) {
     onThemeChange(newTheme);
-    await supabase.from('finance_settings').upsert({ user_id: userId, theme: newTheme }, { onConflict: 'user_id' });
+    const { error } = await supabase.from('finance_settings').upsert({ user_id: userId, theme: newTheme }, { onConflict: 'user_id' });
+    if (error) { console.error('theme save failed:', error); rvSaved(false); }
   }
 
   async function changeLang(newLang) {
     setLang(newLang);
-    await supabase.from('finance_settings').upsert({ user_id: userId, language: newLang }, { onConflict: 'user_id' });
+    const { error } = await supabase.from('finance_settings').upsert({ user_id: userId, language: newLang }, { onConflict: 'user_id' });
+    if (error) { console.error('language save failed:', error); rvSaved(false); }
+    else await supabase.from('finance_notification_prefs').update({ lang: newLang }).eq('user_id', userId); // reminders arrive in the new language too
   }
 
   async function changeRecurringInHome(on) {
     setRecurringInHome(on);
     const { error } = await supabase.from('finance_settings').upsert({ user_id: userId, recurring_in_home: on }, { onConflict: 'user_id' });
     rvSaved(!error);
+    if (error) setRecurringInHome(!on);
   }
   async function changeNotifications(enabled) {
     setNotificationsEnabled(enabled);
@@ -3119,8 +3153,11 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     const wantsSpent = Object.entries(totals.byCatExpense || {}).reduce((a, [c, v]) => a + (alGroupOf(c, allocPlan.ov) === 'wants' ? Number(v) || 0 : 0), 0);
     const wantsPct = 100 - allocPlan.sp - allocPlan.np;
     const wantsBudget = Math.round(typical * wantsPct / 100);
+    // Category budgets left = the SAME figure Home shows: the current budget period (reset day), not the month picked in Review.
+    const cyc = budgetCycle(todayISO(), budgetResetDay); const cycSpent = {};
+    transactions.forEach(tx => { if (tx.type === 'expense' && tx.date >= cyc.from && tx.date <= cyc.to) cycSpent[tx.category] = (cycSpent[tx.category] || 0) + (Number(tx.amount) || 0); });
     const catLeft = {};
-    Object.entries(budgets || {}).forEach(([c, lim]) => { if (Number(lim) > 0) catLeft[c] = Math.round(Number(lim) - (Number(totals.byCatExpense?.[c]) || 0)); });
+    Object.entries(budgets || {}).forEach(([c, lim]) => { if (Number(lim) > 0) catLeft[c] = Math.round(Number(lim) - (Number(cycSpent[c]) || 0)); });
     return {
       typicalMonthlyIncome: typical, assumedWorkHoursPerMonth: 160, incomePerWorkHour: typical > 0 ? Math.round(typical / 160) : null,
       avgMonthlyExpense: avgMonthlyExpenseIdr || null,
@@ -3130,7 +3167,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       emergencyFund: emergencyGoal ? { target: Math.round(emergencyGoal.target), saved: Math.round(emergencyGoal.current), complete: !!emergencyGoal.completed, monthsOfSpendingCovered: avgMonthlyExpenseIdr > 0 ? Number((emergencyGoal.current / avgMonthlyExpenseIdr).toFixed(1)) : null } : null,
       totalAccountBalance: Math.round((accounts || []).reduce((a, x) => a + Number(x.balance || 0), 0)),
     };
-  }, [monthlyRows, totals, allocPlan, budgets, emergencyGoal, avgMonthlyExpenseIdr, accounts]); // eslint-disable-line
+  }, [monthlyRows, totals, allocPlan, budgets, emergencyGoal, avgMonthlyExpenseIdr, accounts, transactions, budgetResetDay]); // eslint-disable-line
 
   // Financial health score. Computed from the last (up to) 3 COMPLETED months, not the month in progress, so the first
   // days of a month (salary not in yet) can't tank it. The month in progress is shown separately ("so far"), without a score.
@@ -3186,12 +3223,13 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       if (c === null) { console.error('applyAccountDelta: FX unavailable, balance left untouched'); return; }
       d = roundCcy(c, accCur);
     }
-    const sum = Number(accRow.balance) + d;
-    const newBalance = accCur === 'IDR' ? sum : roundCcy(sum, accCur);
-    const { error: balErr } = await supabase.from('finance_accounts').update({ balance: newBalance }).eq('id', accountId);
-    if (balErr) { // the database guard refuses any change that would push an account below zero
+    // Atomic on the server (balance = balance + d in one statement), so two saves on the same account can never overwrite each other.
+    const { data: nbRow, error: balErr } = await supabase.rpc('rv_adjust_balance', { p_account: accountId, p_delta: d });
+    const newBalance = Number(nbRow);
+    if (balErr || !Number.isFinite(newBalance)) { // the database guard refuses any change that would push an account below zero
       console.error('balance update refused:', balErr);
-      const cur0 = Number(accRow.balance);
+      const { data: fresh } = await supabase.from('finance_accounts').select('balance').eq('id', accountId).single();
+      const cur0 = Number(fresh ? fresh.balance : accRow.balance);
       patchAccountsRef(accountId, a => ({ ...a, balance: cur0 }));
       setAccounts(prev => prev.map(a => a.id === accountId ? { ...a, balance: cur0 } : a));
       flashFundsBlocked();
@@ -3318,7 +3356,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
         const fc = cardFeeCalc(n, feePct, feeAdmin, false, cur, tenor);
         const feeNew = tenor > 1 ? 0 : roundCcy(n * feePct / 100, cur) + roundCcy(feeAdmin, cur);
         const billTotal = tenor > 1 ? fc.total : roundCcy(n + feeNew, cur);
-        const { data: nb, error: ce } = await supabase.from('finance_debts').insert({ user_id: userId, name: nm, total: billTotal, remaining: billTotal, monthly_plan: tenor > 1 ? fc.monthly : null, tenor_months: tenor > 1 ? tenor : null, principal: tenor > 1 ? n : null, interest_rate: tenor > 1 && feePct ? feePct : null, interest_type: tenor > 1 && feePct ? 'flat' : null, interest_period: tenor > 1 && feePct ? 'month' : null, due_date: due, reminders: ['H-3', 'H'], debt_type: 'card', currency: cur, card_interest_pct: feePct || null, card_admin_fee: feeAdmin || null, ...(tenor <= 1 && cycCut && cycDue ? { card_cutoff_day: cycCut, card_due_day: cycDue } : {}) }).select().single();
+        const { data: nb, error: ce } = await supabase.from('finance_debts').insert({ user_id: userId, name: nm, total: billTotal, remaining: billTotal, monthly_plan: tenor > 1 ? fc.monthly : null, tenor_months: tenor > 1 ? tenor : null, ...(tenor > 1 && /^\d{4}-\d{2}-\d{2}$/.test(String(due)) ? { card_due_day: Number(String(due).slice(8, 10)) } : {}), principal: tenor > 1 ? n : null, interest_rate: tenor > 1 && feePct ? feePct : null, interest_type: tenor > 1 && feePct ? 'flat' : null, interest_period: tenor > 1 && feePct ? 'month' : null, due_date: due, reminders: ['H-3', 'H'], debt_type: 'card', currency: cur, card_interest_pct: feePct || null, card_admin_fee: feeAdmin || null, ...(tenor <= 1 && cycCut && cycDue ? { card_cutoff_day: cycCut, card_due_day: cycDue } : {}) }).select().single();
         if (ce || !nb) { console.error('card bill create failed:', ce); return { error: ce || { message: 'card_bill_failed' } }; }
         setDebts(prev => [...prev, mapDebtRow(nb)]);
         cardBillId = nb.id; cardCreated = true;
@@ -3342,6 +3380,8 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
         const di = resolveDebtImpact({ cur, amount: Number(tx.amount), debtCur: payDebt.currency, frozen: null });
         if (di.error) { console.error('addTransaction blocked:', di.error); return { error: { message: di.error } }; }
         debtAmt = di.amt;
+        { const { data: fr } = await supabase.from('finance_debts').select('remaining').eq('id', tx.debtId).single(); if (fr) payDebt = { ...payDebt, remaining: Number(fr.remaining) }; }
+        debtAmt = roundCcy(Math.max(0, Math.min(debtAmt, Number(payDebt.remaining) || 0)), payDebt.currency); // the part that actually reduced the debt
         if (payDebt.debtType === 'card') tx = { ...tx, category: CARD_PAY_CAT }; // paying a card bill moves money, it is not new spending
       }
     }
@@ -3372,7 +3412,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       // A payment recorded on/after the due date settles the upcoming obligation — clear it
       // so it stops appearing in Upcoming. (User can set a new due_date for the next cycle.)
       if (debt.debtType === 'installment') updatePayload.due_date = newRemaining > 0.005 ? (debt.dueDate ? addMonthsISO(debt.dueDate, 1, debt.dueDay) : null) : null; // instalment: next month's payment, none once paid off
-      else if (debt.debtType === 'card' && Number(debt.tenorMonths) > 1 && debt.dueDate) updatePayload.due_date = newRemaining > 0.005 ? addMonthsISO(debt.dueDate, 1) : null; // paylater installment: next month's bill
+      else if (debt.debtType === 'card' && Number(debt.tenorMonths) > 1 && debt.dueDate) updatePayload.due_date = newRemaining > 0.005 ? addMonthsISO(debt.dueDate, 1, debt.cardDueDay) : null; // paylater installment: next month's bill (same day each month)
       else if (debt.dueDate && tx.date >= debt.dueDate) updatePayload.due_date = null;
       debtPersist = { debt, updatePayload };
     }
@@ -3406,7 +3446,12 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     if (error || !data) { console.error('transfer failed:', error); return { error: error || { message: 'transfer_failed' } }; }
     setTransfers(prev => [mapTransferRow(data), ...prev]);
     bumpLocalBalance(from.id, -roundCcy(amt, fromCur)); bumpLocalBalance(to.id, roundCcy(got, toCur));
-    await applyAccountDelta(from.id, -roundCcy(amt, fromCur), true);
+    if ((await applyAccountDelta(from.id, -roundCcy(amt, fromCur), true)) === false) { // refused by the balance guard: do not keep a transfer the balances do not show
+      bumpLocalBalance(to.id, -roundCcy(got, toCur));
+      await supabase.from('finance_transfers').delete().eq('id', data.id);
+      setTransfers(prev => prev.filter(x => x.id !== data.id));
+      return { error: { message: 'insufficient_funds', insufficient: true } };
+    }
     await applyAccountDelta(to.id, roundCcy(got, toCur), true);
     // Optional admin fee: a real expense leaving the source account (it appears in reports like any other expense).
     if (fee > 0) await addTransaction({ date: o.date, type: 'expense', category: 'other_expense', amount: fee, currency: fromCur, accountId: from.id, note: lang === 'id' ? 'Biaya transfer' : 'Transfer fee', debtId: null });
@@ -3420,28 +3465,61 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     setTransfers(prev => prev.filter(x => x.id !== id));
     if (tr.toId) { bumpLocalBalance(tr.toId, -tr.toAmount); await applyAccountDelta(tr.toId, -tr.toAmount, true); }
     if (tr.fromId) { bumpLocalBalance(tr.fromId, tr.fromAmount); await applyAccountDelta(tr.fromId, tr.fromAmount, true); }
+    // Its admin fee (saved as a separate expense right after the transfer) goes too, so the fee is not left behind.
+    const t0 = Date.parse(tr.createdAt);
+    const fee = Number.isFinite(t0) ? transactions.find(x => x.type === 'expense' && x.category === 'other_expense' && x.accountId === tr.fromId && x.date === tr.date
+      && (x.note === 'Biaya transfer' || x.note === 'Transfer fee') && Math.abs(Date.parse(x.createdAt) - t0) < 120000) : null;
+    if (fee) await deleteTransaction(fee.id);
   }
   async function deleteTransaction(id) {
     const original = transactions.find(tx => tx.id === id);
-    if (original?.accountId && wouldGoNegative(original.accountId, -txAccountDelta(original))) { flashFundsBlocked(); return; }
+    const accLinked = !!original?.accountId && original.balanceApplied !== false; // imported history rows never changed the balance
+    if (accLinked && wouldGoNegative(original.accountId, -txAccountDelta(original))) { flashFundsBlocked(); return { error: { message: 'insufficient_funds', insufficient: true } }; }
     const { error } = await supabase.from('finance_transactions').delete().eq('id', id);
-    if (!error) {
-      setTransactions(prev => prev.filter(tx => tx.id !== id));
-      if (original && original.type === 'expense' && original.debtId && !original.accountId) await adjustCardBill(original.debtId, -(Number(original.origAmount ?? original.amount) || 0), id);
-      if (original?.accountId) bumpLocalBalance(original.accountId, -txAccountDelta(original));
-      // reverses the EXACT impact frozen at creation (account currency), not today's FX
-      if (original?.accountId) await applyAccountDelta(original.accountId, -txAccountDelta(original), true);
+    if (error) { console.error('delete failed:', error); return { error }; }
+    setTransactions(prev => prev.filter(tx => tx.id !== id));
+    if (original && original.type === 'expense' && original.debtId && !original.accountId) await adjustCardBill(original.debtId, -(Number(original.origAmount ?? original.amount) || 0), id);
+    if (original && original.type === 'debt_payment' && original.debtId) await restoreDebtFromPayment(original);
+    if (accLinked) bumpLocalBalance(original.accountId, -txAccountDelta(original));
+    // reverses the EXACT impact frozen at creation (account currency), not today's FX
+    if (accLinked) await applyAccountDelta(original.accountId, -txAccountDelta(original), true);
+    return { ok: true };
+  }
+  // A deleted debt payment gives the debt back exactly what it took (debt currency, frozen at save time) and restores its schedule.
+  async function restoreDebtFromPayment(original) {
+    const { data: debtRow } = await supabase.from('finance_debts').select('remaining, total, currency, debt_type, due_date, due_day, tenor_months, card_due_day').eq('id', original.debtId).maybeSingle();
+    if (!debtRow) return; // the debt itself was deleted
+    const dCur = isCcy(debtRow.currency) ? debtRow.currency : 'IDR';
+    const amt = original.debtAmount != null ? original.debtAmount : (original.currency === dCur ? Number(original.origAmount) : convertAmt(Number(original.origAmount), original.currency, dCur));
+    if (!(Number(amt) > 0)) return;
+    const restored = roundCcy(Math.min(Number(debtRow.total) || Infinity, Number(debtRow.remaining) + Number(amt)), dCur);
+    const patch = { remaining: restored };
+    const monthly = debtRow.debt_type === 'installment' || (debtRow.debt_type === 'card' && Number(debtRow.tenor_months) > 1);
+    if (monthly) { // the payment had moved the schedule one month ahead (or cleared it): move it back
+      const day = debtRow.debt_type === 'installment' ? debtRow.due_day : debtRow.card_due_day;
+      if (debtRow.due_date) patch.due_date = addMonthsISO(debtRow.due_date, -1, day || undefined);
+      else if (day) patch.due_date = nearestDue(Number(day));
+    } else if (!debtRow.due_date && original.date) {
+      // a bill that this payment had settled is open again: a card statement goes back to its due day, anything else to the day it was paid
+      patch.due_date = debtRow.debt_type === 'card' && debtRow.card_due_day ? nearestDue(Number(debtRow.card_due_day)) : original.date;
     }
+    const { data: upd, error: ue } = await supabase.from('finance_debts').update(patch).eq('id', original.debtId).select().single();
+    if (ue || !upd) { console.error('restore debt after delete failed:', ue); return; }
+    setDebts(prev => prev.map(d => d.id === original.debtId ? mapDebtRow(upd) : d));
   }
   async function updateTransaction(updated) {
-    const original = transactions.find(tx => tx.id === updated.id);
-    if (!original) return;
+    const original0 = transactions.find(tx => tx.id === updated.id);
+    if (!original0) return { error: { message: 'not_found' } };
+    // An imported history row (balance_applied = false) stays a history row: editing it never moves the balance.
+    const hist = original0.balanceApplied === false;
+    const original = hist ? { ...original0, accountId: null } : original0;
+    if (hist) updated = { ...updated, accountId: null };
     // Resolve the NEW impact first so a missing FX rate aborts before anything is reverted.
     const cur = isCcy(updated.currency) ? updated.currency : original.currency;
     const newAccCur = await lookupAccountCurrency(updated.accountId);
     const unchanged = original.currency === cur && Number(original.origAmount) === Number(updated.amount) && (original.accountId || null) === (updated.accountId || null) && original.accAmount != null;
     const impact = resolveAccImpact({ cur, amount: Number(updated.amount), accCur: newAccCur, frozen: unchanged ? original.accAmount : null });
-    if (impact.error) { console.error('updateTransaction blocked:', impact.error); return; }
+    if (impact.error) { console.error('updateTransaction blocked:', impact.error); return { error: { message: impact.error } }; }
     const newAccAmt = impact.accAmt;
     {
       const nd = txAccountDelta({ type: updated.type, accAmount: newAccAmt, amount: updated.amount });
@@ -3449,7 +3527,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       const same = original.accountId && updated.accountId && original.accountId === updated.accountId;
       const bad = same ? wouldGoNegative(updated.accountId, nd, od)
         : ((original.accountId && wouldGoNegative(original.accountId, -od)) || (updated.accountId && wouldGoNegative(updated.accountId, nd)));
-      if (bad) { flashFundsBlocked(); return; }
+      if (bad) { flashFundsBlocked(); return { error: { message: 'insufficient_funds', insufficient: true } }; }
     }
     // New debt impact (debt currency), resolved up front so a missing rate aborts before anything is reverted.
     let newDebtAmt = null;
@@ -3458,7 +3536,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       if (nd) {
         const sameDebt = original.type === 'debt_payment' && original.debtId === updated.debtId && original.currency === cur && Number(original.origAmount) === Number(updated.amount) && original.debtAmount != null;
         const di = resolveDebtImpact({ cur, amount: Number(updated.amount), debtCur: nd.currency, frozen: sameDebt ? original.debtAmount : null });
-        if (di.error) { console.error('updateTransaction blocked:', di.error); return; }
+        if (di.error) { console.error('updateTransaction blocked:', di.error); return { error: { message: di.error } }; }
         newDebtAmt = di.amt;
       }
     }
@@ -3482,17 +3560,23 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     const isCardPurchase = original.type === 'expense' && !!original.debtId && !original.accountId;
     const payCardDebt = updated.type === 'debt_payment' && debtsRaw.find(d => d.id === updated.debtId)?.debtType === 'card';
     const { data, error } = await supabase.from('finance_transactions').update({
-      date: updated.date, type: updated.type, category: payCardDebt ? CARD_PAY_CAT : updated.category, debt_id: isCardPurchase ? original.debtId : updated.debtId, account_id: updated.accountId || null, amount: updated.amount, note: updated.note,
+      date: updated.date, type: updated.type, category: payCardDebt ? CARD_PAY_CAT : updated.category, debt_id: isCardPurchase ? original.debtId : updated.debtId, account_id: hist ? original0.accountId : (updated.accountId || null), amount: updated.amount, note: updated.note,
       currency: cur, account_amount: newAccAmt, debt_amount: isCardPurchase ? Number(updated.amount) : newDebtAmt, trip_id: updated.tripId || null,
     }).eq('id', updated.id).select().single();
-    if (error) { console.error(error); return; }
+    if (error) { console.error(error); return { error }; }
     setTransactions(prev => prev.map(tx => tx.id === updated.id ? mapTxRow(data) : tx));
     if (isCardPurchase) await adjustCardBill(original.debtId, Number(updated.amount) - (Number(original.origAmount ?? original.amount) || 0), updated.id); // the bill follows the edited amount
     // apply new debt impact (if now a debt payment)
     if (updated.type === 'debt_payment' && updated.debtId) {
       const { data: debtRow2 } = await supabase.from('finance_debts').select('remaining, currency, debt_type').eq('id', updated.debtId).single();
       if (debtRow2 && newDebtAmt != null) {
-        const newRemaining = roundCcy(Math.max(0, Number(debtRow2.remaining) - newDebtAmt), isCcy(debtRow2.currency) ? debtRow2.currency : 'IDR');
+        const dCur2 = isCcy(debtRow2.currency) ? debtRow2.currency : 'IDR';
+        const applied = roundCcy(Math.max(0, Math.min(newDebtAmt, Number(debtRow2.remaining) || 0)), dCur2); // never more than what was owed
+        const newRemaining = roundCcy(Number(debtRow2.remaining) - applied, dCur2);
+        if (applied !== newDebtAmt) { // keep the frozen impact = what really came off the debt, so a later edit/delete gives back exactly that
+          const { data: fixRow } = await supabase.from('finance_transactions').update({ debt_amount: applied }).eq('id', updated.id).select().single();
+          if (fixRow) setTransactions(prev => prev.map(tx => tx.id === updated.id ? mapTxRow(fixRow) : tx));
+        }
         const paidOff = debtRow2.debt_type === 'installment' && newRemaining <= 0.005; // nothing left to schedule
         await supabase.from('finance_debts').update({ remaining: newRemaining, ...(paidOff ? { due_date: null } : {}) }).eq('id', updated.debtId);
         setDebts(prev => prev.map(d => d.id === updated.debtId ? { ...d, remaining: newRemaining, ...(paidOff ? { dueDate: null } : {}) } : d));
@@ -3501,8 +3585,10 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     // apply new account impact
     if (updated.accountId) {
       const ndl = txAccountDelta({ type: updated.type, accAmount: newAccAmt, amount: updated.amount });
-      await applyAccountDelta(updated.accountId, sameAcct ? ndl - txAccountDelta(original) : ndl, true);
+      const ok = await applyAccountDelta(updated.accountId, sameAcct ? ndl - txAccountDelta(original) : ndl, true);
+      if (ok === false) return { error: { message: 'insufficient_funds', insufficient: true } };
     }
+    return { ok: true };
   }
   async function saveTransaction(payload) {
     const r = payload.id ? await updateTransaction(payload) : await addTransaction(payload);
@@ -3783,7 +3869,9 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     // unlike a generic logged payment, this action's whole intent is "this is done now",
     // so force-clear due_date unconditionally instead of relying on the date comparison
     // inside addTransaction (which only clears when paid on/after the due date).
-    if (debtsRaw.find(d => d.id === did)?.debtType !== 'installment') await clearDebtDueDate(did); // an instalment already moved to next month inside addTransaction
+    { const dd = debtsRaw.find(d => d.id === did);
+      const monthly = dd && (dd.debtType === 'installment' || (dd.debtType === 'card' && Number(dd.tenorMonths) > 1));
+      if (!monthly) await clearDebtDueDate(did); } // instalments and paylater instalments already moved to next month inside addTransaction
     flashTxToast(true, t.billPaidToast);
     return true;
   }
@@ -3932,14 +4020,16 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     const goal = savingGoalsRaw.find(g => g.id === id);
     if (!goal) return { error: 'missing' };
     const amt = Number(amount);
-    if (!(amt > 0) || amt > (Number(goal.current) || 0) + 0.005) return { error: 'too_much' };
+    let curNow = Number(goal.current) || 0;
+    { const { data: fg } = await supabase.from('finance_saving_goals').select('current_amount').eq('id', id).single(); if (fg) curNow = Number(fg.current_amount) || 0; } // fresh, never a stale screen value
+    if (!(amt > 0) || amt > curNow + 0.005) return { error: 'too_much' };
     let accImpact = null;
     if (accountId) {
       const accCur = await lookupAccountCurrency(accountId);
       accImpact = resolveAccImpact({ cur: goal.currency, amount: amt, accCur, frozen: null });
       if (accImpact.error) { console.error('withdrawGoal blocked:', accImpact.error); return { error: accImpact.error }; }
     }
-    const newCurrent = roundCcy(Math.max(0, (Number(goal.current) || 0) - amt), goal.currency);
+    const newCurrent = roundCcy(Math.max(0, curNow - amt), goal.currency);
     const { data, error } = await supabase.from('finance_saving_goals').update({ current_amount: newCurrent }).eq('id', id).select().single();
     if (error) { console.error('withdrawGoal failed:', error); return { error: 'failed' }; }
     setSavingGoals(prev => prev.map(g => g.id === id ? mapSavingGoalRow(data) : g));
@@ -3961,12 +4051,18 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       if (accImpact.error) { console.error('addGoalContribution blocked:', accImpact.error); return { error: accImpact.error }; }
       if (wouldGoNegative(accountId, -accImpact.accAmt)) { flashFundsBlocked(); return { error: 'insufficient_funds' }; }
     }
-    const newCurrent = roundCcy((Number(goal.current) || 0) + Number(amount), goal.currency);
+    let cur0 = Number(goal.current) || 0;
+    { const { data: fg } = await supabase.from('finance_saving_goals').select('current_amount').eq('id', id).single(); if (fg) cur0 = Number(fg.current_amount) || 0; } // fresh, never a stale screen value
+    const newCurrent = roundCcy(cur0 + Number(amount), goal.currency);
     const { data, error } = await supabase.from('finance_saving_goals')
       .update({ current_amount: newCurrent }).eq('id', id).select().single();
     if (!error) {
       setSavingGoals(prev => prev.map(g => g.id === id ? mapSavingGoalRow(data) : g));
-      if (accountId && accImpact) await applyAccountDelta(accountId, -accImpact.accAmt, true);
+      if (accountId && accImpact && (await applyAccountDelta(accountId, -accImpact.accAmt, true)) === false) { // the account could not pay: undo the deposit
+        const { data: back } = await supabase.from('finance_saving_goals').update({ current_amount: cur0 }).eq('id', id).select().single();
+        if (back) setSavingGoals(prev => prev.map(g => g.id === id ? mapSavingGoalRow(back) : g));
+        return { error: 'insufficient_funds' };
+      }
       try { // history row: powers 'latest deposits' and the reach-date estimate; the saved amount above does not depend on it
         const dep = { user_id: userId, goal_id: id, amount: Number(amount), currency: goal.currency, deposit_date: todayISO() };
         const { data: dr, error: de } = await supabase.from('finance_goal_deposits').insert(dep).select().single();
@@ -4004,7 +4100,12 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       if (!acc) return { error: { message: 'account_create_failed' } };
       toId = acc.id;
     }
-    return addTransfer({ fromId: it.accountId, toId, amount: tr.amount, toAmount: tr.amount, fee: tr.fee, date: it.date, note: (tr.note || '').slice(0, 80) });
+    // The draft amount is in the draft's currency: convert it into each account's own currency (no rate = refuse, never guess).
+    const fromAcc = accountsRef.current.find(a => a.id === it.accountId), toAcc = accountsRef.current.find(a => a.id === toId);
+    const fromCur = fromAcc && isCcy(fromAcc.currency) ? fromAcc.currency : 'IDR', toCur = toAcc && isCcy(toAcc.currency) ? toAcc.currency : cur;
+    const amtFrom = convertAmt(Number(tr.amount), cur, fromCur), amtTo = convertAmt(Number(tr.amount), cur, toCur), feeFrom = tr.fee ? convertAmt(Number(tr.fee), cur, fromCur) : 0;
+    if (amtFrom === null || amtTo === null || feeFrom === null) return { error: { message: 'fx_unavailable' } };
+    return addTransfer({ fromId: it.accountId, toId, amount: roundCcy(amtFrom, fromCur), toAmount: roundCcy(amtTo, toCur), fee: roundCcy(feeFrom, fromCur), date: it.date, note: (tr.note || '').slice(0, 80) });
   }
   async function reorderAccount(id, dir) { // swap with the neighbour, optimistic, persists the new 0..n order
     const list = accountsRaw; const i = list.findIndex(x => x.id === id); const j = i + dir;
@@ -4018,8 +4119,9 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     return true;
   }
   async function updateAccount(a) {
+    // Only write the balance when the user actually changed it: a rename must never overwrite money that moved meanwhile.
     const { data, error } = await supabase.from('finance_accounts').update({
-      name: a.name, type: a.type, balance: a.balance,
+      name: a.name, type: a.type, ...(a.balanceEdited === false ? {} : { balance: a.balance }),
     }).eq('id', a.id).select().single();
     if (!error) setAccounts(prev => prev.map(x => x.id === a.id ? mapAccountRow(data) : x));
     return !error;
@@ -4036,7 +4138,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     const a = accountsRaw.find(x => x.id === accountId); if (!a || !rows || !rows.length) return false;
     const cur = a.currency; const added = [];
     for (let i = 0; i < rows.length; i += 200) {
-      const chunk = rows.slice(i, i + 200).map(r => ({ user_id: userId, date: r.date, type: r.type, category: r.category, debt_id: null, account_id: accountId, amount: r.amount, note: String(r.note || '').slice(0, 160), currency: cur, account_amount: r.amount }));
+      const chunk = rows.slice(i, i + 200).map(r => ({ user_id: userId, date: r.date, type: r.type, category: r.category, debt_id: null, account_id: accountId, amount: r.amount, note: String(r.note || '').slice(0, 160), currency: cur, account_amount: r.amount , balance_applied: !!adjust}));
       const { data, error } = await supabase.from('finance_transactions').insert(chunk).select();
       if (error || !data) { console.error('statement import failed:', error); if (added.length) setTransactions(prev => [...added.map(mapTxRow), ...prev]); return false; }
       added.push(...data);
@@ -4195,7 +4297,9 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       </div>
       <Header t={t} lang={lang} setLang={changeLang} theme={theme} onThemeChange={changeTheme}
         displayName={displayName} avatarUrl={avatarUrl} onAvatarClick={() => setShowAccountPanel(true)} />
-      {fxProblem && <div style={{ textAlign: 'center', fontSize: 11.5, color: '#c98f4f', padding: '4px 16px' }}>{t.fxUnavailable}{FX_AT ? ` (${t.fxUpdated} ${new Date(FX_AT).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})` : ''}</div>}
+      {settingsFailed && <div data-testid="settings-fail" role="alert" style={{ textAlign: 'center', fontSize: 12, color: 'var(--fc-alert-text)', padding: '6px 16px', fontWeight: 600 }}>{t.settingsLoadFail} <button type="button" className="fc-btn-ghost" style={{ padding: '4px 10px', fontSize: 12, marginLeft: 6 }} onClick={() => window.location.reload()}>{t.settingsRetry}</button></div>}
+      {fxGap && <div data-testid="fx-gap" role="alert" style={{ textAlign: 'center', fontSize: 12, color: 'var(--fc-alert-text)', padding: '6px 16px', fontWeight: 600 }}>{t.fxGap}</div>}
+      {fxProblem && !fxGap && <div style={{ textAlign: 'center', fontSize: 11.5, color: '#c98f4f', padding: '4px 16px' }}>{t.fxUnavailable}{FX_AT ? ` (${t.fxUpdated} ${new Date(FX_AT).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})` : ''}</div>}
       {(tab === 'transactions' || tab === 'charts' || (tab === 'review' && reviewSubTab === 'overview')) && <MonthNav monthLabel={monthLabel} shiftMonth={shiftMonth} t={t} />}
 
       <div className="fc-body fc-body-with-nav">
@@ -4323,7 +4427,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
           onOpenRecurring={() => { fromSettings.current = true; setShowSettingsPanel(false); setShowRecurringListModal(true); }} />
       )}
       {showEmergencyModal && <EmergencyFundModal lang={lang} existing={savingGoalsRaw.find(g => g.isEmergency) || null} avgIdr={avgMonthlyExpenseIdr} onClose={() => { setShowEmergencyModal(false); backToSettings(); }} onSave={saveEmergency} onDelete={(id) => { fromSettings.current = false; setShowEmergencyModal(false); setConfirmDeleteGoal(id); }} />}
-      {showRemindersModal && <RemindersModal t={t} lang={lang} userId={userId} onClose={() => setShowRemindersModal(false)} />}
+      {showRemindersModal && <RemindersModal t={t} lang={lang} userId={userId} appTz={appTz} onClose={() => setShowRemindersModal(false)} />}
       {showDailyBudgetModal && (
         <DailyBudgetModal lang={lang} current={dailyBudgetRaw} alertOn={dailyBudgetAlert} onClose={() => { setShowDailyBudgetModal(false); backToSettings(); }}
           onSave={(v, c, a) => { changeDailyBudget(v, c, a); setShowDailyBudgetModal(false); backToSettings(); }}
@@ -5794,7 +5898,8 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
   const [budgetOpen, setBudgetOpenState] = useState(() => { try { return localStorage.getItem('rv_home_budget_open') !== '0'; } catch { return true; } });
   const setBudgetOpen = (v) => { setBudgetOpenState(v); try { localStorage.setItem('rv_home_budget_open', v ? '1' : '0'); } catch { /* storage may be unavailable */ } };
   const overBudgetCats = activeBudgets.filter(c => (homeByCatExpense[c] || 0) > Number(budgets[c]));
-  const netWorth = accounts.reduce((s, a) => s + Number(a.balance || 0), 0);
+  // Spendable balance: a credit-card "account" holds borrowed credit, not your money, so it never raises Safe-to-spend.
+  const netWorth = accounts.reduce((s, a) => s + (a.type === 'credit_card' ? 0 : Number(a.balance || 0)), 0);
   // The title follows the "Ledger" name from Settings (not the profile name); the profile name is only the fallback.
   const ledgerName = (spaceName || '').trim() || displayName;
   const greeting = ledgerName ? (/ledger/i.test(ledgerName) ? ledgerName : t.ledgerTitle.replace('{name}', ledgerName)) : t.greetingFallback;
@@ -5804,12 +5909,6 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
   const cycleDaysLeft = Math.max(1, Math.round((new Date(cycle.to) - new Date(today)) / 86400000) + 1);
   const upcoming = buildUpcomingList(recurringItems, debts, today, 14); // what the Upcoming list shows
   const upcomingCycle = buildUpcomingList(recurringItems, debts, today, cycleDaysLeft); // what is actually committed this period
-  // Card / paylater bills that are NOT yet inside the 14-day window are still money already spent: the purchase did not touch the bank, so reserve it here
-  // (otherwise Safe-to-spend would look higher than it really is until the bill gets close).
-  // This counts EVERY unpaid card/paylater balance, also bills that fall after this budget period: the money was spent, the bank balance did not move, and the
-  // purchase already used this period's category budget. Leaving it out made Safe-to-spend go UP after logging a card purchase.
-  // ALL unpaid card/paylater balances count, even when the bill falls after this budget period: the purchase already ate this period's category budget
-  // (reserved goes down) while the bank balance did not move, so leaving it out made Safe-to-spend go UP every time a card purchase was logged.
   // Strictly per budget period: a card / paylater bill is committed only when it falls due INSIDE this period (it is already in upcomingCycle then). Later bills belong to the next period.
   const cardOwed = 0;
   const committedUpcoming = upcomingCycle.reduce((s, r) => s + Number(r.amount || 0), 0) + cardOwed;
@@ -5919,7 +6018,7 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
     }
   }
   if (priorMonths.length > 0 && homeMonthExpense > 0) {
-    const avgPriorExpense = priorMonths.reduce((s, r) => s + r.expense + r.debtPaid, 0) / priorMonths.length; // same basis as homeMonthExpense (expense + debt payment); investment is never spending
+    const avgPriorExpense = priorMonths.reduce((s, r) => s + r.expense, 0) / priorMonths.length; // same basis as homeMonthExpense (expenses only); debt payments and investment are never spending
     const daysInMonthN = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const elapsedFrac = clamp01(now.getDate() / daysInMonthN);
     const expectedSoFar = avgPriorExpense * elapsedFrac;
@@ -5974,7 +6073,8 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
   const dowLabels = weekStart === 'monday' ? [...dowLabelsSun.slice(1), dowLabelsSun[0]] : dowLabelsSun;
   const dayExpense = {}; const dayIncome = {};
   (monthTx || []).forEach(tx => {
-    const bucket = tx.type === 'income' ? dayIncome : dayExpense;
+    const bucket = tx.type === 'income' ? dayIncome : isSpendTx(tx) ? dayExpense : null; // same rule as the day detail: debt payments / investments are not spending
+    if (!bucket) return;
     bucket[tx.date] = (bucket[tx.date] || 0) + Number(tx.amount);
   });
   const cells = [];
@@ -6509,16 +6609,20 @@ function AnalyticsTrend({ t, lang, transactions, weekStart }) {
       });
       // expenseTrend/incomeTrend duplicate the bar values under their own dataKey so the
       // trend Lines can be filtered out of the Tooltip without hiding the Bars they mirror.
-      return { label: b.label, expense, income, expenseTrend: expense, incomeTrend: income };
+      return { key: b.key, label: b.label, expense, income, expenseTrend: expense, incomeTrend: income };
     });
   }, [buckets, transactions, period]);
 
-  const half = Math.max(1, Math.floor(data.length / 2));
+  // Compare only buckets that have already happened (days/months still in the future are empty and would fake a -100%).
+  const nowKey = period === 'week' ? toLocalISO(now) : period === 'month' ? toLocalISO(now).slice(0, 7) : toLocalISO(now).slice(0, 4);
+  const elapsed = data.filter(d => String(d.key) <= nowKey);
+  const half = Math.floor(elapsed.length / 2);
   const deltaPct = (key) => {
-    const prev = data.slice(0, half).reduce((s, d) => s + d[key], 0);
-    const recent = data.slice(half).reduce((s, d) => s + d[key], 0);
+    if (half < 1) return null;
+    const prev = elapsed.slice(elapsed.length - 2 * half, elapsed.length - half).reduce((s, d) => s + d[key], 0);
+    const recent = elapsed.slice(elapsed.length - half).reduce((s, d) => s + d[key], 0);
     if (prev > 0) return ((recent - prev) / prev) * 100;
-    return recent > 0 ? 100 : 0;
+    return null; // no baseline: no honest percentage
   };
   const expenseDelta = deltaPct('expense');
   const incomeDelta = deltaPct('income');
@@ -6571,8 +6675,8 @@ function AnalyticsTrend({ t, lang, transactions, weekStart }) {
         <div className="fc-analytics-legend-item"><i className="fc-analytics-legend-line" style={{ background: 'var(--fc-trend-2)' }} /><span>{t.incomeLabel} {t.trendLabel}</span></div>
       </div>
       <div className="fc-analytics-deltas">
-        <div><span className="fc-delta-inline" style={{ color: expenseDelta >= 0 ? '#7A2020' : 'var(--fc-good, #7c9a72)' }}>{expenseDelta >= 0 ? '+' : ''}{expenseDelta.toFixed(0)}%</span> {t.expensesLabel} {t.vsPreviousPeriod}</div>
-        <div><span className="fc-delta-inline" style={{ color: incomeDelta >= 0 ? 'var(--fc-good, #7c9a72)' : '#7A2020' }}>{incomeDelta >= 0 ? '+' : ''}{incomeDelta.toFixed(0)}%</span> {t.incomeLabel} {t.vsPreviousPeriod}</div>
+        {expenseDelta !== null && <div><span className="fc-delta-inline" style={{ color: expenseDelta >= 0 ? '#7A2020' : 'var(--fc-good, #7c9a72)' }}>{expenseDelta >= 0 ? '+' : ''}{expenseDelta.toFixed(0)}%</span> {t.expensesLabel} {t.vsPreviousPeriod}</div>}
+        {incomeDelta !== null && <div><span className="fc-delta-inline" style={{ color: incomeDelta >= 0 ? 'var(--fc-good, #7c9a72)' : '#7A2020' }}>{incomeDelta >= 0 ? '+' : ''}{incomeDelta.toFixed(0)}%</span> {t.incomeLabel} {t.vsPreviousPeriod}</div>}
       </div>
     </div>
   );
@@ -7528,11 +7632,11 @@ function pfPerformance(trades, state, history, tf) {
     const base = T.value - T.todayChange;
     return { status: 'ok', pl: T.todayChange, pct: base > 0 ? T.todayChange / base : null };
   }
+  if (T.missing > 0) return { status: 'noprice' }; // a holding without a price would make any P/L partial
   if (tf === 'all') return { status: 'ok', pl: T.totalPL, pct: T.bought > 0 ? T.totalPL / T.bought : null };
   if (trades.some(tr => !tr.date)) return { status: 'undated' };
-  if (T.missing > 0) return { status: 'noprice' };
   const months = { '1M': 1, '3M': 3, '6M': 6, '9M': 9, '1Y': 12 }[tf];
-  const d = new Date(); d.setMonth(d.getMonth() - months); const iso = toLocalISO(d);
+  const iso = addMonthsISO(todayISO(), -months); // calendar months, clamped (31 Mar - 1M = 28/29 Feb), in the user's time zone
   const qtyAt = {}; let buysAfter = 0, sellsAfter = 0;
   trades.forEach(tr => {
     const q = Number(tr.quantity), amt = q * Number(tr.priceIdr);
@@ -8758,7 +8862,7 @@ function ReviText({ text }) {
 }
 // ---- Ask Revi attachments: photos / camera / files. Images are shrunk and re-encoded in the browser before upload.
 const ATT_STR = {
-  id: { thinking: 'Revi lagi mikir…', thoughtFor: (n) => `Mikir ${n} detik`, thoughtNote: 'Ringkasan langkah Revi dari datamu.', title: 'Tambah ke chat', camera: 'Kamera', photos: 'Foto', files: 'File', examples: 'Contoh pertanyaan', max: 'Maksimal 3 lampiran.', bad: 'File ini tidak bisa dibaca. Pakai foto, PDF, TXT, atau CSV.', big: 'File terlalu besar (maks 3 MB untuk PDF).', defQ: 'Tolong baca lampiran ini dan jelaskan yang penting buat keuangan gue.', tag: 'Lampiran', remove: 'Hapus', hint: 'Foto struk, tagihan, mutasi, atau PDF.' },
+  id: { thinking: 'Revi lagi mikir…', thoughtFor: (n) => `Mikir ${n} detik`, thoughtNote: 'Ringkasan langkah Revi dari datamu.', title: 'Tambah ke chat', camera: 'Kamera', photos: 'Foto', files: 'File', examples: 'Contoh pertanyaan', max: 'Maksimal 3 lampiran.', bad: 'File ini tidak bisa dibaca. Pakai foto, PDF, TXT, atau CSV.', big: 'File terlalu besar (maks 3 MB untuk PDF).', defQ: 'Tolong baca lampiran ini dan jelaskan yang penting buat keuanganku.', tag: 'Lampiran', remove: 'Hapus', hint: 'Foto struk, tagihan, mutasi, atau PDF.' },
   en: { thinking: 'Revi is thinking…', thoughtFor: (n) => `Thought for ${n}s`, thoughtNote: 'A short summary of how Revi worked from your data.', title: 'Add to chat', camera: 'Camera', photos: 'Photos', files: 'Files', examples: 'Example questions', max: 'Up to 3 attachments.', bad: 'This file cannot be read. Use a photo, PDF, TXT or CSV.', big: 'File too large (PDF up to 3 MB).', defQ: 'Please read this attachment and tell me what matters for my finances.', tag: 'Attachment', remove: 'Remove', hint: 'Photos of receipts, bills, statements, or PDFs.' },
 };
 const readAsDataURL = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
@@ -9153,6 +9257,7 @@ function CategoryGridPicker({ t, options: baseOptions, value, onChange, allowCus
    Modals
 --------------------------------------------------------- */
 function TxModal({ trips, t, lang, debts, accounts, investBudgets, presetDebtId, editingTx, onClose, onSave, onOpenInvestPlan }) {
+  const submitted = useRef(false);
   const isEdit = !!editingTx?.id;
   const [type, setTypeRaw] = useState(editingTx?.type || (presetDebtId ? 'debt_payment' : 'expense'));
   // Transaction currency: an existing transaction keeps ITS currency; a new one defaults to the Display Currency (overridable).
@@ -9232,6 +9337,7 @@ function TxModal({ trips, t, lang, debts, accounts, investBudgets, presetDebtId,
   const fundsChk = fundsCheck(fundsAcc, currency, amount, { origDelta: fundsOrig, credit: type === 'income' });
   function handleSubmit(e) {
     e.preventDefault();
+    if (submitted.current) return;
     if (!amount || Number(amount) <= 0) return;
     if (fundsChk && fundsChk.short && !isCard) return;
     if (isCard && (!cardName.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(cardDue) || cardDue < date)) return;
@@ -9255,6 +9361,7 @@ function TxModal({ trips, t, lang, debts, accounts, investBudgets, presetDebtId,
       setPendingInvestPayload(payload);
       return;
     }
+    if (submitted.current) return; submitted.current = true; // a fast double tap must never record the same transaction twice
     onSave(payload);
   }
 
@@ -9395,6 +9502,7 @@ function ReminderPicker({ t, lang, value, onChange }) {
 }
 
 function MarkPaidAccountModal({ t, lang, item, accounts, onClose, onConfirm }) {
+  const inFlight = useRef(false);
   const [accountId, setAccountId] = useState(accounts[0]?.id || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -9403,10 +9511,10 @@ function MarkPaidAccountModal({ t, lang, item, accounts, onClose, onConfirm }) {
   const fundsChk = fundsCheck(accounts.find(a => a.id === accountId), item.currency || 'IDR', item.nativeAmount ?? item.amount);
   async function handleConfirm(e) {
     e.preventDefault();
-    if (!accountId || (fundsChk && fundsChk.short)) return;
-    setBusy(true); setError(false);
+    if (!accountId || (fundsChk && fundsChk.short) || inFlight.current) return; // a fast double tap must never pay twice
+    inFlight.current = true; setBusy(true); setError(false);
     const ok = await onConfirm(accountId);
-    setBusy(false);
+    inFlight.current = false; setBusy(false);
     if (!ok) setError(true);
   }
 
@@ -9575,7 +9683,7 @@ const STMT_PROFILES = [
 const MONTHS_STMT = { jan: 1, januari: 1, january: 1, feb: 2, februari: 2, february: 2, mar: 3, maret: 3, march: 3, apr: 4, april: 4, mei: 5, may: 5, jun: 6, juni: 6, june: 6, jul: 7, juli: 7, july: 7, agu: 8, agt: 8, agustus: 8, aug: 8, august: 8, sep: 9, sept: 9, september: 9, okt: 10, oktober: 10, oct: 10, october: 10, nov: 11, november: 11, des: 12, desember: 12, dec: 12, december: 12 };
 function parseStmtDate(raw, fallbackYear) {
   const s = String(raw == null ? '' : raw).trim(); if (!s) return null;
-  const ok = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 1990 && y <= 2100) ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null;
+  const ok = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate() && y >= 1990 && y <= 2100) ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null;
   let m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if (m) return ok(+m[1], +m[2], +m[3]);
   m = s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/); if (m) return ok(+m[3], +m[2], +m[1]);
   m = s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{2})(?!\d)/); if (m) return ok(2000 + +m[3], +m[2], +m[1]);
@@ -9908,7 +10016,7 @@ const RM_STR = {
     title: 'Pengingat', bills: 'Tagihan', piutang: 'Piutang', billsHelp: 'Cicilan, hutang, dan transaksi berulang yang jatuh tempo.', piutangHelp: 'Pengingat untuk menagih piutang.',
     when: 'Ingatkan saya', time: 'Jam', pickTime: 'Pilih jam', device: 'Notifikasi di perangkat ini', deviceOn: 'Aktif', deviceOff: 'Belum aktif',
     enable: 'Aktifkan', test: 'Kirim tes', testSent: 'Tes terkirim. Cek notifikasi di HP kamu.', testFail: 'Tes gagal terkirim. Coba aktifkan ulang notifikasi di perangkat ini.',
-    save: 'Simpan', cancel: 'Batal', saved: 'Tersimpan.', enabledMsg: 'Notifikasi aktif di perangkat ini dan pengaturan tersimpan. Tekan "Kirim tes" untuk mencoba.', saveFail: 'Gagal menyimpan. Coba lagi.', pickOffset: 'Pilih minimal satu waktu pengingat.',
+    save: 'Simpan', cancel: 'Batal', saved: 'Tersimpan.', enabledMsg: 'Notifikasi aktif di perangkat ini dan pengaturan tersimpan. Tekan "Kirim tes" untuk mencoba.', saveFail: 'Gagal menyimpan. Coba lagi.', loadFail: 'Pengaturan pengingat belum berhasil dimuat. Tutup lalu buka lagi saat koneksi stabil.', pickOffset: 'Pilih minimal satu waktu pengingat.',
     unsupported: 'Browser ini belum mendukung notifikasi push.', iosHint: 'Di iPhone, buka lewat Safari lalu tap Bagikan > Tambahkan ke Layar Utama, buka app dari ikon itu, baru aktifkan notifikasi.',
     denied: 'Izin notifikasi ditolak. Aktifkan lewat Pengaturan perangkat untuk app ini.', swFail: 'Layanan notifikasi belum siap. Tutup lalu buka ulang app, lalu coba lagi.',
     help: 'Pengingat dikirim sekali per tagihan/piutang pada jam yang kamu pilih.', tzNote: 'Zona waktu',
@@ -9918,7 +10026,7 @@ const RM_STR = {
     title: 'Reminders', bills: 'Bills', piutang: 'Receivables', billsHelp: 'Installments, debts and recurring transactions that are due.', piutangHelp: 'Reminders to collect what you are owed.',
     when: 'Remind me', time: 'Time', pickTime: 'Pick a time', device: 'Notifications on this device', deviceOn: 'On', deviceOff: 'Not enabled',
     enable: 'Enable', test: 'Send test', testSent: 'Test sent. Check your phone for the notification.', testFail: 'The test could not be delivered. Try enabling notifications on this device again.',
-    save: 'Save', cancel: 'Cancel', saved: 'Saved.', enabledMsg: 'Notifications are on for this device and your settings are saved. Tap "Send test" to try it.', saveFail: 'Could not save. Please try again.', pickOffset: 'Pick at least one reminder time.',
+    save: 'Save', cancel: 'Cancel', saved: 'Saved.', enabledMsg: 'Notifications are on for this device and your settings are saved. Tap "Send test" to try it.', saveFail: 'Could not save. Please try again.', loadFail: 'Reminder settings could not be loaded. Close and reopen when your connection is stable.', pickOffset: 'Pick at least one reminder time.',
     unsupported: 'This browser does not support push notifications yet.', iosHint: 'On iPhone, open the app in Safari, tap Share > Add to Home Screen, open it from that icon, then enable notifications.',
     denied: 'Notification permission was denied. Enable it in the device settings for this app.', swFail: 'The notification service is not ready. Close and reopen the app, then try again.',
     help: 'A reminder is sent once per bill/receivable at the time you choose.', tzNote: 'Time zone',
@@ -9931,9 +10039,9 @@ function rmKey(b64) { const pad = '='.repeat((4 - (b64.length % 4)) % 4); const 
 const rmSupported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const rmIsIos = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-function RemindersModal({ t, lang, userId, onClose }) {
+function RemindersModal({ t, lang, userId, appTz, onClose }) {
   const S = RM_STR[lang] || RM_STR.en;
-  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta'; } catch (e) { return 'Asia/Jakarta'; } })();
+  const tz = appTz || (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta'; } catch (e) { return 'Asia/Jakarta'; } })();
   const [loading, setLoading] = useState(true);
   const [bills, setBills] = useState(true);
   const [piutang, setPiutang] = useState(true);
@@ -9944,12 +10052,14 @@ function RemindersModal({ t, lang, userId, onClose }) {
   const [deviceOn, setDeviceOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ text: '', bad: false });
+  const [loadFailed, setLoadFailed] = useState(false);
   const lbl = (tok) => (lang === 'en' ? tok.replace(/^H/, 'D') : tok);
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      const { data } = await supabase.from('finance_notification_prefs').select('*').eq('user_id', userId).maybeSingle();
+      const { data, error: loadErr } = await supabase.from('finance_notification_prefs').select('*').eq('user_id', userId).maybeSingle();
+      if (loadErr) { console.error('reminders load failed:', loadErr); if (alive) { setLoadFailed(true); setMsg({ text: S.loadFail, bad: true }); } } // never let defaults overwrite saved prefs
       if (alive && data) { setBills(!!data.bills_enabled); setPiutang(!!data.piutang_enabled); setOffsets(data.offsets || []); setTime(String(data.notify_time || '08:00').slice(0, 5)); setHabit(!!data.habit_enabled); setHabitTime(String(data.habit_time || '20:00').slice(0, 5)); }
       try {
         if (rmSupported() && Notification.permission === 'granted') {
@@ -9970,6 +10080,7 @@ function RemindersModal({ t, lang, userId, onClose }) {
     notify_time: `${time}:00`, habit_enabled: o.habit !== undefined ? o.habit : habit, habit_time: `${habitTime}:00`, tz, lang, updated_at: new Date().toISOString(),
   }, { onConflict: 'user_id' });
   async function save() {
+    if (loadFailed) { setMsg({ text: S.loadFail, bad: true }); return; }
     setMsg({ text: '', bad: false });
     if ((bills || piutang) && offsets.length === 0) { setMsg({ text: S.pickOffset, bad: true }); return; }
     setBusy(true);
@@ -10011,8 +10122,9 @@ function RemindersModal({ t, lang, userId, onClose }) {
       const { error } = await rmTimeout(supabase.from('finance_push_subscriptions').upsert({ user_id: userId, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 200) }, { onConflict: 'endpoint' }), 12000, 'simpan');
       if (error) throw error;
       setDeviceOn(true);
+      if (loadFailed) { setMsg({ text: S.loadFail, bad: true }); setBusy(false); return; } // device is on, but saved prefs were not read: do not overwrite them
       const pe = await rmTimeout(persistPrefs(o), 12000, 'simpan'); // the server only reminds users who have saved preferences
-      if (pe.error) console.error('save reminders failed:', pe.error);
+      if (pe.error) { console.error('save reminders failed:', pe.error); if (o.habit) setHabit(false); setMsg({ text: S.saveFail, bad: true }); }
       else { setMsg({ text: S.enabledMsg, bad: false }); rvSaved(); }
     } catch (e) { console.error('enable push failed:', step, e); if (o.habit) setHabit(false); setMsg({ text: `${rmIsIos() && !rmSupported() ? S.iosHint : S.saveFail} (${step})`, bad: true }); }
     setBusy(false);
@@ -10095,7 +10207,7 @@ function RemindersModal({ t, lang, userId, onClose }) {
         </div>
         <div className="fc-sheet-foot">
           <button type="button" className="fc-sheet-cancel" onClick={onClose}>{S.cancel}</button>
-          <button type="button" className="fc-sheet-save" onClick={save} disabled={busy || loading}>{busy ? <RvLoader size={16} /> : S.save}</button>
+          <button type="button" className="fc-sheet-save" onClick={save} disabled={busy || loading || loadFailed}>{busy ? <RvLoader size={16} /> : S.save}</button>
         </div>
       </div>
     </div>
@@ -12077,7 +12189,8 @@ function AccountModal({ t, editingAccount, onClose, onSave }) {
   function handleSubmit(e) {
     e.preventDefault();
     if (!name) return;
-    const payload = { name, type, balance: Number(balance) || 0, currency };
+    const startBal = editingAccount ? Number(editingAccount.nativeBalance ?? editingAccount.balance) || 0 : null;
+    const payload = { name, type, balance: Number(balance) || 0, currency, balanceEdited: !editingAccount || (Number(balance) || 0) !== startBal };
     if (isEdit) payload.id = editingAccount.id;
     onSave(payload);
   }
@@ -12968,7 +13081,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
                     <div className="fc-field-note" style={{ marginTop: 6 }}>{CS.bulkFeeNote}</div>
                     <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                       <button type="button" className="fc-btn-ghost" onClick={() => setBulk(null)}>{t.cancel}</button>
-                      <button type="button" className="fc-btn-primary" data-testid="bulk-apply" disabled={!bulk.name.trim()} onClick={() => { const nm = bulk.name.trim(); setDrafts(prev => prev.map(d => d.selected && d.type === 'expense' ? { ...d, payVia: 'card', cardName: nm, cardDue: bulk.due || '', cardTenor: Number(bulk.tenor) || 1, ...(bulk.cutoff ? { cardCutoff: bulk.cutoff } : {}), ...(bulk.dueDay ? { cardDueDay: bulk.dueDay } : {}), ...(bulk.interest !== '' ? { cardInterest: bulk.interest } : {}), ...(bulk.admin !== '' && bulk.admin != null ? { cardAdmin: String(bulk.admin) } : {}) } : d)); setBulk(null); }}>{CS.bulkApply}</button>
+                      <button type="button" className="fc-btn-primary" data-testid="bulk-apply" disabled={!bulk.name.trim()} onClick={() => { const nm = bulk.name.trim(); setDrafts(prev => prev.map(d => d.selected && d.type === 'expense' && !(d.xfer && d.xfer.on) ? { ...d, payVia: 'card', cardName: nm, cardDue: bulk.due || '', cardTenor: Number(bulk.tenor) || 1, ...(bulk.cutoff ? { cardCutoff: bulk.cutoff } : {}), ...(bulk.dueDay ? { cardDueDay: bulk.dueDay } : {}), ...(bulk.interest !== '' ? { cardInterest: bulk.interest } : {}), ...(bulk.admin !== '' && bulk.admin != null ? { cardAdmin: String(bulk.admin) } : {}) } : d)); setBulk(null); }}>{CS.bulkApply}</button>
                     </div>
                   </div>
                 )}
