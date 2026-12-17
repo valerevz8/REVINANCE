@@ -203,7 +203,7 @@ const T = {
     avatarChange: 'Ganti foto', avatarAdd: 'Tambah foto', avatarRemove: 'Hapus foto', avatarFail: 'Gagal mengunggah foto. Coba lagi.', avatarEditTitle: 'Atur foto profil', avatarZoom: 'Zoom', avatarCancel: 'Batal', avatarSave: 'Simpan', settings: 'Pengaturan', planFree: 'Free', planPro: 'Pro', comingSoon: 'Segera hadir',
     seeDetails: 'Lihat Detail', availableBalance: 'Saldo Tersedia', balanceHistory: 'Riwayat Saldo',
     firstAccountTitle: 'Tambah Akun Pertama Kamu', firstAccountDesc: 'Agar REVINANCE tahu sumber transaksi kamu dari mana — rekening bank, e-wallet, atau tunai.',
-    moneyIn: 'Pemasukan', moneyOut: 'Pengeluaran', netChange: 'Perubahan Bersih', recentTransactions: 'Transaksi Terbaru',
+    moneyIn: 'Uang Masuk', moneyOut: 'Uang Keluar', netChange: 'Perubahan Bersih', recentTransactions: 'Transaksi Terbaru',
     filterAll: 'Semua', filterMoneyIn: 'Pemasukan', filterMoneyOut: 'Pengeluaran',
     unlockAccountInsights: 'Insight Akun khusus Pro', unlockAccountInsightsDesc: 'Lihat bagaimana saldo, pemasukan, dan pengeluaranmu berubah dari waktu ke waktu.',
     upgradeToPro: 'Upgrade ke Pro', maybeLater: 'Nanti',
@@ -212,7 +212,7 @@ const T = {
     settingsProfile: 'PROFIL', profileName: 'Nama', bankNameLabel: 'Nama di bank', bankNameHint: 'Opsional. Isi nama lengkap persis seperti di rekening bank kamu. Dipakai waktu scan: resi atau transfer yang ditujukan ke nama ini otomatis dikenali sebagai pemasukan ke akun kamu, bukan pengeluaran.', spaceLabel: 'Ledger',
     settingsMoney: 'KEUANGAN', settingsGoals: 'Target Tabungan/Bulan', settingsBudget: 'Kategori & Budget', settingsRecurring: 'Transaksi Berulang', settingsReminders: 'Pengingat',
     savingsTargetLabel: 'Target Tabungan per Bulan', savingsTargetHint: 'Realisasinya bakal keliatan di halaman Review, dibandingin sama sisa uang (pemasukan − pengeluaran − bayar hutang) tiap bulan.',
-    settingsPreferences: 'PREFERENSI', settingsCurrency: 'Mata Uang', settingsFx: 'Kurs', fxUpdated: 'Diperbarui', fxUnavailable: 'Kurs terbaru tidak tersedia. Menampilkan kurs terakhir yang tersedia.', settingsLoadFail: 'Pengaturan kamu belum berhasil dimuat. Periksa koneksi lalu muat ulang.', settingsRetry: 'Muat ulang', fxGap: 'Kurs mata uang asing belum tersedia. Saldo, tagihan, dan transaksi non-Rupiah belum ikut dihitung sampai kurs berhasil dimuat (perlu koneksi internet).', fxRefresh: 'Perbarui kurs', fxNoRate: 'Kurs belum tersedia. Coba lagi sebentar.', fxImpact: 'Akan memengaruhi akun sekitar', txCurrency: 'Mata uang transaksi', accCurrency: 'Mata uang akun', accCurrencyLocked: 'Mata uang akun tidak bisa diubah setelah dibuat.', debtImpact: 'Akan mengurangi hutang sekitar', ccyLocked: 'Mata uang tidak bisa diubah setelah dibuat.', itemCurrency: 'Mata uang', displayCurrencyNote: 'Mata uang tampilan untuk total dan ringkasan. Transaksi tetap dalam mata uang aslinya.', settingsLanguage: 'Bahasa', settingsNotifications: 'Notifikasi', settingsAppearance: 'Tampilan',
+    settingsPreferences: 'PREFERENSI', settingsCurrency: 'Mata Uang', settingsFx: 'Kurs', fxUpdated: 'Diperbarui', fxUnavailable: 'Kurs terbaru tidak tersedia. Menampilkan kurs terakhir yang tersedia.', settingsLoadFail: 'Pengaturan kamu belum berhasil dimuat. Periksa koneksi lalu muat ulang.', settingsRetry: 'Muat ulang', fxGap: 'Kurs mata uang asing belum tersedia. Saldo, tagihan, dan transaksi non-Rupiah belum ikut dihitung sampai kurs berhasil dimuat (perlu koneksi internet).', fxRefresh: 'Perbarui kurs', fxNoRate: 'Kurs belum tersedia. Coba lagi sebentar.', draftSomeFailed: '{n} item belum tersimpan (saldo kurang, kurs belum ada, atau koneksi). Cek lalu coba lagi.', fxImpact: 'Akan memengaruhi akun sekitar', txCurrency: 'Mata uang transaksi', accCurrency: 'Mata uang akun', accCurrencyLocked: 'Mata uang akun tidak bisa diubah setelah dibuat.', debtImpact: 'Akan mengurangi hutang sekitar', ccyLocked: 'Mata uang tidak bisa diubah setelah dibuat.', itemCurrency: 'Mata uang', displayCurrencyNote: 'Mata uang tampilan untuk total dan ringkasan. Transaksi tetap dalam mata uang aslinya.', settingsLanguage: 'Bahasa', settingsNotifications: 'Notifikasi', settingsAppearance: 'Tampilan',
     trTitle: 'Transfer Antar Akun', trButton: 'Transfer', trFrom: 'Dari akun', trTo: 'Ke akun', trAmount: 'Jumlah', trReceived: 'Diterima', trRateNote: 'Dihitung dari kurs saat ini. Bisa kamu ubah kalau beda.', trNoRate: 'Kurs belum tersedia. Isi jumlah yang diterima manual.', trFee: 'Biaya admin (opsional)', trFeeNote: 'Dicatat sebagai pengeluaran dari akun asal.', trDate: 'Tanggal', trNote: 'Catatan (opsional)', trSubmit: 'Transfer', trOver: 'Saldo akun asal tidak cukup.', trFailed: 'Transfer gagal. Coba lagi ya.', trDone: 'Transfer berhasil', trRecent: 'Transfer terakhir', trUndo: 'Batalkan transfer', trUndoConfirm: 'Batalkan transfer ini? Saldo kedua akun dikembalikan.', trToLabel: 'Transfer ke {n}', trFromLabel: 'Transfer dari {n}',
     settingsBudgetGroup: 'ANGGARAN', settingsBudgetReset: 'Tanggal reset anggaran', budgetResetFirst: '1', budgetResetNote: 'Pilih tanggal gajian kamu. Anggaran di Beranda dihitung dari tanggal ini sampai sebelum tanggal yang sama bulan depan. Laporan & grafik bulanan tetap per bulan kalender. Tanggal 29–31 otomatis jadi akhir bulan di bulan yang lebih pendek.', budgetCycleLabel: 'Periode anggaran: {a} – {b}',
     settingsWeekStart: 'Awal Minggu', weekStartSunday: 'Minggu', weekStartMonday: 'Senin',
@@ -427,7 +427,7 @@ const T = {
     settingsProfile: 'PROFILE', profileName: 'Name', bankNameLabel: 'Name on your bank account', bankNameHint: 'Optional. Your full name exactly as it appears on your bank account. Used when scanning: a receipt or transfer addressed to this name is recognised as income into your account, not an expense.', spaceLabel: 'Ledger',
     settingsMoney: 'MONEY', settingsGoals: 'Monthly Savings Target', settingsBudget: 'Category & Budget', settingsRecurring: 'Recurring Transactions', settingsReminders: 'Reminders',
     savingsTargetLabel: 'Monthly Savings Target', savingsTargetHint: "Your progress will show on the Review page, compared against what's left each month (income − expenses − debt payments).",
-    settingsPreferences: 'PREFERENCES', settingsCurrency: 'Currency', settingsFx: 'Exchange rates', fxUpdated: 'Updated', fxUnavailable: 'Latest exchange rate unavailable. Showing last available rate.', settingsLoadFail: 'Your settings could not be loaded. Check your connection and reload.', settingsRetry: 'Reload', fxGap: 'Exchange rates are not available yet. Balances, bills and transactions in other currencies are not counted until rates load (needs an internet connection).', fxRefresh: 'Refresh rates', fxNoRate: 'Exchange rate not available yet. Try again shortly.', fxImpact: 'Will affect the account by about', txCurrency: 'Transaction currency', accCurrency: 'Account currency', accCurrencyLocked: "Account currency can't be changed after it's created.", debtImpact: 'Will reduce the debt by about', ccyLocked: "Currency can't be changed after it's created.", itemCurrency: 'Currency', displayCurrencyNote: 'Display currency for totals and summaries. Transactions stay in their original currency.', settingsLanguage: 'Language', settingsNotifications: 'Notifications', settingsAppearance: 'Appearance',
+    settingsPreferences: 'PREFERENCES', settingsCurrency: 'Currency', settingsFx: 'Exchange rates', fxUpdated: 'Updated', fxUnavailable: 'Latest exchange rate unavailable. Showing last available rate.', settingsLoadFail: 'Your settings could not be loaded. Check your connection and reload.', settingsRetry: 'Reload', fxGap: 'Exchange rates are not available yet. Balances, bills and transactions in other currencies are not counted until rates load (needs an internet connection).', fxRefresh: 'Refresh rates', fxNoRate: 'Exchange rate not available yet. Try again shortly.', draftSomeFailed: '{n} item(s) were not saved (not enough balance, missing exchange rate, or connection). Check and try again.', fxImpact: 'Will affect the account by about', txCurrency: 'Transaction currency', accCurrency: 'Account currency', accCurrencyLocked: "Account currency can't be changed after it's created.", debtImpact: 'Will reduce the debt by about', ccyLocked: "Currency can't be changed after it's created.", itemCurrency: 'Currency', displayCurrencyNote: 'Display currency for totals and summaries. Transactions stay in their original currency.', settingsLanguage: 'Language', settingsNotifications: 'Notifications', settingsAppearance: 'Appearance',
     trTitle: 'Transfer Between Accounts', trButton: 'Transfer', trFrom: 'From account', trTo: 'To account', trAmount: 'Amount', trReceived: 'Received', trRateNote: 'Calculated from the current rate. Edit it if yours differs.', trNoRate: 'No rate available. Enter the received amount manually.', trFee: 'Admin fee (optional)', trFeeNote: 'Recorded as an expense from the source account.', trDate: 'Date', trNote: 'Note (optional)', trSubmit: 'Transfer', trOver: 'Not enough balance in the source account.', trFailed: 'Transfer failed. Please try again.', trDone: 'Transfer complete', trRecent: 'Recent transfers', trUndo: 'Undo transfer', trUndoConfirm: 'Undo this transfer? Both balances are restored.', trToLabel: 'Transfer to {n}', trFromLabel: 'Transfer from {n}',
     settingsBudgetGroup: 'BUDGET', settingsBudgetReset: 'Budget reset day', budgetResetFirst: '1', budgetResetNote: 'Pick your payday. Budgets on Home run from this day until the day before the same date next month. Monthly reports & charts stay on calendar months. Days 29–31 fall back to the last day of shorter months.', budgetCycleLabel: 'Budget period: {a} – {b}',
     settingsWeekStart: 'Week Starts On', weekStartSunday: 'Sun', weekStartMonday: 'Mon',
@@ -3091,6 +3091,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   async function exportAllData() {
     let rvBackup = null;
     try { rvBackup = { format: '1', app: 'revinance', exported_at: new Date().toISOString(), tables: await fetchBackupTables(userId) }; } catch (e) { rvBackup = null; }
+    if (!rvBackup) { rvSaved(false, (RS_STR[APP_LANG] || RS_STR.en).exportFail); return false; } // never hand over a file that cannot be restored
     const payload = {
       rv_backup: rvBackup, // exact database rows, used by Restore
       exported_at: new Date().toISOString(),
@@ -3101,14 +3102,15 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     const fname = `revinance-backup-${todayISO()}.json`;
     try { // phones: the share sheet lets the user save straight to Drive / Files
       const file = new File([blob], fname, { type: 'application/json' });
-      if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) { await navigator.share({ files: [file], title: fname }); rvSaved(true, (RS_STR[APP_LANG] || RS_STR.en).exported); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) { await navigator.share({ files: [file], title: fname }); rvSaved(true, (RS_STR[APP_LANG] || RS_STR.en).exported); return true; }
+    } catch (e) { if (e && e.name === 'AbortError') return false; }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = fname;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
     rvSaved(true, (RS_STR[APP_LANG] || RS_STR.en).exported);
+    return true;
   }
 
   CUSTOM_JOBS = useMemo(() => [...new Set(transactions.filter(tx => tx.type === 'income' && typeof tx.category === 'string' && tx.category.startsWith('job:')).map(tx => tx.category))].sort(), [transactions]);
@@ -3124,9 +3126,11 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       else if (tx.type === 'debt_payment' && !isCardPay(tx)) { debtPaid += amt; }
       else if (tx.type === 'investment') { invested += amt; byCatInvest[tx.category] = (byCatInvest[tx.category] || 0) + amt; }
     });
-    const investable = income - expense - debtPaid - invested;
-    return { income, expense, debtPaid, invested, investable, byCatExpense, byCatIncome, byCatInvest };
-  }, [monthTx]);
+    // Money put into savings goals this month (net of withdrawals) also left the wallet: it is not "still to allocate".
+    const goalSaved = (goalDeposits || []).filter(d => String(d.date).slice(0, 7) === selectedMonth).reduce((a, d) => a + (toBaseIdr(d.amount, d.currency) || 0), 0);
+    const investable = income - expense - debtPaid - invested - goalSaved;
+    return { income, expense, debtPaid, invested, goalSaved, investable, byCatExpense, byCatIncome, byCatInvest };
+  }, [monthTx, goalDeposits, selectedMonth, fxTick]); // eslint-disable-line
 
   const totalDebtRemaining = useMemo(() => debts.reduce((s, d) => s + Number(d.remaining || 0), 0), [debts]);
 
@@ -3148,9 +3152,11 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
 
   // Facts Ask Revi needs to answer "is this purchase worth it?" (IDR base; buildReviSnapshot converts to the display currency).
   const worthItFacts = useMemo(() => {
-    const inc = monthlyRows.filter(r => r.income > 0).slice(0, 3).map(r => r.income);
+    const curMk = monthKey(nowInTz());
+    const inc = monthlyRows.filter(r => r.income > 0 && r.monthKey < curMk).slice(0, 3).map(r => r.income); // completed months only (no partial or future month)
     const typical = inc.length ? Math.round(inc.reduce((a, b) => a + b, 0) / inc.length) : 0;
-    const wantsSpent = Object.entries(totals.byCatExpense || {}).reduce((a, [c, v]) => a + (alGroupOf(c, allocPlan.ov) === 'wants' ? Number(v) || 0 : 0), 0);
+    // "this month" = the real current month, whatever month is open in Review
+    const wantsSpent = transactions.reduce((a, tx) => a + (tx.type === 'expense' && tx.date.slice(0, 7) === curMk && alGroupOf(tx.category, allocPlan.ov) === 'wants' ? Number(tx.amount) || 0 : 0), 0);
     const wantsPct = 100 - allocPlan.sp - allocPlan.np;
     const wantsBudget = Math.round(typical * wantsPct / 100);
     // Category budgets left = the SAME figure Home shows: the current budget period (reset day), not the month picked in Review.
@@ -3879,9 +3885,11 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   async function saveBudgets(cleaned) {
     // cleaned: { category: { amount, currency } } — each limit keeps its own original currency
     const toUpsert = Object.entries(cleaned).filter(([, v]) => v.amount > 0).map(([category, v]) => ({ user_id: userId, category, limit_amount: v.amount, currency: isCcy(v.currency) ? v.currency : 'IDR' }));
-    const toDeleteCats = Object.entries(cleaned).filter(([, v]) => !(v.amount > 0)).map(([category]) => category);
-    if (toUpsert.length) await supabase.from('finance_budgets').upsert(toUpsert, { onConflict: 'user_id,category' });
-    if (toDeleteCats.length) await supabase.from('finance_budgets').delete().eq('user_id', userId).in('category', toDeleteCats);
+    // Deleted = set to 0 OR removed from the list entirely (a removed custom category must not come back after a reload).
+    const toDeleteCats = [...new Set([...Object.entries(cleaned).filter(([, v]) => !(v.amount > 0)).map(([category]) => category), ...Object.keys(budgetsRaw || {}).filter(c => !(c in cleaned))])];
+    const r1 = toUpsert.length ? await supabase.from('finance_budgets').upsert(toUpsert, { onConflict: 'user_id,category' }) : {};
+    const r2 = toDeleteCats.length ? await supabase.from('finance_budgets').delete().eq('user_id', userId).in('category', toDeleteCats) : {};
+    if ((r1 && r1.error) || (r2 && r2.error)) { console.error('saveBudgets failed:', r1.error || r2.error); rvSavedKind('budget', true, false); return false; }
     setBudgets(cleaned);
     rvSavedKind('budget', true);
     return true;
@@ -3890,9 +3898,10 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   // Same table as saveBudgets, "invest:" prefix keeps the two namespaces apart.
   async function saveInvestBudgets(cleaned) {
     const toUpsert = Object.entries(cleaned).filter(([, v]) => v.amount > 0).map(([category, v]) => ({ user_id: userId, category: `invest:${category}`, limit_amount: v.amount, currency: isCcy(v.currency) ? v.currency : 'IDR' }));
-    const toDeleteCats = Object.entries(cleaned).filter(([, v]) => !(v.amount > 0)).map(([category]) => `invest:${category}`);
-    if (toUpsert.length) await supabase.from('finance_budgets').upsert(toUpsert, { onConflict: 'user_id,category' });
-    if (toDeleteCats.length) await supabase.from('finance_budgets').delete().eq('user_id', userId).in('category', toDeleteCats);
+    const toDeleteCats = [...new Set([...Object.entries(cleaned).filter(([, v]) => !(v.amount > 0)).map(([category]) => `invest:${category}`), ...Object.keys(investBudgetsRaw || {}).filter(c => !(c in cleaned)).map(c => `invest:${c}`)])];
+    const r1 = toUpsert.length ? await supabase.from('finance_budgets').upsert(toUpsert, { onConflict: 'user_id,category' }) : {};
+    const r2 = toDeleteCats.length ? await supabase.from('finance_budgets').delete().eq('user_id', userId).in('category', toDeleteCats) : {};
+    if ((r1 && r1.error) || (r2 && r2.error)) { console.error('saveInvestBudgets failed:', r1.error || r2.error); rvSavedKind('investplan', true, false); return false; }
     setInvestBudgets(cleaned);
     const newTotal = Object.values(normBudgetMap(cleaned)).reduce((s2, v) => s2 + (Number(v) || 0), 0); // IDR-base, legacy column only
     setInvestPlan(newTotal);
@@ -4137,20 +4146,28 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   // Statement import: rows go in as HISTORY (no balance change, no funds check) unless `adjust` is on, then the wallet moves by the net once.
   async function importStatementRows(accountId, rows, adjust) {
     const a = accountsRaw.find(x => x.id === accountId); if (!a || !rows || !rows.length) return false;
-    const cur = a.currency; const added = [];
+    const cur = a.currency; const added = []; let ok = true;
     for (let i = 0; i < rows.length; i += 200) {
       const chunk = rows.slice(i, i + 200).map(r => ({ user_id: userId, date: r.date, type: r.type, category: r.category, debt_id: null, account_id: accountId, amount: r.amount, note: String(r.note || '').slice(0, 160), currency: cur, account_amount: r.amount , balance_applied: !!adjust}));
       const { data, error } = await supabase.from('finance_transactions').insert(chunk).select();
-      if (error || !data) { console.error('statement import failed:', error); if (added.length) setTransactions(prev => [...added.map(mapTxRow), ...prev]); return false; }
+      if (error || !data) { console.error('statement import failed:', error); ok = false; break; }
       added.push(...data);
     }
-    setTransactions(prev => [...added.map(mapTxRow), ...prev]);
-    if (adjust) {
-      const net = rows.reduce((sum, r) => sum + (r.type === 'income' ? r.amount : -r.amount), 0);
-      const { data: accRow } = await supabase.from('finance_accounts').select('balance').eq('id', accountId).single();
-      if (accRow) { const nb = roundCcy(Number(accRow.balance) + net, cur); const { error: be } = await supabase.from('finance_accounts').update({ balance: nb }).eq('id', accountId); if (!be) setAccounts(prev => prev.map(x => x.id === accountId ? { ...x, balance: nb } : x)); }
+    let rowsOut = added;
+    if (adjust && added.length) {
+      // The wallet moves by the net of the rows that were REALLY saved, in one atomic step. If that fails, the rows become history rows
+      // (balance_applied = false) so a later edit/delete never reverses a change that never happened.
+      const net = added.reduce((sum, r) => sum + (r.type === 'income' ? Number(r.amount) : -Number(r.amount)), 0);
+      const okBal = net ? await applyAccountDelta(accountId, roundCcy(net, cur), true) : true;
+      if (okBal === false || okBal === undefined) {
+        const ids = added.map(r => r.id);
+        const { data: fixed } = await supabase.from('finance_transactions').update({ balance_applied: false }).in('id', ids).select();
+        if (fixed) rowsOut = fixed;
+        ok = false;
+      }
     }
-    return true;
+    if (rowsOut.length) setTransactions(prev => [...rowsOut.map(mapTxRow), ...prev]);
+    return ok;
   }
   async function saveAccount(payload) {
     const ok = payload.id ? await updateAccount(payload) : await addAccount(payload);
@@ -4197,7 +4214,12 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       type: r.type, category: r.category, debt_id: r.debtId, account_id: r.accountId || null,
       amount: r.amount, currency: isCcy(r.currency) ? r.currency : 'IDR', note: r.note, day_of_month: r.dayOfMonth, active: r.active, reminders: r.reminders || [],
     };
-    if (dayChanged) patch.next_due_date = nearestDue(Number(r.dayOfMonth));
+    // New day = same occurrence moved to the new day (an unpaid bill stays this month, a salary already posted stays next month).
+    if (dayChanged) patch.next_due_date = prev.nextDueDate ? addMonthsISO(prev.nextDueDate, 0, Number(r.dayOfMonth)) : nearestDue(Number(r.dayOfMonth));
+    // Resumed after a pause, or turned into income with an old date: start from the next occurrence. Paused months are never back-posted.
+    const resumed = !!prev && prev.active === false && r.active !== false;
+    const nowIncome = !!prev && prev.type !== 'income' && r.type === 'income';
+    if ((resumed || nowIncome) && (patch.next_due_date || prev.nextDueDate) < todayISO()) patch.next_due_date = nearestDue(Number(r.dayOfMonth));
     const { data, error } = await supabase.from('finance_recurring').update(patch).eq('id', r.id).select().single();
     if (!error) setRecurringItems(prev => prev.map(x => x.id === r.id ? mapRecurringRow(data) : x));
     return !error;
@@ -4417,7 +4439,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
           onLogout={() => appSignOut(userId)} />
       )}
       {showSettingsPanel && (
-        <SettingsPanel key={settingsKey} accounts={accounts} transactions={transactions} onImportStatement={importStatementRows} accountIntent={accountIntent} proUntil={subInfo?.proUntil} graceUntil={subInfo?.graceUntil} onOpenWhatsNew={() => setWhatsNew('manual')} userId={userId} userEmail={session?.user?.email} isPro={isPro} t={t} lang={lang} setLang={changeLang} theme={theme} onThemeChange={changeTheme}
+        <SettingsPanel key={settingsKey} accounts={accounts} transactions={transactions} transfers={transfers} onImportStatement={importStatementRows} accountIntent={accountIntent} proUntil={subInfo?.proUntil} graceUntil={subInfo?.graceUntil} onOpenWhatsNew={() => setWhatsNew('manual')} userId={userId} userEmail={session?.user?.email} isPro={isPro} t={t} lang={lang} setLang={changeLang} theme={theme} onThemeChange={changeTheme}
           displayName={displayName} spaceName={spaceName} bankName={bankName} onSaveProfile={updateProfile}
           notificationsEnabled={notificationsEnabled} onChangeNotifications={changeNotifications} recurringInHome={recurringInHome} onChangeRecurringInHome={changeRecurringInHome}
           onExportData={exportAllData} weekStart={weekStart} onChangeWeekStart={changeWeekStart} budgetResetDay={budgetResetDay} onChangeBudgetResetDay={changeBudgetResetDay}
@@ -4996,7 +5018,7 @@ function mapTransferRow(r) {
     date: r.date, note: r.note || '', createdAt: r.created_at || '' };
 }
 function mapTripRow(r) {
-  return { id: r.id, name: r.name || '', destination: r.destination || '', startDate: r.start_date || null, endDate: r.end_date || null, currency: isCcy(r.currency) ? r.currency : 'IDR', budget: Number(r.budget) || 0, accountId: r.account_id || null, status: r.status === 'completed' ? 'completed' : 'active' };
+  return { id: r.id, name: r.name || '', destination: r.destination || '', startDate: r.start_date || null, endDate: r.end_date || null, currency: isCcy(r.currency) ? r.currency : 'IDR', budget: Number(r.budget) || 0, accountId: r.account_id || null, status: r.status === 'completed' ? 'completed' : 'active', completedAt: r.completed_at || null };
 }
 // The trip on screen. Explicit selection wins; otherwise the first trip of the current view (shown to the user, never hidden).
 function resolveTrip(trips, selectedId, view) {
@@ -5027,7 +5049,9 @@ function tripStats(trip, txs) {
 }
 function tripDayCount(trip, today) {
   if (!trip.startDate) return 0;
-  const end = trip.endDate && today > trip.endDate ? trip.endDate : today;
+  let end = trip.endDate && today > trip.endDate ? trip.endDate : today;
+  // A finished trip stops counting days on the day it was closed (otherwise its daily average keeps shrinking forever).
+  if (trip.status === 'completed' && trip.completedAt) { const c = toLocalISO(new Date(trip.completedAt)); if (c >= trip.startDate && c < end) end = c; }
   const a = new Date(trip.startDate + 'T00:00:00Z').getTime(), b = new Date(end + 'T00:00:00Z').getTime();
   return Math.max(0, Math.round((b - a) / 86400000) + 1);
 }
@@ -5436,8 +5460,10 @@ function computeAdvancedV2({ transactions = [], monthlyRows = [], selectedMonth,
   let debtBurden = null;
   { const live = debts.filter(d => Number(d.remaining) > 0);
     const lastFull = [...six].reverse().find(m => m.monthKey < curMonthKey && m.monthKey <= selectedMonth && m.row && m.row.income > 0);
-    if (live.length > 0 && lastFull && live.every(d => d.monthlyPlan != null && Number(d.monthlyPlan) > 0 && !d.fxMissing)) {
-      const plan = live.reduce((s, d) => s + Number(d.monthlyPlan), 0);
+    // monthly load per debt: its plan; a single card / paylater statement (no plan) is due in full, so its remaining counts
+    const load = (d) => (Number(d.monthlyPlan) > 0 ? Number(d.monthlyPlan) : (d.debtType === 'card' && !(Number(d.tenorMonths) > 1) ? Number(d.remaining) : null));
+    if (live.length > 0 && lastFull && live.every(d => load(d) != null && !d.fxMissing)) {
+      const plan = live.reduce((s, d) => s + load(d), 0);
       debtBurden = { plan, income: lastFull.row.income, pct: (plan / lastFull.row.income) * 100, monthKey: lastFull.monthKey, high: (plan / lastFull.row.income) * 100 >= 35 };
     } }
   // ---- insights (only what the numbers support), most important first
@@ -6002,13 +6028,16 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
     .reduce((s, tx) => s + Number(tx.amount), 0);
 
   // AI Insight — combine only signals backed by real data; never fabricate.
-  const priorMonths = (monthlyRows || []).filter(r => r.monthKey !== monthKey(now)).slice(0, 3);
+  const priorMonths = (monthlyRows || []).filter(r => r.monthKey < monthKey(now)).slice(0, 3); // completed months only: a month logged in advance is not "history"
   const insightParts = [];
 
-  const last30Start = new Date(now); last30Start.setDate(now.getDate() - 30);
-  const priorDaysExpense = (transactions || []).filter(tx => (isSpendTx(tx)) && tx.date !== today && new Date(tx.date) >= last30Start && new Date(tx.date) < now);
+  // The 30 days before today (pure ISO dates), averaged over the days the user has ACTUALLY been recording (min 7), not always 30.
+  const last30From = isoAddDays(today, -30);
+  const priorDaysExpense = (transactions || []).filter(tx => isSpendTx(tx) && tx.date >= last30From && tx.date < today);
+  const firstSpend = (transactions || []).reduce((m, tx) => (isSpendTx(tx) && tx.date < m ? tx.date : m), today);
+  const avgDays = Math.min(30, Math.max(7, isoDayNum(today) - isoDayNum(firstSpend > last30From ? firstSpend : last30From)));
   if (priorDaysExpense.length > 0) {
-    const avgDaily = priorDaysExpense.reduce((s, tx) => s + Number(tx.amount), 0) / 30;
+    const avgDaily = priorDaysExpense.reduce((s, tx) => s + Number(tx.amount), 0) / avgDays;
     if (avgDaily > 0) {
       const pctVsAvg = ((todayExpenseTotal - avgDaily) / avgDaily) * 100;
       if (pctVsAvg > 25) insightParts.push(t.insightTodayAbove.replace('{amt}', fmtIDR(todayExpenseTotal)));
@@ -7297,7 +7326,7 @@ function renderMonthlyReport(model, ctx) {
   const [yy, mm] = endKey.split('-').map(Number); const dim = new Date(yy, mm, 0).getDate();
   const bands = [[1, 7], [8, 14], [15, 21], [22, dim]];
   const wi = bands.map(() => 0), we = bands.map(() => 0);
-  model.periodTx.forEach(tx => { const d = Number(tx.date.slice(8, 10)); const bi = bands.findIndex(([a, b]) => d >= a && d <= b); const amt = Number(tx.amount) || 0; if (bi < 0) return; if (tx.type === 'income') wi[bi] += amt; else if (isSpendTx(tx)) we[bi] += amt; });
+  model.periodTx.forEach(tx => { const d = Number(tx.date.slice(8, 10)); const bi = bands.findIndex(([a, b]) => d >= a && d <= b); const amt = Number(tx.amount) || 0; if (bi < 0) return; if (tx.type === 'income') wi[bi] += amt; else if (isSpendTx(tx) || (tx.type === 'debt_payment' && !isCardPay(tx))) we[bi] += amt; /* "Uang keluar" = expenses + debt payments, same as the cash-flow card */ });
   if (wi.some(v => v > 0) || we.some(v => v > 0)) {
     pdfSubhead(c, S.weeklyFlow);
     pdfGroupedBars(c, { labels: bands.map(([a, b]) => `${S.week} ${a}-${b}`), a: wi, b: we, nameA: S.moneyIn, nameB: S.moneyOut, lang, h: 58 });
@@ -8530,8 +8559,11 @@ function Review({ section = 'overview', t, lang, transactions, monthTx, totals, 
   const thisWeekTx = transactions.filter(tx => (isSpendTx(tx)) && inRange(tx.date, weekAgo, weekEndBound));
   const prevWeekTx = transactions.filter(tx => (isSpendTx(tx)) && inRange(tx.date, prevWeekStart, prevWeekEnd));
   const thisWeekTotal = thisWeekTx.reduce((s, tx) => s + Number(tx.amount), 0);
-  const prevWeekTotal = prevWeekTx.reduce((s, tx) => s + Number(tx.amount), 0);
-  const weekDelta = prevWeekTotal > 0 ? ((thisWeekTotal - prevWeekTotal) / prevWeekTotal) * 100 : null;
+  // Like-for-like: this week so far vs the SAME days of last week (Mon-Tue vs Mon-Tue), never a partial week vs a full one.
+  const daysIn = Math.max(1, Math.min(7, isoDayNum(toLocalISO(now)) - isoDayNum(toLocalISO(weekAgo)) + 1));
+  const prevSameEnd = isoAddDays(toLocalISO(prevWeekStart), daysIn - 1);
+  const prevSameTotal = prevWeekTx.filter(tx => String(tx.date).slice(0, 10) <= prevSameEnd).reduce((s, tx) => s + Number(tx.amount), 0);
+  const weekDelta = prevSameTotal > 0 ? ((thisWeekTotal - prevSameTotal) / prevSameTotal) * 100 : null;
 
   // Debt payments have category=null; key them by debt id (matching the Home dashboard's
   // logic) so the top-category line never collapses into the literal string "null".
@@ -9712,13 +9744,16 @@ const STMT_PROFILES = [
 ];
 const MONTHS_STMT = { jan: 1, januari: 1, january: 1, feb: 2, februari: 2, february: 2, mar: 3, maret: 3, march: 3, apr: 4, april: 4, mei: 5, may: 5, jun: 6, juni: 6, june: 6, jul: 7, juli: 7, july: 7, agu: 8, agt: 8, agustus: 8, aug: 8, august: 8, sep: 9, sept: 9, september: 9, okt: 10, oktober: 10, oct: 10, october: 10, nov: 11, november: 11, des: 12, desember: 12, dec: 12, december: 12 };
 function parseStmtDate(raw, fallbackYear) {
-  const s = String(raw == null ? '' : raw).trim(); if (!s) return null;
+  const s = String(raw == null ? '' : raw).trim().replace(/^['’`]/, ''); if (!s) return null; // some bank CSVs prefix dates with an apostrophe
+  // A date without a year (01/12, "15 Des") takes fallbackYear, but never lands in the future: a December statement imported in January is last year's.
+  const noYear = (m, d) => { let r = ok(fallbackYear, m, d); if (r && r > isoAddDays(todayISO(), 1)) r = ok(fallbackYear - 1, m, d); return r; };
   const ok = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate() && y >= 1990 && y <= 2100) ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null;
   let m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if (m) return ok(+m[1], +m[2], +m[3]);
   m = s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/); if (m) return ok(+m[3], +m[2], +m[1]);
   m = s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{2})(?!\d)/); if (m) return ok(2000 + +m[3], +m[2], +m[1]);
   m = s.match(/(\d{1,2})[\s-]+([A-Za-z]{3,9})\.?,?[\s-]+(\d{4})/); if (m && MONTHS_STMT[m[2].toLowerCase()]) return ok(+m[3], MONTHS_STMT[m[2].toLowerCase()], +m[1]);
-  m = s.match(/^(\d{1,2})\/(\d{1,2})(?![\d/])/); if (m && fallbackYear) return ok(fallbackYear, +m[2], +m[1]);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})(?![\d/])/); if (m && fallbackYear) return noYear(+m[2], +m[1]);
+  m = s.match(/^(\d{1,2})[\s-]+([A-Za-z]{3,9})\.?(?![\s-]*\d)/); if (m && fallbackYear && MONTHS_STMT[m[2].toLowerCase()]) return noYear(MONTHS_STMT[m[2].toLowerCase()], +m[1]);
   return null;
 }
 // -> { n: absolute value, neg: boolean, tag: 'DB' | 'CR' | null } or null
@@ -9874,7 +9909,10 @@ function stmtRowsToTx(rows, det, fmt, fallbackYear) {
     rows.forEach(r => {
       const di = r.findIndex(x => parseStmtDate(x, fallbackYear)); if (di < 0) return; const date = parseStmtDate(r[di], fallbackYear);
       const nums = r.map((x, j) => ({ j, p: j === di ? null : parseStmtNumber(x, fmt), x })).filter(o => o.p && o.p.n > 0 && /[.,]|^\s*[-+]?\d+\s*(DB|CR|D|K)?\s*$/i.test(String(o.x)));
-      if (!nums.length) return; const pick = nums.length >= 2 ? nums[nums.length - 2] : nums[0];
+      if (!nums.length) return;
+      // A plain long number (reference / account no.) is never the amount when a properly formatted amount exists in the row.
+      const fmtd = nums.filter(o => /[.,]/.test(String(o.x))); const cand = fmtd.length ? fmtd : nums;
+      const pick = cand.length >= 2 ? cand[cand.length - 2] : cand[0];
       let type = 'expense'; if (pick.p.tag) { type = pick.p.tag === 'DB' ? 'expense' : 'income'; signal = true; } else if (pick.p.neg) { type = 'expense'; signal = true; } else if (/^\s*\+/.test(pick.x)) { type = 'income'; signal = true; } else any = true;
       const note = r.filter((x, j) => j !== di && !nums.some(o => o.j === j)).join(' ').replace(/\s+/g, ' ').trim().slice(0, 120);
       out.push({ date, type, amount: pick.p.n, note, category: guessStmtCategory(note, type) });
@@ -9882,7 +9920,7 @@ function stmtRowsToTx(rows, det, fmt, fallbackYear) {
   }
   return { items: out, assumed: any && !signal };
 }
-function ImportSheet({ t, lang, accounts, transactions, onImport, onClose }) {
+function ImportSheet({ t, lang, accounts, transactions, transfers, onImport, onClose }) {
   const S = IMPORT_STR[lang] || IMPORT_STR.en;
   const accs = accounts || [];
   const [accId, setAccId] = useState(accs[0] ? accs[0].id : '');
@@ -9896,9 +9934,12 @@ function ImportSheet({ t, lang, accounts, transactions, onImport, onClose }) {
   const acc = accs.find(a => a.id === accId);
   // duplicate = same date + type + amount already recorded in this wallet (each existing row cancels one imported row)
   const view = useMemo(() => {
-    const pool = {}; (transactions || []).filter(x => x.accountId === accId).forEach(x => { const k = `${String(x.date).slice(0, 10)}|${x.type}|${Math.round(Number(x.origAmount != null ? x.origAmount : x.amount) * 100)}`; pool[k] = (pool[k] || 0) + 1; });
+    // Matched on money in/out of THIS wallet in its own currency: debt payments, investments and transfers already recorded in the app count too.
+    const pool = {}; const add = (date, dir, amt) => { const k = `${String(date).slice(0, 10)}|${dir}|${Math.round(Number(amt) * 100)}`; pool[k] = (pool[k] || 0) + 1; };
+    (transactions || []).filter(x => x.accountId === accId).forEach(x => add(x.date, x.type === 'income' ? 'income' : 'expense', x.accAmount != null ? x.accAmount : (x.origAmount != null ? x.origAmount : x.amount)));
+    (transfers || []).forEach(x => { if (x.fromId === accId) add(x.date, 'expense', x.fromAmount); if (x.toId === accId) add(x.date, 'income', x.toAmount); });
     return items.map((it, i) => { const type = flip ? (it.type === 'income' ? 'expense' : 'income') : it.type; const k = `${it.date}|${type}|${Math.round(it.amount * 100)}`; let dup = false; if (pool[k] > 0) { pool[k]--; dup = true; } return { ...it, type, category: flip ? guessStmtCategory(it.note, type) : it.category, dup, i }; });
-  }, [items, flip, transactions, accId]);
+  }, [items, flip, transactions, transfers, accId]);
   const picked = view.filter(v => (inc[v.i] !== undefined ? inc[v.i] : !v.dup));
   const sum = (ty) => picked.filter(v => v.type === ty).reduce((s, v) => s + v.amount, 0);
   function derive(rs, d, fmtId) {
@@ -10001,7 +10042,9 @@ function RestoreRow({ t, lang, onExport }) {
     rd.readAsText(f);
   }
   async function restore(backup) {
-    try { await onExport(); } catch (e) { /* the safety copy is best effort; the restore itself is atomic */ }
+    // Restore REPLACES everything: only go on once the current data is safely saved as a file.
+    let safe = false; try { safe = (await onExport()) === true; } catch (e) { safe = false; }
+    if (!safe) { setMsg(R.safetyFirst); return; }
     const { data, error } = await supabase.rpc('rv_restore_backup', { p: backup });
     if (error || !data || !data.ok) {
       const m = String((error && error.message) || '');
@@ -10912,7 +10955,7 @@ const BIZ_STR = {
 const BIZ_ICON = { scan: ScanLine, statement: Landmark, claim: Receipt, cash: Wallet, report: FileSpreadsheet, proof: FileText, safe: ShieldCheck, alert: BellRing };
 const t_cancel = (lang) => (lang === 'id' ? 'Batal' : 'Cancel');
 
-function SettingsPanel({ accounts, transactions, onImportStatement, onOpenWhatsNew, userId, userEmail, isPro, t, lang, setLang, theme, onThemeChange, displayName, spaceName, bankName, onSaveProfile, notificationsEnabled, onChangeNotifications, recurringInHome, onChangeRecurringInHome, onExportData, weekStart, onChangeWeekStart, budgetResetDay, onChangeBudgetResetDay, savingsTarget, dailyBudgetText, onOpenDailyBudget, savingsTargetText, onOpenSavingsTarget, emergencyText, onOpenEmergency, proUntil, accountIntent, homeMode, onHomeMode, travelCcy, onTravelCcy, appCcy, onChangeCurrency, appTz, onChangeTimezone, fxAt, fxFailed, fxRefreshing, onRefreshFx, onOpenReminders, onClose, onOpenBudget, onOpenRecurring, graceUntil }) {
+function SettingsPanel({ accounts, transactions, transfers, onImportStatement, onOpenWhatsNew, userId, userEmail, isPro, t, lang, setLang, theme, onThemeChange, displayName, spaceName, bankName, onSaveProfile, notificationsEnabled, onChangeNotifications, recurringInHome, onChangeRecurringInHome, onExportData, weekStart, onChangeWeekStart, budgetResetDay, onChangeBudgetResetDay, savingsTarget, dailyBudgetText, onOpenDailyBudget, savingsTargetText, onOpenSavingsTarget, emergencyText, onOpenEmergency, proUntil, accountIntent, homeMode, onHomeMode, travelCcy, onTravelCcy, appCcy, onChangeCurrency, appTz, onChangeTimezone, fxAt, fxFailed, fxRefreshing, onRefreshFx, onOpenReminders, onClose, onOpenBudget, onOpenRecurring, graceUntil }) {
   const [editName, setEditName] = useState(displayName || '');
   const [editSpace, setEditSpace] = useState(spaceName || '');
   const [editBank, setEditBank] = useState(bankName || '');
@@ -11137,7 +11180,7 @@ function SettingsPanel({ accounts, transactions, onImportStatement, onOpenWhatsN
       </div>
       {showInstall && <InstallGuideModal lang={lang} onClose={() => setShowInstall(false)} />}
       {feedbackMode && <FeedbackModal lang={lang} mode={feedbackMode} onClose={() => setFeedbackMode(null)} />}
-      {showImport && <ImportSheet t={t} lang={lang} accounts={accounts} transactions={transactions} onImport={onImportStatement} onClose={() => setShowImport(false)} />}
+      {showImport && <ImportSheet t={t} lang={lang} accounts={accounts} transactions={transactions} transfers={transfers} onImport={onImportStatement} onClose={() => setShowImport(false)} />}
       {travelLock && !isPro && <ProLockModal lang={lang} kind="Travel" onClose={() => setTravelLock(false)} />}
       {showAccount && <AccountSheet initialPage={accountIntent && accountIntent.page} initialPeriod={accountIntent && accountIntent.period} lang={lang} isPro={isPro} name={displayName} email={userEmail} userId={userId} proUntil={proUntil} graceUntil={graceUntil} initialOrder={accountIntent && accountIntent.order} onClose={() => setShowAccount(false)} />}
       {showCodes && (
@@ -11241,7 +11284,7 @@ async function fetchBackupTables(userId) {
   for (const tb of BACKUP_TABLES) {
     let rows = []; let from = 0;
     for (;;) { // page through: the API returns at most 1000 rows per request
-      const { data, error } = await supabase.from(tb).select('*').eq('user_id', userId).range(from, from + 999);
+      const { data, error } = await supabase.from(tb).select('*').eq('user_id', userId).order(tb === 'finance_budgets' ? 'category' : 'id').range(from, from + 999); // stable order: pages never skip or repeat rows
       if (error) throw error;
       rows = rows.concat(data || []);
       if (!data || data.length < 1000) break;
@@ -11252,8 +11295,8 @@ async function fetchBackupTables(userId) {
   return tables;
 }
 const RS_STR = {
-  id: { row: 'Pulihkan dari backup', action: 'Pilih file', title: 'Pulihkan dari backup', file: 'File', date: 'Dibuat', warn: 'Ini MENGGANTI semua data kamu sekarang dengan isi file ini. Salinan data saat ini otomatis diunduh dulu sebagai pengaman. Pengaturan profil dan langganan tidak berubah.', confirm: (w) => `Ketik ${w} untuk melanjutkan`, word: 'PULIHKAN', go: 'Pulihkan sekarang', working: 'Memulihkan...', done: 'Data berhasil dipulihkan.', bad: 'File ini bukan backup Revinance yang lengkap. Gunakan file dari Export terbaru.', pro: 'Backup ini berisi mata uang atau perjalanan yang butuh Pro, jadi tidak bisa dipulihkan di akun Free.', fail: 'Gagal memulihkan. Data kamu tidak berubah.', exported: 'Backup berhasil dibuat.', rows: { finance_transactions: 'Transaksi', finance_accounts: 'Akun', finance_debts: 'Hutang & cicilan', finance_receivables: 'Piutang', finance_saving_goals: 'Target tabungan', finance_goal_deposits: 'Setoran target', finance_budgets: 'Budget', finance_recurring: 'Transaksi berulang', finance_trips: 'Perjalanan', finance_transfers: 'Transfer', finance_portfolio_trades: 'Transaksi portofolio' } },
-  en: { row: 'Restore from backup', action: 'Choose file', title: 'Restore from backup', file: 'File', date: 'Created', warn: 'This REPLACES all your current data with the contents of this file. A copy of your current data is downloaded first as a safety net. Profile and subscription settings are not changed.', confirm: (w) => `Type ${w} to continue`, word: 'RESTORE', go: 'Restore now', working: 'Restoring...', done: 'Data restored.', bad: 'This is not a complete Revinance backup. Use a file from a recent Export.', pro: 'This backup contains currencies or trips that need Pro, so it can\'t be restored on a Free account.', fail: 'Restore failed. Your data was not changed.', exported: 'Backup created.', rows: { finance_transactions: 'Transactions', finance_accounts: 'Accounts', finance_debts: 'Debts & installments', finance_receivables: 'Receivables', finance_saving_goals: 'Savings goals', finance_goal_deposits: 'Goal deposits', finance_budgets: 'Budgets', finance_recurring: 'Recurring', finance_trips: 'Trips', finance_transfers: 'Transfers', finance_portfolio_trades: 'Portfolio trades' } },
+  id: { row: 'Pulihkan dari backup', action: 'Pilih file', title: 'Pulihkan dari backup', file: 'File', date: 'Dibuat', warn: 'Ini MENGGANTI semua data kamu sekarang dengan isi file ini. Salinan data saat ini otomatis diunduh dulu sebagai pengaman. Pengaturan profil dan langganan tidak berubah.', confirm: (w) => `Ketik ${w} untuk melanjutkan`, word: 'PULIHKAN', go: 'Pulihkan sekarang', working: 'Memulihkan...', done: 'Data berhasil dipulihkan.', bad: 'File ini bukan backup Revinance yang lengkap. Gunakan file dari Export terbaru.', pro: 'Backup ini berisi mata uang atau perjalanan yang butuh Pro, jadi tidak bisa dipulihkan di akun Free.', fail: 'Gagal memulihkan. Data kamu tidak berubah.', exported: 'Backup berhasil dibuat.', safetyFirst: 'Restore dibatalkan: salinan data kamu saat ini belum tersimpan. Simpan file backup-nya dulu, lalu coba lagi.', exportFail: 'Backup gagal dibuat. Periksa koneksi lalu coba lagi.', rows: { finance_transactions: 'Transaksi', finance_accounts: 'Akun', finance_debts: 'Hutang & cicilan', finance_receivables: 'Piutang', finance_saving_goals: 'Target tabungan', finance_goal_deposits: 'Setoran target', finance_budgets: 'Budget', finance_recurring: 'Transaksi berulang', finance_trips: 'Perjalanan', finance_transfers: 'Transfer', finance_portfolio_trades: 'Transaksi portofolio' } },
+  en: { row: 'Restore from backup', action: 'Choose file', title: 'Restore from backup', file: 'File', date: 'Created', warn: 'This REPLACES all your current data with the contents of this file. A copy of your current data is downloaded first as a safety net. Profile and subscription settings are not changed.', confirm: (w) => `Type ${w} to continue`, word: 'RESTORE', go: 'Restore now', working: 'Restoring...', done: 'Data restored.', bad: 'This is not a complete Revinance backup. Use a file from a recent Export.', pro: 'This backup contains currencies or trips that need Pro, so it can\'t be restored on a Free account.', fail: 'Restore failed. Your data was not changed.', exported: 'Backup created.', safetyFirst: 'Restore cancelled: your current data was not saved first. Save the backup file, then try again.', exportFail: 'Backup could not be created. Check your connection and try again.', rows: { finance_transactions: 'Transactions', finance_accounts: 'Accounts', finance_debts: 'Debts & installments', finance_receivables: 'Receivables', finance_saving_goals: 'Savings goals', finance_goal_deposits: 'Goal deposits', finance_budgets: 'Budgets', finance_recurring: 'Recurring', finance_trips: 'Trips', finance_transfers: 'Transfers', finance_portfolio_trades: 'Portfolio trades' } },
 };
 function RestoreModal({ lang, info, onClose, onRestore }) {
   const R = RS_STR[lang] || RS_STR.en;
@@ -11963,13 +12006,9 @@ function AccountDetailModal({ t, lang, account, transactions, transfers, subInfo
     let lastKnown = null;
     for (const d of sortedDates) { if (d <= clampedStartStr) lastKnown = balanceAtEnd[d]; }
     if (lastKnown == null) lastKnown = sortedDates.length ? balanceAtEnd[sortedDates[0]] : accBalance;
-    const cursor = new Date(clampedStartStr);
-    const end = new Date(todayStr);
-    while (cursor <= end) {
-      const key = toLocalISO(cursor);
+    for (let key = clampedStartStr, guard = 0; key <= todayStr && guard < 400; key = isoAddDays(key, 1), guard++) { // pure ISO dates: same days in every time zone
       if (balanceAtEnd[key] != null) lastKnown = balanceAtEnd[key];
       chartData.push({ date: key, balance: lastKnown });
-      cursor.setDate(cursor.getDate() + 1);
     }
   }
 
@@ -12649,7 +12688,7 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
           ? (INCOME_CATS.includes(it.incomeCategory) ? it.incomeCategory : 'other_income')
           : groceryFix(it.category && EXPENSE_CATS.includes(it.category) ? it.category : 'other_expense', `${it.note || ''} ${it.merchant || ''}`),
         amount: Number(it.amount) || '',
-        currency: isCcy(it.currency) ? it.currency : APP_CCY, // ORIGINAL currency on the screenshot/text; TxModal opens in it
+        currency: isCcy(it.currency) ? it.currency : ((APP_TRAVEL && APP_TRAVEL.ccy) || APP_CCY), // ORIGINAL currency on the screenshot/text; TxModal opens in it
         date: it.date || todayISO(),
         dateUnread: imgs.length > 0 && it.dateRead === false, // photo scanned but no date could be read: today is only a placeholder
         // No merchant on the screenshot (e.g. a bank notification that only names a category): the title is the category itself.
@@ -12709,7 +12748,12 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
       <VoiceCaptureModal t={t} lang={lang} accounts={accounts} debts={debts} existingTx={existingTx}
         initialDrafts={multi.drafts} initialNotice={multi.notice}
         onClose={() => { pathsRef.current.forEach((pp) => discardReceiptUpload(Promise.resolve(pp))); pathsRef.current = []; onClose(); }}
-        onSaveAll={onSaveAll} />
+        onSaveAll={async (items) => { // photos of drafts that DID save now belong to a transaction: closing the sheet later must not delete them
+          const failed = (await onSaveAll(items)) || [];
+          const kept = new Set(items.filter((_, i) => !failed.includes(i)).map(x => x.receiptPath).filter(Boolean));
+          pathsRef.current = pathsRef.current.filter(pp => !kept.has(pp));
+          return failed;
+        }} />
     );
   }
 
@@ -12853,7 +12897,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
     setStep('processing'); setError('');
     try {
       const { data, error: fnError } = await invokeAi('parse-voice-transactions',
-        { text, lang, categories: EXPENSE_CATS, incomeCategories: INCOME_CATS, today: todayISO(), accounts: (accounts || []).map(a => a.name), defaultCurrency: APP_CCY });
+        { text, lang, categories: EXPENSE_CATS, incomeCategories: INCOME_CATS, today: todayISO(), accounts: (accounts || []).map(a => a.name), defaultCurrency: (APP_TRAVEL && APP_TRAVEL.ccy) || APP_CCY }); // Travel mode: an amount said without a currency is in the trip's currency
       if (fnError) throw fnError;
       { const cm = aiCreditMessage(data, lang); if (cm) { setError(cm); setStep('record'); return; } }
       if (!data || data.error === 'not_a_transaction') { setError(t.parseNotTx); setStep('record'); return; }
@@ -12861,7 +12905,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
       const items = (data.items || []).map((it, i) => {
         const matchedAccount = it.account ? (accounts || []).find(a => a.name.toLowerCase() === String(it.account).toLowerCase()) : null;
         const hasAmount = Number(it.amount) > 0;
-        const dCur = isCcy(it.currency) ? it.currency : APP_CCY;
+        const dCur = isCcy(it.currency) ? it.currency : ((APP_TRAVEL && APP_TRAVEL.ccy) || APP_CCY);
         return {
           localId: `vd${i}_${Date.now()}`,
           currency: dCur, // ORIGINAL currency spoken (e.g. "5 euro" -> EUR); amount below is in this currency
@@ -12955,7 +12999,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
       if (failed.length > 0) { // keep ONLY the drafts that could not be saved (e.g. exchange rate missing) so nothing is duplicated or lost
         const failedSet = new Set(failed);
         setDrafts(selectedDrafts.filter((_, i) => failedSet.has(i)));
-        setError(t.fxNoRate);
+        setError(t.draftSomeFailed.replace('{n}', failed.length));
       }
     } finally {
       setSaving(false);
@@ -13617,10 +13661,10 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
     const myItemNames = multiItems.filter(it => (itemAssignments[it.id] || []).includes(me.id)).map(it => it.name);
     onParsed({
       type: 'expense',
-      category: 'food',
+      category: readData && EXPENSE_CATS.includes(readData.category) ? readData.category : 'food', // same as the one-person path: the receipt's own category
       amount: multiShareById[me.id] || 0,
       currency: rcCcy,
-      date: todayISO(),
+      date: readData && /^\d{4}-\d{2}-\d{2}$/.test(readData.receiptDate || '') ? readData.receiptDate : todayISO(), // the receipt's date
       note: myItemNames.join(', ') || t.splitBill,
       debtId: null,
       receiptPath,
