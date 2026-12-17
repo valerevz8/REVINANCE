@@ -9907,7 +9907,7 @@ const RM_STR = {
     unsupported: 'Browser ini belum mendukung notifikasi push.', iosHint: 'Di iPhone, buka lewat Safari lalu tap Bagikan > Tambahkan ke Layar Utama, buka app dari ikon itu, baru aktifkan notifikasi.',
     denied: 'Izin notifikasi ditolak. Aktifkan lewat Pengaturan perangkat untuk app ini.', swFail: 'Layanan notifikasi belum siap. Tutup lalu buka ulang app, lalu coba lagi.',
     help: 'Pengingat dikirim sekali per tagihan/piutang pada jam yang kamu pilih.', tzNote: 'Zona waktu',
-    habit: 'Habit', habitHelp: 'Pengingat harian kalau kamu belum mencatat keuangan hari ini. Tidak ada pilihan hari, hanya jam. Bersifat opsional.', habitTime: 'Jam pengingat habit',
+    habit: 'Pengingat harian', habitHelp: 'Dapat pengingat tiap hari pada jam pilihanmu kalau kamu belum mencatat pemasukan/pengeluaran. Kalau sudah ada catatan hari itu, pengingat tidak dikirim. Bersifat opsional.', habitTime: 'Jam pengingat harian', habitNeedDevice: 'Aktifkan notifikasi di perangkat ini supaya pengingat bisa masuk.',
   },
   en: {
     title: 'Reminders', bills: 'Bills', piutang: 'Receivables', billsHelp: 'Installments, debts and recurring transactions that are due.', piutangHelp: 'Reminders to collect what you are owed.',
@@ -9917,7 +9917,7 @@ const RM_STR = {
     unsupported: 'This browser does not support push notifications yet.', iosHint: 'On iPhone, open the app in Safari, tap Share > Add to Home Screen, open it from that icon, then enable notifications.',
     denied: 'Notification permission was denied. Enable it in the device settings for this app.', swFail: 'The notification service is not ready. Close and reopen the app, then try again.',
     help: 'A reminder is sent once per bill/receivable at the time you choose.', tzNote: 'Time zone',
-    habit: 'Habit', habitHelp: 'A daily reminder if you have not logged your finances today. Just a time, no weekday choice. Completely optional.', habitTime: 'Habit reminder time',
+    habit: 'Daily reminder', habitHelp: 'Get a reminder every day at your chosen time if you have not logged any income/expense yet. If you already logged something that day, nothing is sent. Completely optional.', habitTime: 'Daily reminder time', habitNeedDevice: 'Turn on notifications on this device so the reminder can reach you.',
   },
 };
 function rmKey(b64) { const pad = '='.repeat((4 - (b64.length % 4)) % 4); const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...raw].map(c => c.charCodeAt(0))); }
@@ -9958,9 +9958,9 @@ function RemindersModal({ t, lang, userId, onClose }) {
 
   function toggleOffset(tok) { setOffsets(o => (o.includes(tok) ? o.filter(x => x !== tok) : [...o, tok])); }
 
-  const persistPrefs = () => supabase.from('finance_notification_prefs').upsert({
+  const persistPrefs = (o = {}) => supabase.from('finance_notification_prefs').upsert({
     user_id: userId, bills_enabled: bills, piutang_enabled: piutang, offsets: RM_OFFSETS.filter(o => offsets.includes(o)),
-    notify_time: `${time}:00`, habit_enabled: habit, habit_time: `${habitTime}:00`, tz, lang, updated_at: new Date().toISOString(),
+    notify_time: `${time}:00`, habit_enabled: o.habit !== undefined ? o.habit : habit, habit_time: `${habitTime}:00`, tz, lang, updated_at: new Date().toISOString(),
   }, { onConflict: 'user_id' });
   async function save() {
     setMsg({ text: '', bad: false });
@@ -9972,13 +9972,13 @@ function RemindersModal({ t, lang, userId, onClose }) {
     rvSaved(); onClose(); // confirmation toast + chime, then straight back to the Settings menu
   }
 
-  async function enableDevice() {
+  async function enableDevice(o = {}) {
     setMsg({ text: '', bad: false });
     if (!rmSupported()) { setMsg({ text: rmIsIos() ? S.iosHint : S.unsupported, bad: true }); return; }
     setBusy(true);
     try {
       const perm = await Notification.requestPermission();
-      if (perm !== 'granted') { setMsg({ text: S.denied, bad: true }); setBusy(false); return; }
+      if (perm !== 'granted') { if (o.habit) setHabit(false); setMsg({ text: S.denied, bad: true }); setBusy(false); return; }
       let reg;
       try {
         // The app's PWA service worker is already registered by vite-plugin-pwa; only register if it somehow is not.
@@ -9991,7 +9991,7 @@ function RemindersModal({ t, lang, userId, onClose }) {
       const { error } = await supabase.from('finance_push_subscriptions').upsert({ user_id: userId, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 200) }, { onConflict: 'endpoint' });
       if (error) throw error;
       setDeviceOn(true);
-      const pe = await persistPrefs(); // the server only reminds users who have saved preferences
+      const pe = await persistPrefs(o); // the server only reminds users who have saved preferences
       if (pe.error) console.error('save reminders failed:', pe.error);
       else { setMsg({ text: S.enabledMsg, bad: false }); rvSaved(); }
     } catch (e) { console.error('enable push failed:', e); setMsg({ text: rmIsIos() && !rmSupported() ? S.iosHint : S.saveFail, bad: true }); }
@@ -10014,6 +10014,22 @@ function RemindersModal({ t, lang, userId, onClose }) {
         <div className="fc-sheet-grab" />
         <div className="fc-sheet-scroll">
           <div className="fc-sheet-title">{S.title}</div>
+          <div className="fc-sheet-group" data-testid="habit-reminder">
+            <div className="fc-sheet-row">
+              <span className="fc-sheet-lbl">{S.habit}</span>
+              <button type="button" data-testid="habit-toggle" className={`fc-toggle-switch ${habit ? 'fc-toggle-switch-on' : ''}`} onClick={() => { const nv = !habit; setHabit(nv); if (nv && !deviceOn) { setMsg({ text: S.habitNeedDevice, bad: false }); enableDevice({ habit: true }); } }} aria-pressed={habit}><span className="fc-toggle-switch-dot" /></button>
+            </div>
+            {habit && (
+              <div className="fc-sheet-row">
+                <span className="fc-sheet-lbl">{S.time}</span>
+                <span className="fc-sheet-datewrap">
+                  <span className="fc-sheet-dateval" data-testid="habit-time-val">{habitTime || S.pickTime}</span>
+                  <input className="fc-sheet-datehidden" type="time" data-testid="habit-time" value={habitTime} onChange={(e) => setHabitTime(e.target.value)} aria-label={S.habitTime} />
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="fc-sheet-help"><div>{S.habitHelp}</div></div>
           <div className="fc-sheet-group">
             <div className="fc-sheet-row">
               <span className="fc-sheet-lbl">{S.bills}</span>
@@ -10043,22 +10059,6 @@ function RemindersModal({ t, lang, userId, onClose }) {
           </div>
           <div className="fc-sheet-help"><div>{S.help}</div><div>{S.tzNote}: {tz}</div></div>
 
-          <div className="fc-sheet-group" data-testid="habit-reminder">
-            <div className="fc-sheet-row">
-              <span className="fc-sheet-lbl">{S.habit}</span>
-              <button type="button" data-testid="habit-toggle" className={`fc-toggle-switch ${habit ? 'fc-toggle-switch-on' : ''}`} onClick={() => setHabit(v => !v)} aria-pressed={habit}><span className="fc-toggle-switch-dot" /></button>
-            </div>
-            {habit && (
-              <div className="fc-sheet-row">
-                <span className="fc-sheet-lbl">{S.time}</span>
-                <span className="fc-sheet-datewrap">
-                  <span className="fc-sheet-dateval" data-testid="habit-time-val">{habitTime || S.pickTime}</span>
-                  <input className="fc-sheet-datehidden" type="time" data-testid="habit-time" value={habitTime} onChange={(e) => setHabitTime(e.target.value)} aria-label={S.habitTime} />
-                </span>
-              </div>
-            )}
-          </div>
-          <div className="fc-sheet-help"><div>{S.habitHelp}</div></div>
 
           <div className="fc-sheet-group">
             <div className="fc-sheet-row">
@@ -10067,7 +10067,7 @@ function RemindersModal({ t, lang, userId, onClose }) {
             </div>
             <div className="fc-sheet-row" style={{ gap: 8 }}>
               {!deviceOn
-                ? <button type="button" className="fc-rm-btn primary" onClick={enableDevice} disabled={busy}>{S.enable}</button>
+                ? <button type="button" className="fc-rm-btn primary" onClick={() => enableDevice()} disabled={busy}>{S.enable}</button>
                 : <button type="button" className="fc-rm-btn" onClick={sendTest} disabled={busy}>{S.test}</button>}
             </div>
           </div>
