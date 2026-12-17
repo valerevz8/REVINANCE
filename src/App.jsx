@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, ComposedChart, Line, Legend, Area, ReferenceLine } from 'recharts';
-import { Palette, Sigma, Upload, Paperclip, LayoutGrid, RotateCcw, ArrowUp, Clock, Info, ArrowLeftRight, ArrowDown, Lock, Plus, Trash2, TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, PieChart as PieIcon, Table as TableIcon, Globe, X, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, AlertCircle, CheckCircle2, LogOut, Eye, EyeOff, Sun, Moon, Pencil, Share2, FileText, Download, Utensils, Home, Car, Film, Receipt, HeartPulse, Dumbbell, ShoppingBag, MoreHorizontal, Banknote, Laptop, Video, Landmark, Repeat, Mail, Mic, Plane, GraduationCap, Users, PawPrint, Briefcase, Coins, BarChart3, Zap, Bitcoin, LineChart as LineChartIcon, Maximize2, Minimize2, Camera, ImagePlus, HeartHandshake, Coffee, RefreshCw, Fingerprint, ChevronUp, ChevronDown, Link2, Megaphone, Package, Bike, Gift, Store, Star, Flame, Trophy, CalendarHeart, Pin, History, Building2, ScanLine, ShieldCheck, BellRing, FileSpreadsheet, Check } from 'lucide-react';
+import { ShoppingCart, Palette, Sigma, Upload, Paperclip, LayoutGrid, RotateCcw, ArrowUp, Clock, Info, ArrowLeftRight, ArrowDown, Lock, Plus, Trash2, TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, PieChart as PieIcon, Table as TableIcon, Globe, X, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, AlertCircle, CheckCircle2, LogOut, Eye, EyeOff, Sun, Moon, Pencil, Share2, FileText, Download, Utensils, Home, Car, Film, Receipt, HeartPulse, Dumbbell, ShoppingBag, MoreHorizontal, Banknote, Laptop, Video, Landmark, Repeat, Mail, Mic, Plane, GraduationCap, Users, PawPrint, Briefcase, Coins, BarChart3, Zap, Bitcoin, LineChart as LineChartIcon, Maximize2, Minimize2, Camera, ImagePlus, HeartHandshake, Coffee, RefreshCw, Fingerprint, ChevronUp, ChevronDown, Link2, Megaphone, Package, Bike, Gift, Store, Star, Flame, Trophy, CalendarHeart, Pin, History, Building2, ScanLine, ShieldCheck, BellRing, FileSpreadsheet, Check } from 'lucide-react';
 import html2canvas from 'html2canvas';
 // jsPDF + autoTable are loaded on demand (only when a PDF report is generated) so the main bundle stays well under the PWA precache limit.
 let jsPDF = null;
@@ -75,7 +75,7 @@ const T = {
     noTx: 'Belum ada transaksi.',
     categories: {
       food: 'Makanan', hangout: 'Nongkrong', rent: 'Tempat Tinggal', transport: 'Transportasi', entertainment: 'Hiburan',
-      bills: 'Tagihan', utilities: 'Utilitas', health: 'Kesehatan', gym: 'Gym', shopping: 'Belanja',
+      bills: 'Tagihan', utilities: 'Utilitas', health: 'Kesehatan', gym: 'Gym', shopping: 'Shopping', groceries: 'Grocery',
       vacation: 'Liburan', education: 'Pendidikan', family: 'Keluarga', pets: 'Hewan Peliharaan',
       subscription: 'Langganan', work: 'Kerja', sedekah: 'Sedekah', other_expense: 'Lainnya',
       salary: 'Gaji', freelance: 'Freelance', business: 'Bisnis/Usaha', remote_job: 'Kerja Remote', affiliate: 'Affiliate', content: 'Konten', sponsor: 'Endorse/Sponsor', online_shop: 'Jualan Online', digital_product: 'Produk Digital', teaching: 'Mengajar/Kursus', gig: 'Gig', trading: 'Trading', passive: 'Pendapatan Pasif', bonus: 'Bonus/THR', other_income: 'Lainnya',
@@ -290,7 +290,7 @@ const T = {
     noTx: 'No transactions yet.',
     categories: {
       food: 'Food', hangout: 'Hangout', rent: 'Housing', transport: 'Transport', entertainment: 'Entertainment',
-      bills: 'Bills', utilities: 'Utilities', health: 'Health', gym: 'Gym', shopping: 'Shopping',
+      bills: 'Bills', utilities: 'Utilities', health: 'Health', gym: 'Gym', shopping: 'Shopping', groceries: 'Grocery',
       vacation: 'Vacation / Holiday', education: 'Education', family: 'Family', pets: 'Pets',
       subscription: 'Subscription', work: 'Work', sedekah: 'Charity', other_expense: 'Other',
       salary: 'Salary', freelance: 'Freelance', business: 'Business', remote_job: 'Remote Job', affiliate: 'Affiliate', content: 'Content', sponsor: 'Sponsorship', online_shop: 'Online Store', digital_product: 'Digital Products', teaching: 'Teaching/Courses', gig: 'Gig', trading: 'Trading', passive: 'Passive Income', bonus: 'Bonus', other_income: 'Other',
@@ -477,7 +477,7 @@ const T = {
   },
 };
 
-const EXPENSE_CATS = ['food', 'hangout', 'rent', 'transport', 'entertainment', 'bills', 'utilities', 'health', 'gym', 'shopping', 'vacation', 'education', 'family', 'pets', 'subscription', 'work', 'sedekah', 'other_expense'];
+const EXPENSE_CATS = ['food', 'hangout', 'rent', 'transport', 'entertainment', 'bills', 'utilities', 'health', 'gym', 'groceries', 'shopping', 'vacation', 'education', 'family', 'pets', 'subscription', 'work', 'sedekah', 'other_expense'];
 // Friend-trial link: https://app.revinance.app/?trial=REV-XXXXXX. The code is kept in localStorage (OAuth/email sign-up
 // redirects drop the query string) and claimed server-side by rv_claim_trial right after the user is signed in.
 const TRIAL_KEY = 'rv_trial_code';
@@ -522,6 +522,7 @@ const CAT_COLORS_RAW = {
   health: '#7ED08A',
   gym: '#A8D83F',
   shopping: '#EC6A2A',
+  groceries: '#2E9E83',
   vacation: '#5CC8F5',
   education: '#22397A',
   family: '#B08FD6',
@@ -537,7 +538,7 @@ const CAT_COLORS_RAW = {
 
 const CAT_ICONS_RAW = {
   food: Utensils, hangout: Coffee, rent: Home, transport: Car, entertainment: Film, bills: Receipt, utilities: Zap,
-  health: HeartPulse, gym: Dumbbell, shopping: ShoppingBag, vacation: Plane, education: GraduationCap,
+  health: HeartPulse, gym: Dumbbell, shopping: ShoppingBag, groceries: ShoppingCart, vacation: Plane, education: GraduationCap,
   family: Users, pets: PawPrint, subscription: Repeat, work: Briefcase, sedekah: HeartHandshake, other_expense: MoreHorizontal,
   salary: Banknote, freelance: Laptop, trading: TrendingUp, content: Video, other_income: MoreHorizontal,
   business: Store, remote_job: Globe, affiliate: Link2, sponsor: Megaphone, online_shop: Package, digital_product: FileText, teaching: GraduationCap, gig: Bike, passive: Coins, bonus: Gift,
@@ -1240,7 +1241,7 @@ function addMonthsISO(iso, n, day) { // same day next month, clamped to the mont
   const last = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
   return `${ty}-${String(tm + 1).padStart(2, '0')}-${String(Math.min(Number(day) > 0 ? Number(day) : d, last)).padStart(2, '0')}`;
 }
-const AL_NEEDS_DEFAULT = ['food', 'rent', 'transport', 'bills', 'utilities', 'health', 'gym', 'education', 'family', 'pets', 'work', 'sedekah'];
+const AL_NEEDS_DEFAULT = ['food', 'rent', 'transport', 'bills', 'utilities', 'health', 'gym', 'groceries', 'education', 'family', 'pets', 'work', 'sedekah'];
 const AL_DEFAULT = { sp: 20, np: 50, ov: {} };
 const alGroupOf = (cat, ov) => (ov && (ov[cat] === 'needs' || ov[cat] === 'wants' || ov[cat] === 'save') ? ov[cat] : (AL_NEEDS_DEFAULT.includes(cat) ? 'needs' : 'wants'));
 const AL_STR = {
@@ -9695,7 +9696,8 @@ function guessStmtCategory(note, type) {
   if (/gojek|gocar|goride|grab|krl|mrt|transjakarta|tol|bensin|pertamina|shell|parkir|kai |lrt/.test(s)) return 'transport';
   if (/pln|listrik|pdam|indihome|telkom|pulsa|token|bpjs|wifi/.test(s)) return 'utilities';
   if (/netflix|spotify|youtube|icloud|google one|disney|vidio|apple\.com/.test(s)) return 'subscription';
-  if (/tokopedia|shopee|lazada|blibli|indomaret|alfamart|zalora/.test(s)) return 'shopping';
+  if (/indomaret|alfamart|alfamidi|superindo|super indo|hypermart|transmart|carrefour|lotte ?mart|ranch market|farmers market|giant|hero supermarket|supermarket|minimarket|pasar|sayur/.test(s)) return 'groceries';
+  if (/tokopedia|shopee|lazada|blibli|zalora/.test(s)) return 'shopping';
   return 'other_expense';
 }
 // rows + column map -> transactions. assumed = the file never says debit/credit, so expense was assumed.
@@ -11021,15 +11023,15 @@ function SettingsPanel({ accounts, transactions, onImportStatement, onOpenWhatsN
 /* ============================ DAILY BUDGET (Jatah harian) ============================
    A daily allowance for everyday discretionary spending only. Counted: expense transactions of the categories below, dated today, not attached
    to a trip (trips have their own budget). NOT counted: debt/installment/card-bill payments, investments, transfers, income, and the
-   fixed/periodic/large categories (rent, bills, utilities, subscription, health, gym, education, family, work, vacation, sedekah). */
-const DAILY_BUDGET_CATS = ['food', 'hangout', 'transport', 'shopping', 'entertainment', 'pets', 'other_expense'];
+   fixed/periodic/large categories (groceries, pets, other, rent, bills, utilities, subscription, health, gym, education, family, work, vacation, sedekah). */
+const DAILY_BUDGET_CATS = ['food', 'hangout', 'transport', 'shopping', 'entertainment'];
 const dailySpentOf = (txs, today) => (txs || []).reduce((acc, tx) => (tx.type === 'expense' && DAILY_BUDGET_CATS.includes(tx.category) && !tx.tripId && tx.date === today ? { sum: acc.sum + (Number(tx.amount) || 0), n: acc.n + 1 } : acc), { sum: 0, n: 0 });
 const DB_STR = {
   id: { title: 'Jatah harian', set: 'Atur jatah harian', setNote: 'Tentukan batas pengeluaran harian supaya belanja sehari-hari lebih terkontrol.', left: 'sisa', over: 'lewat', of: 'dari', spent: 'Terpakai', tx: 'transaksi', edit: 'Ubah', amount: 'Jatah per hari', alert: 'Beri tahu saat melebihi jatah', remove: 'Hapus jatah', save: 'Simpan', cancel: 'Batal',
-    counted: 'Dihitung', notCounted: 'Tidak dihitung', countedList: 'Makan, nongkrong, transport, belanja, hiburan, hewan peliharaan, lain-lain', notCountedList: 'Pembayaran hutang/cicilan/tagihan kartu, investasi, transfer, pemasukan, sewa, tagihan, listrik/air/internet, langganan, kesehatan, gym, pendidikan, keluarga, kerja, liburan, sedekah, dan transaksi yang dimasukkan ke Trip',
+    counted: 'Dihitung', notCounted: 'Tidak dihitung', countedList: 'Makan, nongkrong, transport, shopping, hiburan', notCountedList: 'Grocery, hewan peliharaan, lain-lain, pembayaran hutang/cicilan/tagihan kartu, investasi, transfer, pemasukan, sewa, tagihan, listrik/air/internet, langganan, kesehatan, gym, pendidikan, keluarga, kerja, liburan, sedekah, dan transaksi yang dimasukkan ke Trip',
     toast: 'Pengeluaran hari ini melebihi budget.', pin: 'Jadikan tampilan pertama', info: 'Info', slide1: 'Aman untuk dipakai', slide2: 'Jatah harian' },
   en: { title: 'Daily allowance', set: 'Set daily allowance', setNote: 'Set a daily spending limit to keep everyday spending in check.', left: 'left', over: 'over', of: 'of', spent: 'Spent', tx: 'transactions', edit: 'Edit', amount: 'Allowance per day', alert: 'Notify me when I go over', remove: 'Remove allowance', save: 'Save', cancel: 'Cancel',
-    counted: 'Counted', notCounted: 'Not counted', countedList: 'Food, hangout, transport, shopping, entertainment, pets, other', notCountedList: 'Debt/installment/card-bill payments, investments, transfers, income, rent, bills, utilities, subscriptions, health, gym, education, family, work, vacation, charity, and anything attached to a Trip',
+    counted: 'Counted', notCounted: 'Not counted', countedList: 'Food, hangout, transport, shopping, entertainment', notCountedList: 'Grocery, pets, other, debt/installment/card-bill payments, investments, transfers, income, rent, bills, utilities, subscriptions, health, gym, education, family, work, vacation, charity, and anything attached to a Trip',
     toast: "Today's spending is over budget.", pin: 'Show first on home', info: 'Info', slide1: 'Safe to spend', slide2: 'Daily allowance' },
 };
 function DailyBudgetCard({ lang, today, budget, spent, count, hidden, onEdit, pinned, onPin }) {
@@ -13989,7 +13991,7 @@ const CSS = `
 .fc-app { background: var(--fc-bg); color: var(--fc-text); font-family: 'Calibri','Segoe UI',sans-serif; min-height: 100vh; }
 .fc-authwrap { background: var(--fc-bg); min-height: 100vh; display:flex; align-items:center; justify-content:center; padding: 16px; font-family: 'Calibri','Segoe UI',sans-serif; }
 .fc-wizard { background: var(--fc-bg); color: var(--fc-text); min-height: 100vh; font-family: 'Calibri','Segoe UI',sans-serif; display: flex; flex-direction: column; }
-.fc-header { display:flex; align-items:center; justify-content:space-between; padding: max(20px, env(safe-area-inset-top)) 22px 16px; }
+.fc-header { display:flex; align-items:center; justify-content:space-between; padding: calc(max(20px, env(safe-area-inset-top)) + 16px) 22px 16px; }
 .fc-or-sep { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--fc-text-dim, #8a8a8a); }
 .fc-or-sep::before, .fc-or-sep::after { content: ''; flex: 1; height: 1px; background: var(--fc-border, rgba(128,128,128,.25)); }
 .fc-google-btn { display: flex; align-items: center; }
@@ -15425,7 +15427,7 @@ select.fc-sheet-ctl { cursor: pointer; }
 .fc-modal-actions { display:flex; justify-content:flex-end; gap: 8px; margin-top: 6px; }
 
 @media (max-width: 480px) {
-  .fc-header { padding: max(14px, env(safe-area-inset-top)) 14px 12px; }
+  .fc-header { padding: calc(max(14px, env(safe-area-inset-top)) + 16px) 14px 12px; }
   .fc-logo { height: 28px; }
   .fc-title { font-size: 16px; letter-spacing: 2px; }
   .fc-subtitle { font-size: 8px; letter-spacing: 1.2px; }
