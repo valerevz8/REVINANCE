@@ -9920,6 +9920,8 @@ const RM_STR = {
     habit: 'Daily reminder', habitHelp: 'Get a reminder every day at your chosen time if you have not logged any income/expense yet. If you already logged something that day, nothing is sent. Completely optional.', habitTime: 'Daily reminder time', habitNeedDevice: 'Turn on notifications on this device so the reminder can reach you.',
   },
 };
+// Never let a stuck browser/OS call keep the sheet in a loading state: every push step has a deadline.
+const rmTimeout = (p, ms, label) => Promise.race([Promise.resolve(p), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout:' + label)), ms))]);
 function rmKey(b64) { const pad = '='.repeat((4 - (b64.length % 4)) % 4); const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...raw].map(c => c.charCodeAt(0))); }
 const rmSupported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const rmIsIos = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -9946,8 +9948,8 @@ function RemindersModal({ t, lang, userId, onClose }) {
       if (alive && data) { setBills(!!data.bills_enabled); setPiutang(!!data.piutang_enabled); setOffsets(data.offsets || []); setTime(String(data.notify_time || '08:00').slice(0, 5)); setHabit(!!data.habit_enabled); setHabitTime(String(data.habit_time || '20:00').slice(0, 5)); }
       try {
         if (rmSupported() && Notification.permission === 'granted') {
-          const reg = await navigator.serviceWorker.getRegistration(); // the PWA service worker (vite-plugin-pwa)
-          const sub = reg ? await reg.pushManager.getSubscription() : null;
+          const reg = await rmTimeout(navigator.serviceWorker.getRegistration(), 5000, 'init'); // the PWA service worker (vite-plugin-pwa)
+          const sub = reg ? await rmTimeout(reg.pushManager.getSubscription(), 5000, 'init') : null;
           if (alive) setDeviceOn(!!sub);
         }
       } catch (e) { /* ignore */ }
@@ -9976,25 +9978,38 @@ function RemindersModal({ t, lang, userId, onClose }) {
     setMsg({ text: '', bad: false });
     if (!rmSupported()) { setMsg({ text: rmIsIos() ? S.iosHint : S.unsupported, bad: true }); return; }
     setBusy(true);
+    let step = 'izin';
     try {
-      const perm = await Notification.requestPermission();
+      let perm = Notification.permission;
+      if (perm === 'default') perm = await rmTimeout(Notification.requestPermission(), 60000, 'izin');
       if (perm !== 'granted') { if (o.habit) setHabit(false); setMsg({ text: S.denied, bad: true }); setBusy(false); return; }
+      step = 'service-worker';
       let reg;
       try {
         // The app's PWA service worker is already registered by vite-plugin-pwa; only register if it somehow is not.
-        if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register('/sw.js');
-        reg = await navigator.serviceWorker.ready;
-      } catch (e) { console.error('sw register failed:', e); setMsg({ text: S.swFail, bad: true }); setBusy(false); return; }
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: rmKey(RM_VAPID_PUBLIC) });
+        reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) { await navigator.serviceWorker.register('/sw.js'); }
+        reg = await rmTimeout(navigator.serviceWorker.ready, 8000, 'service-worker');
+      } catch (e) { console.error('sw register failed:', e); setMsg({ text: `${S.swFail} (${step})`, bad: true }); if (o.habit) setHabit(false); setBusy(false); return; }
+      step = 'langganan';
+      let sub = await rmTimeout(reg.pushManager.getSubscription(), 5000, 'langganan');
+      if (!sub) {
+        try { sub = await rmTimeout(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: rmKey(RM_VAPID_PUBLIC) }), 15000, 'langganan'); }
+        catch (e1) { // a stale/incompatible subscription can block a fresh one: clear it and try once more
+          console.error('subscribe failed, retrying:', e1);
+          const old = await reg.pushManager.getSubscription(); if (old) { try { await old.unsubscribe(); } catch (e2) { /* ignore */ } }
+          sub = await rmTimeout(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: rmKey(RM_VAPID_PUBLIC) }), 15000, 'langganan');
+        }
+      }
       const j = sub.toJSON();
-      const { error } = await supabase.from('finance_push_subscriptions').upsert({ user_id: userId, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 200) }, { onConflict: 'endpoint' });
+      step = 'simpan';
+      const { error } = await rmTimeout(supabase.from('finance_push_subscriptions').upsert({ user_id: userId, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 200) }, { onConflict: 'endpoint' }), 12000, 'simpan');
       if (error) throw error;
       setDeviceOn(true);
-      const pe = await persistPrefs(o); // the server only reminds users who have saved preferences
+      const pe = await rmTimeout(persistPrefs(o), 12000, 'simpan'); // the server only reminds users who have saved preferences
       if (pe.error) console.error('save reminders failed:', pe.error);
       else { setMsg({ text: S.enabledMsg, bad: false }); rvSaved(); }
-    } catch (e) { console.error('enable push failed:', e); setMsg({ text: rmIsIos() && !rmSupported() ? S.iosHint : S.saveFail, bad: true }); }
+    } catch (e) { console.error('enable push failed:', step, e); if (o.habit) setHabit(false); setMsg({ text: `${rmIsIos() && !rmSupported() ? S.iosHint : S.saveFail} (${step})`, bad: true }); }
     setBusy(false);
   }
 
