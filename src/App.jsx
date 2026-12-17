@@ -229,7 +229,7 @@ const T = {
     incomeLabel: 'Pemasukan', expensesLabel: 'Pengeluaran', netLabel: 'Bersih',
     analyticsTitle: 'Analitik', periodWeek: 'Minggu', periodMonth: 'Bulan', periodYear: 'Tahun',
     analyticsSwipeHint: 'Geser untuk melihat semua.',
-    vsPreviousPeriod: 'vs periode sebelumnya', trendLabel: 'Tren',
+    vsPreviousPeriod: 'vs periode sebelumnya', noBaselineYet: 'Perbandingan muncul setelah ada data periode sebelumnya yang lengkap.', trendLabel: 'Tren',
     insightTodayAbove: 'Pengeluaranmu hari ini {amt}, agak di atas rata-rata harian kamu.',
     insightTodayBelow: 'Pengeluaranmu hari ini {amt}, di bawah rata-rata harian kamu.',
     insightCatConcentration: '{cat} jadi porsi terbesar pengeluaran hari ini.',
@@ -444,7 +444,7 @@ const T = {
     incomeLabel: 'Income', expensesLabel: 'Expenses', netLabel: 'Net',
     analyticsTitle: 'Analytics', periodWeek: 'Week', periodMonth: 'Month', periodYear: 'Year',
     analyticsSwipeHint: 'Swipe to see all.',
-    vsPreviousPeriod: 'vs previous period', trendLabel: 'Trend',
+    vsPreviousPeriod: 'vs previous period', noBaselineYet: 'The comparison appears once the previous period has complete data.', trendLabel: 'Trend',
     insightTodayAbove: "You spent {amt} today, slightly above your usual daily pace.",
     insightTodayBelow: "You spent {amt} today, below your usual daily pace.",
     insightCatConcentration: '{cat} accounts for most of today\'s spending.',
@@ -697,6 +697,17 @@ function toLocalISO(d) {
 // Percent changes are capped for display: a tiny baseline must never produce "+16,000%".
 const PCT_CAP = 300;
 const fmtPctCapped = (v) => (v > PCT_CAP ? `${PCT_CAP}%+` : `${Math.round(v)}%`);
+// A savings rate below -100% (spent many times a tiny income) says nothing more than "spent more than earned": shown as <-100%.
+const fmtRate = (v) => (v < -100 ? '<-100%' : `${Math.round(v)}%`);
+// First day the user recorded anything. A "% vs previous period" is only honest when that previous period is fully inside the user's history
+// (a period before they started using the app is not a real baseline: it makes +64.000% out of nothing).
+// Regular recording starts in the first month with at least 5 entries: a few stray old receipts (a 2023 purchase logged once) are not history.
+const historyStartISO = (txs) => {
+  const byM = {}; (txs || []).forEach(tx => { if (tx && tx.date) { const m = String(tx.date).slice(0, 7); byM[m] = byM[m] || { n: 0, first: '9999-12-31' }; byM[m].n++; if (tx.date < byM[m].first) byM[m].first = String(tx.date).slice(0, 10); } });
+  const ms = Object.keys(byM).sort(); const reg = ms.find(m => byM[m].n >= 5);
+  return reg ? byM[reg].first : (ms.length ? byM[ms[0]].first : '9999-12-31');
+};
+const baselineCovered = (txs, prevFromISO) => historyStartISO(txs) <= prevFromISO;
 const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
 /* =========================================================
@@ -5383,10 +5394,12 @@ function computeAdvancedV2({ transactions = [], monthlyRows = [], selectedMonth,
   const curFrom = `${selectedMonth}-01`, curTo = `${selectedMonth}-${advPad(cutoff)}`;
   const prevFrom = `${pk}-01`, prevTo = `${pk}-${advPad(prevCut)}`;
   const cur = advTotals(txs, curFrom, curTo), prev = advTotals(txs, prevFrom, prevTo);
-  const hasBaseline = prev.hasData && !isFuture;
+  const covered = baselineCovered(txs, prevFrom); // last month before the user started recording is not a baseline
+  const hasBaseline = prev.hasData && !isFuture && covered;
+  const dl = (a, b) => (covered ? advDelta(a, b) : advDelta(a, 0));
   const perf = {
-    income: advDelta(cur.income, prev.income), expense: advDelta(cur.expense, prev.expense), net: advDelta(cur.net, prev.net),
-    savings: (cur.savingsRate != null && prev.savingsRate != null) ? { cur: cur.savingsRate * 100, prev: prev.savingsRate * 100, abs: (cur.savingsRate - prev.savingsRate) * 100, state: 'ok' } : { state: 'na', cur: cur.savingsRate == null ? null : cur.savingsRate * 100, prev: prev.savingsRate == null ? null : prev.savingsRate * 100 },
+    income: dl(cur.income, prev.income), expense: dl(cur.expense, prev.expense), net: dl(cur.net, prev.net),
+    savings: (covered && cur.savingsRate != null && prev.savingsRate != null) ? { cur: cur.savingsRate * 100, prev: prev.savingsRate * 100, abs: (cur.savingsRate - prev.savingsRate) * 100, state: 'ok' } : { state: 'na', cur: cur.savingsRate == null ? null : cur.savingsRate * 100, prev: prev.savingsRate == null ? null : prev.savingsRate * 100 },
   };
   // ---- drivers
   const cats = Object.keys({ ...cur.byCat, ...prev.byCat });
@@ -5511,7 +5524,7 @@ function AdvancedAnalytics({ t, lang, transactions, monthlyRows, selectedMonth, 
   // ---------- A. Financial Performance
   const kpis = [
     ['income', S.a2Income, a.perf.income, money], ['expense', S.a2Expense, a.perf.expense, money],
-    ['net', S.a2Net, a.perf.net, money], ['savings', S.a2SavRate, a.perf.savings, (v) => `${v.toFixed(1)}%`],
+    ['net', S.a2Net, a.perf.net, money], ['savings', S.a2SavRate, a.perf.savings, (v) => (v < -100 ? '<-100%' : `${v.toFixed(1)}%`)],
   ];
   const perfSection = (
     <section className="fc-card fc-adv-sec" data-testid="adv-performance" aria-labelledby="adv-h-perf">
@@ -5702,11 +5715,11 @@ function AdvancedAnalytics({ t, lang, transactions, monthlyRows, selectedMonth, 
           <div className="fc-adv-tile-label">{S.a2SavCons}</div>
           {!a.savCons ? <div className="fc-adv-stat fc-adv-dim" data-testid="adv-savcons-empty">{S.a2NeedMonths}</div> : (
             <div data-testid="adv-savcons">
-              <div className="fc-adv-mini" role="img" aria-label={a.savCons.months.map(m => `${monthName(m.monthKey)} ${m.rate.toFixed(0)}%`).join(', ')}>
+              <div className="fc-adv-mini" role="img" aria-label={a.savCons.months.map(m => `${monthName(m.monthKey)} ${fmtRate(m.rate)}`).join(', ')}>
                 {a.savCons.months.map(m => (
                   <div key={m.monthKey} className="fc-adv-mini-col">
                     <div className="fc-adv-mini-bar" style={{ height: Math.max(4, (Math.abs(m.rate) / savMx) * 40), background: m.rate >= 0 ? '#7c9a72' : '#7A2020', opacity: m.inProgress ? 0.55 : 1 }} />
-                    <div>{m.rate.toFixed(0)}%</div>
+                    <div>{fmtRate(m.rate)}</div>
                   </div>
                 ))}
               </div>
@@ -6028,7 +6041,8 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
     .reduce((s, tx) => s + Number(tx.amount), 0);
 
   // AI Insight — combine only signals backed by real data; never fabricate.
-  const priorMonths = (monthlyRows || []).filter(r => r.monthKey < monthKey(now)).slice(0, 3); // completed months only: a month logged in advance is not "history"
+  const histStart = historyStartISO(transactions);
+  const priorMonths = (monthlyRows || []).filter(r => r.monthKey < monthKey(now) && `${r.monthKey}-01` >= histStart).slice(0, 3); // completed, fully-recorded months only (the month the user started in is partial)
   const insightParts = [];
 
   // The 30 days before today (pure ISO dates), averaged over the days the user has ACTUALLY been recording (min 7), not always 30.
@@ -6672,16 +6686,21 @@ function AnalyticsTrend({ t, lang, transactions, weekStart }) {
     });
   }, [buckets, transactions, period]);
 
-  // Compare only buckets that have already happened (days/months still in the future are empty and would fake a -100%).
-  const nowKey = period === 'week' ? toLocalISO(now) : period === 'month' ? toLocalISO(now).slice(0, 7) : toLocalISO(now).slice(0, 4);
-  const elapsed = data.filter(d => String(d.key) <= nowKey);
-  const half = Math.floor(elapsed.length / 2);
+  // "% vs previous period" = THIS week / month / year so far vs the SAME stretch of the previous one (Mon-Thu vs Mon-Thu, 1-18 Dec vs 1-18 Nov,
+  // 1 Jan-18 Dec vs the same dates last year). Hidden when the previous stretch is not fully inside the user's history (no fake +64.000%).
+  const todayIso = toLocalISO(now);
+  const win = (() => {
+    if (period === 'week') { const ws = toLocalISO(getWeekBounds(now, weekStart).start); const n = isoDayNum(todayIso) - isoDayNum(ws); const ps = isoAddDays(ws, -7); return { cf: ws, ct: todayIso, pf: ps, pt: isoAddDays(ps, n) }; }
+    if (period === 'month') { const cf = todayIso.slice(0, 8) + '01'; const pf = addMonthsISO(cf, -1, 1); return { cf, ct: todayIso, pf, pt: addMonthsISO(todayIso, -1) }; }
+    const cf = todayIso.slice(0, 4) + '-01-01'; const pf = `${Number(todayIso.slice(0, 4)) - 1}-01-01`; return { cf, ct: todayIso, pf, pt: addMonthsISO(todayIso, -12) };
+  })();
+  const covered = baselineCovered(transactions, win.pf);
+  const sumIn = (from, to, pick) => (transactions || []).reduce((s, tx) => (tx.date >= from && tx.date <= to && pick(tx) ? s + (Number(tx.amount) || 0) : s), 0);
   const deltaPct = (key) => {
-    if (half < 1) return null;
-    const prev = elapsed.slice(elapsed.length - 2 * half, elapsed.length - half).reduce((s, d) => s + d[key], 0);
-    const recent = elapsed.slice(elapsed.length - half).reduce((s, d) => s + d[key], 0);
-    if (prev > 0) return ((recent - prev) / prev) * 100;
-    return null; // no baseline: no honest percentage
+    if (!covered) return null;
+    const pick = key === 'expense' ? isSpendTx : (tx) => tx.type === 'income';
+    const prev = sumIn(win.pf, win.pt, pick), recent = sumIn(win.cf, win.ct, pick);
+    return prev > 0 ? ((recent - prev) / prev) * 100 : null; // no baseline: no honest percentage
   };
   const expenseDelta = deltaPct('expense');
   const incomeDelta = deltaPct('income');
@@ -6734,8 +6753,9 @@ function AnalyticsTrend({ t, lang, transactions, weekStart }) {
         <div className="fc-analytics-legend-item"><i className="fc-analytics-legend-line" style={{ background: 'var(--fc-trend-2)' }} /><span>{t.incomeLabel} {t.trendLabel}</span></div>
       </div>
       <div className="fc-analytics-deltas">
-        {expenseDelta !== null && <div><span className="fc-delta-inline" style={{ color: expenseDelta >= 0 ? '#7A2020' : 'var(--fc-good, #7c9a72)' }}>{expenseDelta >= 0 ? '+' : ''}{expenseDelta.toFixed(0)}%</span> {t.expensesLabel} {t.vsPreviousPeriod}</div>}
-        {incomeDelta !== null && <div><span className="fc-delta-inline" style={{ color: incomeDelta >= 0 ? 'var(--fc-good, #7c9a72)' : '#7A2020' }}>{incomeDelta >= 0 ? '+' : ''}{incomeDelta.toFixed(0)}%</span> {t.incomeLabel} {t.vsPreviousPeriod}</div>}
+        {expenseDelta !== null && <div><span className="fc-delta-inline" style={{ color: expenseDelta >= 0 ? '#7A2020' : 'var(--fc-good, #7c9a72)' }}>{expenseDelta >= 0 ? '+' : '-'}{fmtPctCapped(Math.abs(expenseDelta))}</span> {t.expensesLabel} {t.vsPreviousPeriod}</div>}
+        {expenseDelta === null && incomeDelta === null && <div style={{ color: 'var(--fc-text-dim)' }}>{t.noBaselineYet}</div>}
+        {incomeDelta !== null && <div><span className="fc-delta-inline" style={{ color: incomeDelta >= 0 ? 'var(--fc-good, #7c9a72)' : '#7A2020' }}>{incomeDelta >= 0 ? '+' : '-'}{fmtPctCapped(Math.abs(incomeDelta))}</span> {t.incomeLabel} {t.vsPreviousPeriod}</div>}
       </div>
     </div>
   );
@@ -8563,7 +8583,7 @@ function Review({ section = 'overview', t, lang, transactions, monthTx, totals, 
   const daysIn = Math.max(1, Math.min(7, isoDayNum(toLocalISO(now)) - isoDayNum(toLocalISO(weekAgo)) + 1));
   const prevSameEnd = isoAddDays(toLocalISO(prevWeekStart), daysIn - 1);
   const prevSameTotal = prevWeekTx.filter(tx => String(tx.date).slice(0, 10) <= prevSameEnd).reduce((s, tx) => s + Number(tx.amount), 0);
-  const weekDelta = prevSameTotal > 0 ? ((thisWeekTotal - prevSameTotal) / prevSameTotal) * 100 : null;
+  const weekDelta = prevSameTotal > 0 && baselineCovered(transactions, toLocalISO(prevWeekStart)) ? ((thisWeekTotal - prevSameTotal) / prevSameTotal) * 100 : null;
 
   // Debt payments have category=null; key them by debt id (matching the Home dashboard's
   // logic) so the top-category line never collapses into the literal string "null".
