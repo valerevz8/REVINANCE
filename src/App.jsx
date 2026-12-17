@@ -9689,6 +9689,9 @@ function detectStmtColumns(rows) { // -> { headerIdx, cols: { date, desc, debit,
   }
   return null;
 }
+// Grocery stores / need-based shopping. The AI scan/voice still answers 'shopping' for these, so the app re-labels it here.
+const GROCERY_RE = /indomaret|indomart|alfamart|alfamidi|alfa ?express|superindo|super indo|hypermart|transmart|carrefour|lotte ?mart|ranch market|farmers market|giant|hero supermarket|supermarket|minimarket|pasar|sayur|sembako|groceries|grocery|belanja bulanan|belanja dapur|galon/i;
+const groceryFix = (cat, text) => (cat === 'shopping' && GROCERY_RE.test(String(text || '')) ? 'groceries' : cat);
 function guessStmtCategory(note, type) {
   const s = String(note || '').toLowerCase();
   if (type === 'income') return /gaji|salary|payroll/.test(s) ? 'salary' : /bonus/.test(s) ? 'bonus' : 'other_income';
@@ -9696,7 +9699,7 @@ function guessStmtCategory(note, type) {
   if (/gojek|gocar|goride|grab|krl|mrt|transjakarta|tol|bensin|pertamina|shell|parkir|kai |lrt/.test(s)) return 'transport';
   if (/pln|listrik|pdam|indihome|telkom|pulsa|token|bpjs|wifi/.test(s)) return 'utilities';
   if (/netflix|spotify|youtube|icloud|google one|disney|vidio|apple\.com/.test(s)) return 'subscription';
-  if (/indomaret|alfamart|alfamidi|superindo|super indo|hypermart|transmart|carrefour|lotte ?mart|ranch market|farmers market|giant|hero supermarket|supermarket|minimarket|pasar|sayur/.test(s)) return 'groceries';
+  if (GROCERY_RE.test(s)) return 'groceries';
   if (/tokopedia|shopee|lazada|blibli|zalora/.test(s)) return 'shopping';
   return 'other_expense';
 }
@@ -12501,7 +12504,7 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
         type: it.type === 'income' ? 'income' : 'expense',
         category: it.type === 'income'
           ? (INCOME_CATS.includes(it.incomeCategory) ? it.incomeCategory : 'other_income')
-          : (it.category && EXPENSE_CATS.includes(it.category) ? it.category : 'other_expense'),
+          : groceryFix(it.category && EXPENSE_CATS.includes(it.category) ? it.category : 'other_expense', `${it.note || ''} ${it.merchant || ''}`),
         amount: Number(it.amount) || '',
         currency: isCcy(it.currency) ? it.currency : APP_CCY, // ORIGINAL currency on the screenshot/text; TxModal opens in it
         date: it.date || todayISO(),
@@ -12722,7 +12725,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
           name: it.name || '',
           type: it.type === 'income' ? 'income' : 'expense',
           amount: hasAmount ? roundCcy(Number(it.amount), dCur) : '',
-          category: it.type === 'income' ? null : (it.category && EXPENSE_CATS.includes(it.category) ? it.category : null),
+          category: it.type === 'income' ? null : groceryFix(it.category && EXPENSE_CATS.includes(it.category) ? it.category : null, `${it.name || ''} ${it.note || ''}`),
           incomeCategory: it.type === 'income' ? (INCOME_CATS.includes(it.incomeCategory) ? it.incomeCategory : 'other_income') : null,
           accountId: matchedAccount ? matchedAccount.id : '',
           date: it.date || todayISO(),
