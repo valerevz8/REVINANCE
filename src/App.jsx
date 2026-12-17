@@ -744,6 +744,10 @@ const CURRENCY_META = {
   INR: { name: 'Indian Rupee', symbol: '₹', flag: '🇮🇳', dec: 2, locale: 'en-US' },
   PHP: { name: 'Philippine Peso', symbol: '₱', flag: '🇵🇭', dec: 2, locale: 'en-US' },
   HKD: { name: 'Hong Kong Dollar', symbol: 'HK$', flag: '🇭🇰', dec: 2, locale: 'en-US' },
+  TWD: { name: 'New Taiwan Dollar', symbol: 'NT$', flag: '🇹🇼', dec: 0, locale: 'en-US' },
+  QAR: { name: 'Qatari Riyal', symbol: 'QAR', flag: '🇶🇦', dec: 2, locale: 'en-US' },
+  EGP: { name: 'Egyptian Pound', symbol: 'EGP', flag: '🇪🇬', dec: 2, locale: 'en-US' },
+  CAD: { name: 'Canadian Dollar', symbol: 'C$', flag: '🇨🇦', dec: 2, locale: 'en-US' },
 };
 const CURRENCY_CODES = Object.keys(CURRENCY_META);
 const isCcy = (c) => Object.prototype.hasOwnProperty.call(CURRENCY_META, c);
@@ -1034,6 +1038,7 @@ const TRAVEL_COUNTRIES = [
   { ccy: 'KRW', id: 'Korea Selatan', en: 'South Korea' }, { ccy: 'CHF', id: 'Swiss', en: 'Switzerland' }, { ccy: 'TRY', id: 'Turki', en: 'Turkey' },
   { ccy: 'SAR', id: 'Arab Saudi', en: 'Saudi Arabia' }, { ccy: 'NZD', id: 'Selandia Baru', en: 'New Zealand' }, { ccy: 'AUD', id: 'Australia', en: 'Australia' },
   { ccy: 'VND', id: 'Vietnam', en: 'Vietnam' }, { ccy: 'INR', id: 'India', en: 'India' }, { ccy: 'PHP', id: 'Filipina', en: 'Philippines' }, { ccy: 'HKD', id: 'Hong Kong', en: 'Hong Kong' },
+  { ccy: 'TWD', id: 'Taiwan', en: 'Taiwan' }, { ccy: 'QAR', id: 'Qatar', en: 'Qatar' }, { ccy: 'EGP', id: 'Mesir', en: 'Egypt' }, { ccy: 'CAD', id: 'Kanada', en: 'Canada' },
 ];
 const travelCountryName = (ccy, lang) => { const c = TRAVEL_COUNTRIES.find(x => x.ccy === ccy); return c ? (lang === 'id' ? c.id : c.en) : ''; };
 const TRAVSET_STR = {
@@ -6937,7 +6942,7 @@ function pdfRangeLabel(keys, lang) {
   return `${sameYear ? pdfMonthName(a, lang) : pdfMonthLong(a, lang)} — ${pdfMonthLong(b, lang)}`;
 }
 // jsPDF's built-in fonts only cover Latin-1 + €, so symbols they can't draw (₩ ฿ د.إ) and the ambiguous ¥ use the ISO code in PDFs.
-const PDF_SYM = { IDR: 'Rp', USD: '$', EUR: '€', GBP: '£', CNY: 'CNY ', JPY: 'JPY ', SGD: 'S$', MYR: 'RM', THB: 'THB ', AED: 'AED ', KRW: 'KRW ', CHF: 'CHF ', TRY: 'TRY ', SAR: 'SAR ', NZD: 'NZ$', AUD: 'A$', VND: 'VND ', INR: 'INR ', PHP: 'PHP ', HKD: 'HK$' };
+const PDF_SYM = { IDR: 'Rp', USD: '$', EUR: '€', GBP: '£', CNY: 'CNY ', JPY: 'JPY ', SGD: 'S$', MYR: 'RM', THB: 'THB ', AED: 'AED ', KRW: 'KRW ', CHF: 'CHF ', TRY: 'TRY ', SAR: 'SAR ', NZD: 'NZ$', AUD: 'A$', VND: 'VND ', INR: 'INR ', PHP: 'PHP ', HKD: 'HK$', TWD: 'NT$', QAR: 'QAR ', EGP: 'EGP ', CAD: 'C$' };
 // Total of several IDR-base amounts = sum of the same rounded figures the table rows print (no cent drift between total and rows).
 function pdfSumMoney(list) { const r = sumDisp(list); return r.ccy === 'IDR' ? pdfMoney(r.v) : pdfFmtDisp(r.v); }
 function pdfFmtDisp(r) { const m = CURRENCY_META[APP_CCY]; return `${r < 0 ? '-' : ''}${PDF_SYM[APP_CCY]}${Math.abs(r).toLocaleString('en-US', { minimumFractionDigits: m.dec, maximumFractionDigits: m.dec })}`; }
