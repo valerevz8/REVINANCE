@@ -1,0 +1,27 @@
+// Client error logger: one row per distinct error, capped per page load, noise ignored, long text trimmed, never throws.
+import { build } from 'esbuild';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const out = join(mkdtempSync(join(tmpdir(), 'rv-el-')), 'el.mjs');
+await build({ entryPoints: [join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'lib', 'errorlog.js')], outfile: out, bundle: true, format: 'esm', logLevel: 'error' });
+const { createErrorLogger, MAX_PER_SESSION } = await import(out);
+const rows = [];
+const log = createErrorLogger((r) => { rows.push(r); }, { version: 'abc1234', url: () => '/x', userAgent: () => 'UA' });
+const e1 = new Error('boom');
+eq('logs first error', log('error', e1), true);
+eq('same error not logged twice', log('error', e1), false);
+eq('ResizeObserver noise ignored', log('error', new Error('ResizeObserver loop limit exceeded')), false);
+eq('extension noise ignored', log('error', 'Script error.'), false);
+eq('row fields', [rows[0].kind, rows[0].message, rows[0].app_version, rows[0].url, rows[0].user_agent], ['error', 'boom', 'abc1234', '/x', 'UA']);
+log('rejection', { message: 'x'.repeat(900) });
+eq('message trimmed to 500', rows[1].message.length, 500);
+log('crash', new Error('render'), { componentStack: '\n at Dashboard' });
+eq('component stack kept', rows[2].stack.includes('component:'), true);
+for (let i = 0; i < 50; i++) log('error', new Error('e' + i));
+eq('capped per session', rows.length, MAX_PER_SESSION);
+const bad = createErrorLogger(() => { throw new Error('db down'); });
+eq('a failing insert never throws', bad('error', new Error('z')), false);
+const rej = createErrorLogger(() => Promise.reject(new Error('offline')));
+eq('a rejected insert is swallowed', rej('error', new Error('y')), true);

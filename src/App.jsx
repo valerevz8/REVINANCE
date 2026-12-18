@@ -5694,7 +5694,10 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
   // Receivables to collect — shown alongside bills but excluded from committedUpcoming above.
   const upcomingReceivables = buildUpcomingReceivables(receivables, today, 14);
   const collectUpcoming = upcomingReceivables.reduce((s, r) => s + Number(r.amount || 0), 0);
-  const upcomingAll = [...upcoming.filter(r => recurringInHome || r.source !== 'recurring'), ...upcomingReceivables].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  // With "Recurring di Warning Home" off, monthly bills are hidden until they are due. An OVERDUE bill still shows: it is only
+  // logged once marked paid, so hiding it would leave the expense out of every total without the user noticing.
+  const todayHome = todayISO();
+  const upcomingAll = [...upcoming.filter(r => recurringInHome || r.source !== 'recurring' || r.dueDate < todayHome), ...upcomingReceivables].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const daysUntil = (dateStr) => Math.round((new Date(dateStr) - new Date(today)) / 86400000);
   // Upcoming only shows what the user asked to see: an item appears from its earliest chosen reminder (H-7 at most) until it is paid.
   // No reminder chosen = it shows from its due day. Overdue items always stay visible. (Safe-to-spend still reserves the full 14 days.)
@@ -9682,8 +9685,8 @@ function RestoreRow({ t, lang, onExport }) {
 }
 
 const RECHOME_STR = {
-  id: { label: 'Recurring di Warning Home', hint: 'Tagihan bulanan (listrik, langganan, dll) tampil sebagai pengingat di Home. Cicilan & utang selalu tampil.' },
-  en: { label: 'Recurring in Home Warnings', hint: 'Monthly bills (electricity, subscriptions, etc.) show as alerts on Home. Debts & instalments always show.' },
+  id: { label: 'Recurring di Warning Home', hint: 'Tagihan bulanan (listrik, langganan, dll) tampil sebagai pengingat di Home. Cicilan, utang, dan tagihan yang sudah lewat jatuh tempo selalu tampil.' },
+  en: { label: 'Recurring in Home Warnings', hint: 'Monthly bills (electricity, subscriptions, etc.) show as alerts on Home. Debts, instalments and overdue bills always show.' },
 };
 // Settings row with a picker: the label stays on one line on the left, the current choice sits in a compact capsule on the right
 // (short text + up/down chevron, ellipsis if long). Tapping anywhere on the row opens the native picker (iOS wheel / Android list),
