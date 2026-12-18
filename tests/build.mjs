@@ -22,12 +22,12 @@ src = src.replace(SUPA, "from './fakesupa.js'");
 
 const ANCHOR = '  async function saveTransaction(';
 need(src.includes(ANCHOR), `"${ANCHOR.trim()}"`);
-const HOOK = "  if (typeof window !== 'undefined') window.__rv = { addTransaction, updateTransaction, deleteTransaction, saveTransaction, addTransfer, deleteTransfer, confirmDebtMarkPaid, importStatementRows, withdrawGoal, addGoalContribution, saveScanItem, updateAccount, updateRecurring, saveBudgets, transactions, debtsRaw, accountsRaw, recurringRaw, budgetsRaw, totals, loaded, openReminders: () => setShowRemindersModal(true) };\n";
+const HOOK = "  if (typeof window !== 'undefined') window.__rv = { addTransaction, updateTransaction, deleteTransaction, saveTransaction, addTransfer, deleteTransfer, confirmDebtMarkPaid, importStatementRows, withdrawGoal, addGoalContribution, saveScanItem, updateAccount, updateRecurring, saveBudgets, transactions, debtsRaw, accountsRaw, recurringRaw, budgetsRaw, totals, loaded, openReminders: () => setShowRemindersModal(true), openFab: () => setShowFabMenu(true), openReconcile: (a) => setReconcileAcc(a), accounts, quickList };\n";
 src = src.replace(ANCHOR, HOOK + ANCHOR);
 
 src += `
 ${['time', 'dates', 'money', 'debts', 'transactions', 'statement'].map((m) => `import * as __L${m} from './lib/${m}.js';`).join('\n')}
-export { FinanceApp };
+export { FinanceApp, SplitSharePage, App as __App };
 const __lib = { ...__Ltime, ...__Ldates, ...__Lmoney, ...__Ldebts, ...__Ltransactions, ...__Lstatement };
 export const __T = { ...__lib, convertAmt, fxMerge, sumDisp, setCcy: (c) => { APP_CCY = c; } };
 export { React as __React };

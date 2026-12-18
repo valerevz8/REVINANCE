@@ -1,0 +1,45 @@
+// Pure logic behind the retention features: one-tap chips, the split bill link, the monthly rapor.
+import { fileURLToPath } from 'node:url';
+import { join, dirname } from 'node:path';
+const lib = (f) => import(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'lib', f));
+const { frequentTx, chipAmount } = await lib('quick.js');
+const { encodeSplit, decodeSplit, readSplitHash, splitLinkFor } = await lib('splitlink.js');
+const { computeRapor, raporMonthFor, raporCardWindow, daysIn } = await lib('rapor.js');
+
+// --- frequentTx
+const tx = (date, note, amount, extra = {}) => ({ type: 'expense', category: 'food', note, amount, currency: 'IDR', accountId: 'bca', date, ...extra });
+const hist = [tx('2026-12-01', 'Kopi', 25000), tx('2026-12-05', 'kopi ', 25000), tx('2026-12-10', 'Kopi', 25000), tx('2026-12-12', 'Kopi', 25000),
+  tx('2026-12-02', 'Parkir', 5000, { category: 'transport' }), tx('2026-12-03', 'Parkir', 5000, { category: 'transport' }), tx('2026-12-04', 'Parkir', 5000, { category: 'transport' }),
+  tx('2026-12-06', 'Makan', 40000), tx('2026-12-07', 'Makan', 40000), // only twice
+  tx('2026-12-08', 'Trip', 9000, { tripId: 't1' }), tx('2026-12-09', 'Trip', 9000, { tripId: 't1' }), tx('2026-12-10', 'Trip', 9000, { tripId: 't1' }),
+  tx('2026-08-01', 'Lama', 1000), tx('2026-08-02', 'Lama', 1000), tx('2026-08-03', 'Lama', 1000)];
+const q = frequentTx(hist, '2026-12-18');
+eq('frequent: 3+ times, most used first', q.map(x => [x.note, x.count]), [['Kopi', 4], ['Parkir', 3]]);
+eq('note case/space differences count as one', q[0].count, 4);
+eq('keeps category + account', [q[1].category, q[1].accountId, q[1].amount], ['transport', 'bca', 5000]);
+eq('trip spending and old entries excluded', q.some(x => x.note === 'Trip' || x.note === 'Lama'), false);
+eq('chip amount id', [chipAmount(25000, 'IDR', 'id'), chipAmount(1250000, 'IDR', 'id'), chipAmount(500, 'IDR', 'id')], ['25rb', '1,25jt', '500']);
+eq('chip amount en / other ccy', [chipAmount(25000, 'IDR', 'en'), chipAmount(4.5, 'USD', 'en')], ['25k', 'USD 4.5']);
+
+// --- split link
+const split = { lang: 'id', by: 'Vaza', date: '2026-12-18', currency: 'IDR', total: 150000, people: [{ name: 'Vaza', amount: 50000, items: [{ name: 'Nasi goreng', shared: 1 }] }, { name: 'Budi Ä', amount: 100000, items: [{ name: 'Es teh', shared: 2 }] }] };
+eq('round trip', decodeSplit(encodeSplit(split)), split);
+const link = splitLinkFor('https://app.revinance.app', split, 'Budi Ä');
+const h = readSplitHash(link.slice(link.indexOf('#')));
+eq('hash parse with recipient', [!!h, h && h.to], [true, 'Budi Ä']);
+eq('url safe', /^[A-Za-z0-9_-]+$/.test(h.code), true);
+eq('garbage rejected', [decodeSplit('xx'), decodeSplit(''), readSplitHash('#other')], [null, null, null]);
+const evil = Buffer.from(JSON.stringify({ v: 1, b: 'x'.repeat(500), c: '<script>', t: -5, p: [{ n: 'A', a: 'NaN', i: [['<b>', 99]] }] })).toString('base64url');
+const d = decodeSplit(evil);
+eq('tampered link is cleaned', [d.by.length, d.currency, d.total, d.people[0].amount, d.people[0].items[0].shared], [40, 'IDR', 0, 0, 20]);
+
+// --- rapor
+eq('rapor month: previous month, January wraps', [raporMonthFor('2026-12-03'), raporMonthFor('2027-01-05')], ['2026-11', '2026-12']);
+eq('card window days 1-7', [raporCardWindow('2026-12-07'), raporCardWindow('2026-12-08')], [true, false]);
+eq('days in month', [daysIn('2026-02'), daysIn('2028-02'), daysIn('2026-11')], [28, 29, 30]);
+const r = computeRapor([{ date: '2026-11-02', type: 'expense', category: 'food', amount: 300000 }, { date: '2026-11-02', type: 'expense', category: 'transport', amount: 100000 },
+  { date: '2026-11-10', type: 'expense', category: 'food', amount: 100000 }, { date: '2026-11-25', type: 'income', category: 'salary', amount: 2000000 }, { date: '2026-12-01', type: 'expense', category: 'food', amount: 999 }], '2026-11');
+eq('rapor totals', [r.spent, r.income, r.saved, Math.round(r.savedPct)], [500000, 2000000, 1500000, 75]);
+eq('rapor top categories', r.top.map(c => [c.key, Math.round(c.share)]), [['food', 80], ['transport', 20]]);
+eq('rapor days', [r.noSpendDays, r.loggedDays, r.days, r.txCount], [28, 3, 30, 4]);
+eq('no income -> no % saved', computeRapor([{ date: '2026-11-02', type: 'expense', category: 'food', amount: 1 }], '2026-11').savedPct, null);

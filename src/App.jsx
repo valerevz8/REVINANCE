@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, ComposedChart, Line, Legend, Area, ReferenceLine } from 'recharts';
-import { ShoppingCart, Palette, Sigma, Upload, Paperclip, LayoutGrid, RotateCcw, ArrowUp, Clock, Info, ArrowLeftRight, ArrowDown, Lock, Plus, Trash2, TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, PieChart as PieIcon, Table as TableIcon, Globe, X, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, AlertCircle, CheckCircle2, LogOut, Eye, EyeOff, Sun, Moon, Pencil, Share2, FileText, Download, Utensils, Home, Car, Film, Receipt, HeartPulse, Dumbbell, ShoppingBag, MoreHorizontal, Banknote, Laptop, Video, Landmark, Repeat, Mail, Mic, Plane, GraduationCap, Users, PawPrint, Briefcase, Coins, BarChart3, Zap, Bitcoin, LineChart as LineChartIcon, Maximize2, Minimize2, Camera, ImagePlus, HeartHandshake, Coffee, RefreshCw, Fingerprint, ChevronUp, ChevronDown, Link2, Megaphone, Package, Bike, Gift, Store, Star, Flame, Trophy, CalendarHeart, Pin, History, Building2, ScanLine, ShieldCheck, BellRing, FileSpreadsheet, Check, ChevronsUpDown } from 'lucide-react';
+import { ShoppingCart, Palette, Sigma, Upload, Paperclip, LayoutGrid, RotateCcw, ArrowUp, Clock, Info, ArrowLeftRight, ArrowDown, Lock, Plus, Trash2, TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, PieChart as PieIcon, Table as TableIcon, Globe, X, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, AlertCircle, CheckCircle2, LogOut, Eye, EyeOff, Sun, Moon, Pencil, Share2, FileText, Download, Utensils, Home, Car, Film, Receipt, HeartPulse, Dumbbell, ShoppingBag, MoreHorizontal, Banknote, Laptop, Video, Landmark, Repeat, Mail, Mic, Plane, GraduationCap, Users, PawPrint, Briefcase, Coins, BarChart3, Zap, Bitcoin, LineChart as LineChartIcon, Maximize2, Minimize2, Camera, ImagePlus, HeartHandshake, Coffee, RefreshCw, Fingerprint, ChevronUp, ChevronDown, Link2, Megaphone, Package, Bike, Gift, Store, Star, Flame, Trophy, CalendarHeart, Pin, History, Building2, ScanLine, ShieldCheck, BellRing, FileSpreadsheet, Check, ChevronsUpDown, Scale, Shield, Share, Link as LinkIcon } from 'lucide-react';
 import html2canvas from 'html2canvas';
 // jsPDF + autoTable are loaded on demand (only when a PDF report is generated) so the main bundle stays well under the PWA precache limit.
 let jsPDF = null;
@@ -17,6 +17,9 @@ import { CURRENCY_META, CURRENCY_CODES, isCcy, roundCcy, fmtRp, fmtMoney, fmtNum
 import { cardFeeDefaults, CARD_TENORS, cardFeeCalc, monthlyRatePct, calcInstallmentMonthly, calcInstallmentPrincipal, etaFromDeposits, etaMonthPace, buildUpcomingList, buildUpcomingReceivables } from './lib/debts.js';
 import { CARD_PAY_CAT, isCardPay, isSpendTx, dailySpentOf, groceryFix } from './lib/transactions.js';
 import { computeWeeklyRecap, recapEndFor, recapCardWindow } from './lib/recap.js';
+import { frequentTx, chipAmount } from './lib/quick.js';
+import { splitLinkFor, readSplitHash, decodeSplit } from './lib/splitlink.js';
+import { computeRapor, raporMonthFor, raporCardWindow } from './lib/rapor.js';
 import { STMT_PROFILES, csvToRows, detectStmtColumns, guessStmtCategory, stmtRowsToTx } from './lib/statement.js';
 
 const REVELECT_LOGO = "data:image/png;base64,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";
@@ -144,7 +147,7 @@ const T = {
     splitCustomizeBtn: 'Atur Orang & Item', splitEqualQuick: 'Bagi Rata', splitOr: 'atau',
     peopleLabel: 'Orang', addPerson: 'Tambah Orang', personNamePlaceholder: 'Nama',
     addPersonBtn: 'Tambah', itemsLabelSplit: 'Item', unassignedItems: 'Item Belum Dibagi',
-    shareAction: 'Bagikan', shareAllAction: 'Bagikan Semua',
+    shareAction: 'Bagikan', shareAllAction: 'Bagikan Semua', splitLinkOne: 'Kirim link', splitLinkAll: 'Kirim link ke semua', splitLinkCopied: 'Link disalin. Tempel di chat.', splitLinkMsg: (n, by, a, u) => `Hai ${n}! Bagianmu di split bill ${by ? `dari ${by} ` : ''}${a}. Rinciannya: ${u}`, splitLinkMsgAll: (by, u) => `Rincian split bill${by ? ` dari ${by}` : ''}, cek bagianmu di sini: ${u}`,
     shareEqualSplitAction: 'Bagikan Rata (1 Gambar)', splitEqualLabel: 'Bagi', splitEqualMinPeople: 'Tambah minimal 1 orang lagi untuk bagi rata.',
     equalNamesPlaceholder: 'Nama orang, pisah koma (opsional)',
     monthlyReportTitle: 'Laporan Bulanan', downloadPdf: 'Download PDF', month: 'Bulan', net: 'Net',
@@ -360,7 +363,7 @@ const T = {
     splitCustomizeBtn: 'Customize People & Items', splitEqualQuick: 'Split Equally', splitOr: 'or',
     peopleLabel: 'People', addPerson: 'Add Person', personNamePlaceholder: 'Name',
     addPersonBtn: 'Add', itemsLabelSplit: 'Items', unassignedItems: 'Unassigned Items',
-    shareAction: 'Share', shareAllAction: 'Share All',
+    shareAction: 'Share', shareAllAction: 'Share All', splitLinkOne: 'Send link', splitLinkAll: 'Send link to everyone', splitLinkCopied: 'Link copied. Paste it in your chat.', splitLinkMsg: (n, by, a, u) => `Hi ${n}! Your share of the split bill${by ? ` from ${by}` : ''} is ${a}. Details: ${u}`, splitLinkMsgAll: (by, u) => `Split bill${by ? ` from ${by}` : ''}, check your share here: ${u}`,
     shareEqualSplitAction: 'Share Equal Split (1 Image)', splitEqualLabel: 'Split', splitEqualMinPeople: 'Add at least 1 more person to split equally.',
     equalNamesPlaceholder: 'Names, comma-separated (optional)',
     monthlyReportTitle: 'Monthly Report', downloadPdf: 'Download PDF', month: 'Month', net: 'Net',
@@ -1717,6 +1720,7 @@ export default function App() {
   let pubKind = null;
   try { const sp = new URLSearchParams(window.location.search); const pg = sp.get('page'); if (pg === 'privacy' || pg === 'terms') pubKind = pg; else if (/\/(privacy|terms)\/?$/.test(window.location.pathname)) pubKind = window.location.pathname.replace(/\/$/, '').split('/').pop(); } catch (e) { /* ignore */ }
   if (pubKind) return <PublicDocPage kind={pubKind} />;
+  { const sh = typeof window !== 'undefined' ? readSplitHash(window.location.hash) : null; if (sh) return <SplitSharePage data={decodeSplit(sh.code)} to={sh.to} />; }
   return <AppMain />;
 }
 
@@ -2443,6 +2447,8 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   const [showTransfer, setShowTransfer] = useState(false);
   const [transferToast, setTransferToast] = useState(null);
   const [viewingAccount, setViewingAccount] = useState(null); // account object -> opens AccountDetailModal
+  const [reconcileAcc, setReconcileAcc] = useState(null); // account object -> ReconcileModal ("Samakan saldo")
+  const [showImportTop, setShowImportTop] = useState(false); // statement import opened from outside Settings (reconcile, recap)
   const [showRecurringListModal, setShowRecurringListModal] = useState(false);
   const [showRecurringModal, setShowRecurringModal] = useState(false);
   const [debtPayTargetId, setDebtPayTargetId] = useState(null);
@@ -2537,6 +2543,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   }, []); // eslint-disable-line
   // ---- Boundary normalization (the one place raw original-currency data becomes IDR-base calc input) ----
   const accounts = useMemo(() => accountsRaw.map(normAccount), [accountsRaw, fxTick]); // eslint-disable-line
+  const quickList = useMemo(() => frequentTx(transactionsRaw, todayISO()).filter(q => accountsRaw.some(a => a.id === q.accountId)), [transactionsRaw, accountsRaw]); // eslint-disable-line react-hooks/exhaustive-deps
   const transactions = useMemo(() => {
     const byId = {}; accountsRaw.forEach(a => { byId[a.id] = a; });
     return transactionsRaw.map(tx => normTx(tx, byId));
@@ -2655,6 +2662,18 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   const [avatarUrl, setAvatarUrl] = useState(null);
   const [spaceName, setSpaceName] = useState('');
   const [showOnboardingWizard, setShowOnboardingWizard] = useState(false);
+  // Install guide, once: on a phone browser (not already installed) right after the user's first transaction, so it never
+  // collides with onboarding and arrives when reminders start to matter.
+  const [installAuto, setInstallAuto] = useState(false);
+  useEffect(() => {
+    if (!loaded || showOnboardingWizard || transactionsRaw.length === 0) return undefined;
+    const key = `rv_install_prompted_${userId}`;
+    try { if (localStorage.getItem(key)) return undefined; } catch (e) { return undefined; }
+    if (detectPlatform() === 'desktop' || isStandalone()) return undefined;
+    // wait for a quiet moment: never on top of another sheet (What's New, onboarding, a form)
+    const id = setInterval(() => { if (document.querySelector('.fc-modal-backdrop, .fc-sheet-backdrop')) return; clearInterval(id); try { localStorage.setItem(key, '1'); } catch (e) { /* ignore */ } setInstallAuto(true); }, 2000);
+    return () => clearInterval(id);
+  }, [loaded, showOnboardingWizard, transactionsRaw.length, userId]);
   const [settingsFailed, setSettingsFailed] = useState(false); // settings could not be read: never treat the user as new, never overwrite their profile
 
   useEffect(() => {
@@ -3049,7 +3068,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   // iOS only lets audio start after a touch, so the audio context is created on the first tap and reused later.
   useEffect(() => { const evs = ['touchend', 'click', 'keydown']; const un = () => rvAudioUnlock(); evs.forEach(e => window.addEventListener(e, un, { passive: true })); return () => evs.forEach(e => window.removeEventListener(e, un)); }, []);
   useEffect(() => { const h = (e) => { const d = (e && e.detail) || {}; if (d.text) flashTxToast(!!d.ok, d.text); }; window.addEventListener('rv-toast', h); return () => window.removeEventListener('rv-toast', h); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  function flashTxToast(ok, text, sub) { playTxSound(ok); setTxToast({ ok, text, sub }); clearTimeout(txToastTimer.current); txToastTimer.current = setTimeout(() => setTxToast(null), ok ? 2400 : 3600); }
+  function flashTxToast(ok, text, sub, action) { playTxSound(ok); setTxToast({ ok, text, sub, action }); clearTimeout(txToastTimer.current); txToastTimer.current = setTimeout(() => setTxToast(null), action ? 5000 : ok ? 2400 : 3600); }
   // Over the daily allowance: one alert per day, only when a change made THIS session pushes today's spending over (never on load).
   const dailySpentNow = useMemo(() => dailySpentOf(transactions, todayISO()).sum, [transactions]); // eslint-disable-line react-hooks/exhaustive-deps
   const dailyPrev = useRef(null);
@@ -3098,6 +3117,11 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     const [yy, mm, dd] = today.split('-').map(Number);
     return computeWeeklyRecap({ transactions, endISO, budgetRows, monthSpentSoFar, daysInMonth: new Date(Date.UTC(yy, mm, 0)).getUTCDate(), dayOfMonth: dd });
   }
+  // ---- Monthly rapor (shareable): Home card on days 1-7 for last month; also opened from Laporan via 'rv-open-rapor'.
+  const [raporMonth, setRaporMonth] = useState(null);
+  const [raporSeen, setRaporSeen] = useState(() => { try { return localStorage.getItem(`rv_rapor_seen_${userId}`) || ''; } catch { return ''; } });
+  const markRaporSeen = (mk) => { setRaporSeen(mk); try { localStorage.setItem(`rv_rapor_seen_${userId}`, mk); } catch (e) { /* ignore */ } };
+  useEffect(() => { const h = (e) => { const mk = e && e.detail && e.detail.month; if (/^\d{4}-\d{2}$/.test(String(mk))) setRaporMonth(mk); }; window.addEventListener('rv-open-rapor', h); return () => window.removeEventListener('rv-open-rapor', h); }, []);
   function openRecap(endISO) { setRecapEnd(endISO); setRecapSeen(endISO); try { localStorage.setItem(`rv_recap_seen_${userId}`, endISO); } catch (e) { /* ignore */ } }
   // ---- Trial Pro ending: from 3 days before, a Home card shows what the user actually used during the trial.
   const [trialUsage, setTrialUsage] = useState(null);
@@ -3296,6 +3320,25 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       && (x.note === 'Biaya transfer' || x.note === 'Transfer fee') && Math.abs(Date.parse(x.createdAt) - t0) < 120000) : null;
     if (fee) await deleteTransaction(fee.id);
   }
+  // "Samakan saldo": one transaction for the difference between the real balance and the app's balance (account currency).
+  async function reconcileAccount(acc, real) {
+    const S = RECON_STR[lang] || RECON_STR.en;
+    const cur = acc.currency || 'IDR';
+    const diff = roundCcy(Number(real) - acctNative(acc), cur);
+    if (!isFinite(diff) || diff === 0) return true;
+    const res = await addTransaction({ type: diff < 0 ? 'expense' : 'income', date: todayISO(), category: diff < 0 ? 'other_expense' : 'other_income', accountId: acc.id, amount: Math.abs(diff), currency: cur, note: S.note });
+    if (!res || res.error) { flashTxToast(false, S.fail); return false; }
+    flashTxToast(true, S.done(acc.name));
+    return true;
+  }
+  // "Catat sekali tap": saves a frequent transaction for today, with an Undo in the toast.
+  const delTxRef = useRef(null);
+  async function quickLog(q) {
+    const res = await addTransaction({ type: q.type, date: todayISO(), category: q.category, accountId: q.accountId, amount: q.amount, currency: q.currency, note: q.note });
+    if (!res || res.error || !res.id) { if (!(res && res.error && res.error.insufficient)) flashTxToast(false, (QUICK_STR[lang] || QUICK_STR.en).fail); return; }
+    const Q = QUICK_STR[lang] || QUICK_STR.en;
+    flashTxToast(true, Q.saved(q.note, fmtMoney(q.amount, q.currency)), null, { label: Q.undo, fn: async () => { const d = await delTxRef.current(res.id); if (d && d.ok) flashTxToast(true, Q.undone); } });
+  }
   async function deleteTransaction(id) {
     const original = transactions.find(tx => tx.id === id);
     const accLinked = !!original?.accountId && original.balanceApplied !== false; // imported history rows never changed the balance
@@ -3310,6 +3353,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     if (accLinked) await applyAccountDelta(original.accountId, -txAccountDelta(original), true);
     return { ok: true };
   }
+  delTxRef.current = deleteTransaction;
   // A deleted debt payment gives the debt back exactly what it took (debt currency, frozen at save time) and restores its schedule.
   async function restoreDebtFromPayment(original) {
     const { data: debtRow } = await supabase.from('finance_debts').select('remaining, total, currency, debt_type, due_date, due_day, tenor_months, card_due_day').eq('id', original.debtId).maybeSingle();
@@ -4126,12 +4170,14 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     <div className="fc-app" data-theme={theme}>
       <style>{CSS}</style>
       {upsellOpen && !isPro && <ProUpsellModal lang={lang} onClose={() => setUpsellOpen(false)} />}
+      {installAuto && <InstallGuideModal lang={lang} auto onClose={() => setInstallAuto(false)} />}
+      {raporMonth && <RaporSheet t={t} lang={lang} name={displayName} rapor={computeRapor(transactions, raporMonth)} onClose={() => setRaporMonth(null)} />}
       {proLockKind && !isPro && <ProLockModal lang={lang} kind={proLockKind} onClose={() => setProLockKind(null)} />}
-      {recapEnd && <WeeklyRecapSheet t={t} lang={lang} isPro={isPro} recap={buildRecap(recapEnd)} onClose={() => setRecapEnd(null)} onOpenReview={() => setTab('review')} />}
+      {recapEnd && <WeeklyRecapSheet t={t} lang={lang} isPro={isPro} recap={buildRecap(recapEnd)} onClose={() => setRecapEnd(null)} onOpenReview={() => setTab('review')} onImport={() => setShowImportTop(true)} />}
       {whatsNew && <WhatsNewModal lang={lang} mode={whatsNew} onClose={closeWhatsNew} />}
       <div className="fc-toast-stack">
       {warnToast && <div className="fc-toast fc-toast-error" style={toastStyle(warnToast)} role="alert" data-testid="funds-toast">{warnToast}</div>}
-      {txToast && <div className={`fc-toast ${txToast.ok ? 'fc-toast-success' : 'fc-toast-error fc-toast-x'}`} style={toastStyle(txToast.text)} role={txToast.ok ? 'status' : 'alert'} data-testid="tx-toast">{txToast.text}{txToast.sub && <span className="fc-toast-sub">{txToast.sub}</span>}</div>}
+      {txToast && <div className={`fc-toast ${txToast.ok ? 'fc-toast-success' : 'fc-toast-error fc-toast-x'}`} style={toastStyle(txToast.text)} role={txToast.ok ? 'status' : 'alert'} data-testid="tx-toast">{txToast.text}{txToast.sub && <span className="fc-toast-sub">{txToast.sub}</span>}{txToast.action && <button type="button" className="fc-toast-act" data-testid="toast-action" onClick={() => { const a = txToast.action; setTxToast(null); a.fn(); }}>{txToast.action.label}</button>}</div>}
       {trialToast && <div className={`fc-toast${subInfo?.trialNotice?.ok ? " fc-toast-success" : ""}`} style={toastStyle(trialToast)} role="status" data-testid="trial-toast">{trialToast}</div>}
       {gmailToast && (
         <div className={`fc-toast ${gmailToast.status === 'success' ? 'fc-toast-success' : 'fc-toast-error'}`} style={toastStyle(gmailToast.status === 'success' ? t.gmailConnectSuccess : t.gmailConnectError)}>
@@ -4159,6 +4205,10 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
               if (recapCardWindow(today, now.getHours())) {
                 const end = recapEndFor(today);
                 if (recapSeen !== end) { const r = buildRecap(end); if (r.txCount > 0) out.push(<RecapHomeCard key="recap" lang={lang} recap={r} onOpen={() => openRecap(end)} />); }
+              }
+              if (raporCardWindow(today)) {
+                const mk = raporMonthFor(today);
+                if (raporSeen !== mk && transactions.some(x => String(x.date).slice(0, 7) === mk)) out.push(<RaporHomeCard key="rapor" lang={lang} monthKey={mk} onOpen={() => { setRaporMonth(mk); markRaporSeen(mk); }} onDismiss={() => markRaporSeen(mk)} />);
               }
               return out;
             })()} startKey={`rv_start_done_${userId}`} onAddAccount={() => setShowAccountModal(true)} onAddTx={() => setShowFabMenu(true)} spaceName={spaceName} t={t} lang={lang} totals={totals} displayName={displayName} budgets={budgets} accounts={accounts}
@@ -4248,7 +4298,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
             debts={debts} budgets={budgets} investPlan={investPlan} investBudgets={investBudgets} totalDebtRemaining={totalDebtRemaining} monthLabel={monthLabel}
             accounts={accounts} onAddAccount={() => { setEditingAccount(null); setShowAccountModal(true); }}
             onEditAccount={(a) => { setEditingAccount(a); setShowAccountModal(true); }} onDeleteAccount={deleteAccount}
-            onViewAccountDetail={(a) => setViewingAccount(a)} onTransfer={() => setShowTransfer(true)} onStyleAccount={updateAccountStyle} onMoveAccount={reorderAccount}
+            onViewAccountDetail={(a) => setViewingAccount(a)} onReconcileAccount={(a) => setReconcileAcc(a)} onTransfer={() => setShowTransfer(true)} onStyleAccount={updateAccountStyle} onMoveAccount={reorderAccount}
             onEditInvestPlan={() => setShowInvestPlanModal(true)} onDeleteInvestCat={(cat) => setConfirmDeleteInvestCat(cat)}
             onEditInvestCat={(cat) => setEditingInvestCat({ cat, cell: investBudgetsRaw[cat] || { amount: 0, currency: APP_CCY } })}
             onAddInvestContribution={(cat) => { setEditingTx({ type: 'investment', category: cat }); setShowTxModal(true); }}
@@ -4401,8 +4451,10 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       )}
       {viewingAccount && (
         <AccountDetailModal t={t} lang={lang} account={viewingAccount} transactions={transactions} transfers={transfers} subInfo={subInfo}
-          onClose={() => setViewingAccount(null)} />
+          onReconcile={(a) => setReconcileAcc(a)} onClose={() => setViewingAccount(null)} />
       )}
+      {reconcileAcc && <ReconcileModal lang={lang} account={accounts.find(a => a.id === reconcileAcc.id) || reconcileAcc} onClose={() => setReconcileAcc(null)} onSave={reconcileAccount} onImport={() => { setReconcileAcc(null); setViewingAccount(null); setShowImportTop(true); }} />}
+      {showImportTop && <ImportSheet t={t} lang={lang} accounts={accounts} transactions={transactions} transfers={transfers} onImport={importStatementRows} onClose={() => setShowImportTop(false)} />}
       {showRecurringListModal && (
         <RecurringListModal t={t} lang={lang} items={recurringItems} debts={debts}
           onClose={() => { setShowRecurringListModal(false); backToSettings(); }}
@@ -4423,6 +4475,14 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
 
       {showFabMenu && (
         <div className="fc-fab-menu">
+          {!tripCtx && quickList.length > 0 && (
+            <div className="fc-quick" data-testid="quick-chips">
+              <div className="fc-quick-title"><Zap size={11} style={{ verticalAlign: '-1px', marginRight: 4 }} aria-hidden="true" />{(QUICK_STR[lang] || QUICK_STR.en).title}</div>
+              <div className="fc-quick-row">
+                {quickList.map(q => <button key={q.key} type="button" className="fc-quick-chip" data-testid="quick-chip" onClick={() => { setShowFabMenu(false); quickLog(q); }}><span>{q.note}</span><b>{chipAmount(q.amount, q.currency, lang)}</b></button>)}
+              </div>
+            </div>
+          )}
           <button className="fc-fab-mini" style={{ animationDelay: '0ms' }} onClick={() => { setShowFabMenu(false); setShowSplitBillModal(true); }}>
             <Receipt size={15} /> <span>{t.splitBill}</span>
           </button>
@@ -5752,7 +5812,7 @@ const RECAP_STR = {
       pace: (d, m) => `Rata-rata ${d} per hari. Kalau ritmenya sama, pengeluaran bulan ini sekitar ${m}.`,
     },
     empty: 'Belum ada transaksi minggu ini. Catat pengeluaranmu supaya rekap minggu depan lebih berguna.',
-    seeReview: 'Lihat di Review', close: 'Tutup', upgrade: 'Buka dengan Pro',
+    seeReview: 'Lihat di Review', close: 'Tutup', upgrade: 'Buka dengan Pro', missed: 'Ada transaksi yang kelewat?', importBtn: 'Import mutasi',
   },
   en: {
     title: 'Weekly Recap', ready: 'Your weekly recap is ready', spent: 'Spending', txs: (n) => `${n} transaction${n === 1 ? '' : 's'}`,
@@ -5768,7 +5828,7 @@ const RECAP_STR = {
       pace: (d, m) => `About ${d} a day. At this pace you will spend around ${m} this month.`,
     },
     empty: 'No transactions this week yet. Log your spending so next week\'s recap is more useful.',
-    seeReview: 'Open Review', close: 'Close', upgrade: 'Unlock with Pro',
+    seeReview: 'Open Review', close: 'Close', upgrade: 'Unlock with Pro', missed: 'Missed some transactions?', importBtn: 'Import statement',
   },
 };
 function recapRange(r, lang) {
@@ -5785,7 +5845,7 @@ function recapTipText(tip, R, cat, lang) {
   if (tip.id === 'nospend') return R.tip.nospend(tip.n);
   return R.tip.pace(fmtIDR(Math.round(tip.perDay)), fmtIDR(Math.round(tip.monthEst)));
 }
-function WeeklyRecapSheet({ t, lang, recap: r, isPro, onClose, onOpenReview }) {
+function WeeklyRecapSheet({ t, lang, recap: r, isPro, onClose, onOpenReview, onImport }) {
   const R = RECAP_STR[lang] || RECAP_STR.en;
   const cat = (k) => (t.categories && t.categories[k]) || k;
   const loc = lang === 'id' ? 'id-ID' : 'en-US';
@@ -5831,6 +5891,7 @@ function WeeklyRecapSheet({ t, lang, recap: r, isPro, onClose, onOpenReview }) {
             </div>
           ))}
         </>)}
+        {onImport && <div className="fc-recon-import" style={{ textAlign: 'center', marginBottom: 12 }}>{R.missed} <button type="button" className="fc-recon-link" data-testid="recap-import" onClick={() => { onClose(); onImport(); }}>{R.importBtn}</button></div>}
         <div className="fc-recap-foot">
           {r.txCount > 0 && <button type="button" className="fc-btn-ghost" onClick={() => { onClose(); onOpenReview(); }}>{R.seeReview}</button>}
           <button type="button" className="fc-btn-primary" style={{ justifyContent: 'center' }} onClick={onClose}>{R.close}</button>
@@ -8314,6 +8375,7 @@ function MonthlyReport({ isPro, t, lang, rows, transactions, debts, receivables,
         <div className="fc-field-note" style={{ margin: 0 }}>{rangeLabel}</div>
         <button type="button" className="fc-btn-primary" data-testid="pdf-download" onClick={() => (isPro ? generate(reportType, endKey, periodMonths) : openProLock('Pdf'))}><Download size={15} /> {t.downloadPdf}{!isPro && <Lock size={12} className="fc-lock-ico" style={{ marginLeft: 4 }} aria-label="Pro" />}</button>
       </div>
+      {reportType === 'monthly' && <button type="button" className="fc-btn-ghost fc-rapor-entry" data-testid="rapor-open" onClick={() => { try { window.dispatchEvent(new CustomEvent('rv-open-rapor', { detail: { month: endKey } })); } catch (e) { /* ignore */ } }}><Star size={15} /> {(RAPOR_STR[lang] || RAPOR_STR.en).report} · {raporMonthLabel(endKey, lang)}<ChevronRight size={15} style={{ marginLeft: 'auto' }} /></button>}
       {pdfError && <p className="fc-wizard-error">{lang === 'id' ? 'Gagal membuat PDF. Coba lagi.' : 'Could not generate the PDF. Please try again.'}</p>}
       {rows.length === 0 ? (
         <div className="fc-empty">{t.noReportData}</div>
@@ -8405,8 +8467,8 @@ function ZeroBasedCard({ lang, income, budgets, investBudgets, debts, savingsTar
    Each account may carry card_style: { mode: 'solid'|'gradient'|'template'|'image', color, color2, angle, template, image, hideIcon, hideName, hideType }.
    No style = the default Revinance sand/obsidian glass. Templates are original Revinance patterns (no bank or brand artwork). */
 const WALLET_STR = {
-  id: { total: 'Total saldo', nAcc: (n) => `${n} akun`, detail: 'Detail', color: 'Warna kartu', edit: 'Ubah', del: 'Hapus', title: 'Warna kartu', solid: 'Polos', grad: 'Gradien', tpl: 'Template', dir: 'Arah gradien', ready: 'Gradien siap pakai', palette: 'Palet warna', hex: 'Warna bebas (hex)', c1: 'Warna 1', c2: 'Warna 2', show: 'Tampilan kartu', hideIcon: 'Sembunyikan ikon', hideName: 'Sembunyikan nama', hideType: 'Sembunyikan tipe', wallet: 'Dompet', pIcon: 'Ikon', pName: 'Nama', pType: 'Tipe', up: 'Naikkan', down: 'Turunkan', hideBal: 'Sembunyikan saldo', showBal: 'Tampilkan saldo', save: 'Simpan', reset: 'Reset ke default', upload: 'Unggah gambar', uploadNote: 'Gambar diperkecil otomatis dan disimpan di akunmu.', uploadFail: 'Gambar tidak bisa dibaca. Coba file lain.', tplNote: 'Template bergaya Revinance. Atau pakai gambarmu sendiri.', saved: 'Warna kartu disimpan.', failed: 'Warna kartu gagal disimpan. Coba lagi.' },
-  en: { total: 'Total balance', nAcc: (n) => `${n} account${n === 1 ? '' : 's'}`, detail: 'Details', color: 'Card color', edit: 'Edit', del: 'Delete', title: 'Card color', solid: 'Solid', grad: 'Gradient', tpl: 'Template', dir: 'Gradient direction', ready: 'Ready-made gradients', palette: 'Color palette', hex: 'Custom color (hex)', c1: 'Color 1', c2: 'Color 2', show: 'Card display', hideIcon: 'Hide icon', hideName: 'Hide name', hideType: 'Hide type', wallet: 'Wallet', pIcon: 'Icon', pName: 'Name', pType: 'Type', up: 'Move up', down: 'Move down', hideBal: 'Hide balance', showBal: 'Show balance', save: 'Save', reset: 'Reset to default', upload: 'Upload image', uploadNote: 'The image is shrunk automatically and saved to your account.', uploadFail: 'Could not read that image. Try another file.', tplNote: 'Revinance-style templates. Or use your own image.', saved: 'Card color saved.', failed: 'Could not save the card color. Please try again.' },
+  id: { total: 'Total saldo', nAcc: (n) => `${n} akun`, detail: 'Detail', recon: 'Samakan saldo', color: 'Warna kartu', edit: 'Ubah', del: 'Hapus', title: 'Warna kartu', solid: 'Polos', grad: 'Gradien', tpl: 'Template', dir: 'Arah gradien', ready: 'Gradien siap pakai', palette: 'Palet warna', hex: 'Warna bebas (hex)', c1: 'Warna 1', c2: 'Warna 2', show: 'Tampilan kartu', hideIcon: 'Sembunyikan ikon', hideName: 'Sembunyikan nama', hideType: 'Sembunyikan tipe', wallet: 'Dompet', pIcon: 'Ikon', pName: 'Nama', pType: 'Tipe', up: 'Naikkan', down: 'Turunkan', hideBal: 'Sembunyikan saldo', showBal: 'Tampilkan saldo', save: 'Simpan', reset: 'Reset ke default', upload: 'Unggah gambar', uploadNote: 'Gambar diperkecil otomatis dan disimpan di akunmu.', uploadFail: 'Gambar tidak bisa dibaca. Coba file lain.', tplNote: 'Template bergaya Revinance. Atau pakai gambarmu sendiri.', saved: 'Warna kartu disimpan.', failed: 'Warna kartu gagal disimpan. Coba lagi.' },
+  en: { total: 'Total balance', nAcc: (n) => `${n} account${n === 1 ? '' : 's'}`, detail: 'Details', recon: 'Match balance', color: 'Card color', edit: 'Edit', del: 'Delete', title: 'Card color', solid: 'Solid', grad: 'Gradient', tpl: 'Template', dir: 'Gradient direction', ready: 'Ready-made gradients', palette: 'Color palette', hex: 'Custom color (hex)', c1: 'Color 1', c2: 'Color 2', show: 'Card display', hideIcon: 'Hide icon', hideName: 'Hide name', hideType: 'Hide type', wallet: 'Wallet', pIcon: 'Icon', pName: 'Name', pType: 'Type', up: 'Move up', down: 'Move down', hideBal: 'Hide balance', showBal: 'Show balance', save: 'Save', reset: 'Reset to default', upload: 'Upload image', uploadNote: 'The image is shrunk automatically and saved to your account.', uploadFail: 'Could not read that image. Try another file.', tplNote: 'Revinance-style templates. Or use your own image.', saved: 'Card color saved.', failed: 'Could not save the card color. Please try again.' },
 };
 const WALLET_TEMPLATES = [
   { id: 'sand', n: ['Sand Glass', 'Sand Glass'], ink: 'dark', css: 'radial-gradient(120% 85% at 0% 0%, rgba(255,255,255,0.5), transparent 65%), linear-gradient(145deg,#E6D9C3 0%,#CDBDA3 48%,#A7957C 100%)' },
@@ -8579,7 +8641,7 @@ function CardStyleSheet({ a, t, lang, onClose, onSave }) {
     </div>
   );
 }
-function Review({ section = 'overview', t, lang, transactions, monthTx, totals, health, selectedMonth, debts, budgets, investPlan, investBudgets, totalDebtRemaining, monthLabel, accounts, onAddAccount, onEditAccount, onDeleteAccount, onViewAccountDetail, onTransfer, onStyleAccount, onMoveAccount, onEditInvestPlan, onDeleteInvestCat, onEditInvestCat, onAddInvestContribution, savingGoals, goalDeposits, onAddGoal, onEditGoal, onDeleteGoal, onContributeGoal, onWithdrawGoal, onWithdrawInvest, weekStart, savingsTarget, onOpenSavingsTarget, emergencyGoal, avgMonthlyExpenseIdr, onOpenEmergency, allocPlan, onAllocChange }) {
+function Review({ section = 'overview', t, lang, transactions, monthTx, totals, health, selectedMonth, debts, budgets, investPlan, investBudgets, totalDebtRemaining, monthLabel, accounts, onAddAccount, onEditAccount, onDeleteAccount, onViewAccountDetail, onReconcileAccount, onTransfer, onStyleAccount, onMoveAccount, onEditInvestPlan, onDeleteInvestCat, onEditInvestCat, onAddInvestContribution, savingGoals, goalDeposits, onAddGoal, onEditGoal, onDeleteGoal, onContributeGoal, onWithdrawGoal, onWithdrawInvest, weekStart, savingsTarget, onOpenSavingsTarget, emergencyGoal, avgMonthlyExpenseIdr, onOpenEmergency, allocPlan, onAllocChange }) {
   const [focusId, setFocusId] = useState(''); const [styleAcc, setStyleAcc] = useState(null);
   const investPct = investPlan > 0 ? Math.min(100, (totals.invested / investPlan) * 100) : 0;
   const netWorth = (accounts || []).reduce((s, a) => s + Number(a.balance || 0), 0);
@@ -8688,6 +8750,7 @@ function Review({ section = 'overview', t, lang, transactions, monthTx, totals, 
                   <div className="fc-wbar" data-open={on ? '1' : '0'} aria-hidden={!on}>
                     <div className="fc-wbar-in">
                       <button type="button" className="fc-wbtn" data-testid="acc-detail" tabIndex={ti} aria-label={t.seeDetails || W.detail} title={t.seeDetails || W.detail} onClick={() => onViewAccountDetail(a)}><Receipt size={17} /></button>
+                      {onReconcileAccount && <button type="button" className="fc-wbtn" data-testid="acc-recon" tabIndex={ti} aria-label={W.recon} title={W.recon} onClick={() => onReconcileAccount(a)}><Scale size={17} /></button>}
                       <button type="button" className="fc-wbtn" data-testid="acc-color" tabIndex={ti} aria-label={W.color} title={W.color} onClick={() => setStyleAcc(a)}><Palette size={17} /></button>
                       <button type="button" className="fc-wbtn" data-testid="acc-edit" tabIndex={ti} aria-label="Edit" title={W.edit} onClick={() => onEditAccount(a)}><Pencil size={17} /></button>
                       <button type="button" className="fc-wbtn" data-testid="acc-del" tabIndex={ti} aria-label="Delete" title={W.del} onClick={() => onDeleteAccount(a.id)}><Trash2 size={17} /></button>
@@ -10692,13 +10755,13 @@ if (typeof window !== 'undefined') {
   window.addEventListener('appinstalled', () => { window.__rvInstallEvt = null; });
 }
 const INSTALL_STR = {
-  id: { group: 'APLIKASI', row: 'Pasang di HP (Add to Home Screen)', title: 'Pasang Revinance di HP', intro: 'Agar terbuka seperti aplikasi biasa: layar penuh, ada ikon sendiri, dan lebih cepat.', ios: 'iPhone', android: 'Android', desktop: 'Komputer',
+  id: { autoWhy: 'Pasang dulu ke Home Screen supaya notifikasi rekap mingguan dan pengingat tagihan bisa masuk. Cukup 30 detik.', later: 'Nanti saja', group: 'APLIKASI', row: 'Pasang di HP (Add to Home Screen)', title: 'Pasang Revinance di HP', intro: 'Agar terbuka seperti aplikasi biasa: layar penuh, ada ikon sendiri, dan lebih cepat.', ios: 'iPhone', android: 'Android', desktop: 'Komputer',
     installed: 'Revinance sudah terpasang di perangkat ini.', installNow: 'Pasang sekarang',
     iosSteps: ['Buka app.revinance.app di Safari (bukan di dalam WhatsApp atau Instagram).', 'Ketuk tombol Bagikan (kotak dengan panah ke atas) di bagian bawah.', 'Gulir, lalu pilih "Tambah ke Layar Utama" (Add to Home Screen).', 'Ketuk "Tambah". Ikon Revinance muncul di layar utama.'],
     androidSteps: ['Buka app.revinance.app di Chrome.', 'Ketuk menu titik tiga di pojok kanan atas.', 'Pilih "Instal aplikasi" atau "Tambahkan ke layar utama".', 'Ketuk "Instal". Ikon Revinance muncul di layar utama.'],
     desktopSteps: ['Buka app.revinance.app di Chrome atau Edge.', 'Klik ikon pasang di ujung kanan kolom alamat (monitor dengan panah turun).', 'Klik "Instal".'],
     tip: 'Kalau tombolnya tidak ada di iPhone, pastikan lagi kamu buka lewat Safari, bukan browser di dalam aplikasi lain.' },
-  en: { group: 'APP', row: 'Install on your phone (Add to Home Screen)', title: 'Install Revinance on your phone', intro: 'Opens like a normal app: full screen, its own icon, and faster to reach.', ios: 'iPhone', android: 'Android', desktop: 'Computer',
+  en: { autoWhy: 'Add it to your Home Screen so the weekly recap and bill reminders can reach you. Takes 30 seconds.', later: 'Maybe later', group: 'APP', row: 'Install on your phone (Add to Home Screen)', title: 'Install Revinance on your phone', intro: 'Opens like a normal app: full screen, its own icon, and faster to reach.', ios: 'iPhone', android: 'Android', desktop: 'Computer',
     installed: 'Revinance is already installed on this device.', installNow: 'Install now',
     iosSteps: ['Open app.revinance.app in Safari (not inside WhatsApp or Instagram).', 'Tap the Share button (square with an arrow pointing up) at the bottom.', 'Scroll and choose "Add to Home Screen".', 'Tap "Add". The Revinance icon appears on your home screen.'],
     androidSteps: ['Open app.revinance.app in Chrome.', 'Tap the three-dot menu at the top right.', 'Choose "Install app" or "Add to Home screen".', 'Tap "Install". The Revinance icon appears on your home screen.'],
@@ -10712,7 +10775,7 @@ function detectPlatform() {
 function isStandalone() {
   try { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; } catch (e) { return false; }
 }
-function InstallGuideModal({ lang, onClose }) {
+function InstallGuideModal({ lang, onClose, auto }) {
   const S = INSTALL_STR[lang] || INSTALL_STR.en;
   const [tab, setTab] = useState(detectPlatform());
   const [canPrompt, setCanPrompt] = useState(!!(typeof window !== 'undefined' && window.__rvInstallEvt));
@@ -10727,6 +10790,7 @@ function InstallGuideModal({ lang, onClose }) {
     <div className="fc-modal-backdrop" onClick={onClose}>
       <div className="fc-modal fc-modal-staticdoc" data-testid="install-guide" onClick={(e) => e.stopPropagation()}>
         <div className="fc-modal-header"><span>{S.title}</span><button type="button" className="fc-icon-btn" onClick={onClose}><X size={16} /></button></div>
+        {auto && <div className="fc-install-why" data-testid="install-why"><BellRing size={15} aria-hidden="true" /><span>{S.autoWhy}</span></div>}
         <div className="fc-field-note" style={{ marginBottom: 10 }}>{S.intro}</div>
         {done && <div className="fc-field-note" data-testid="install-done" style={{ color: '#7c9a72', marginBottom: 10 }}>{S.installed}</div>}
         {canPrompt && !done && <button type="button" className="fc-btn-primary" data-testid="install-now" style={{ width: '100%', justifyContent: 'center', marginBottom: 12 }} onClick={installNow}>{S.installNow}</button>}
@@ -10735,8 +10799,216 @@ function InstallGuideModal({ lang, onClose }) {
         </div>
         <ol className="fc-install-steps" data-testid="install-steps">{steps.map((x, i) => <li key={i}>{x}</li>)}</ol>
         {tab === 'ios' && <div className="fc-field-note" style={{ marginTop: 8 }}>{S.tip}</div>}
+        {auto && <button type="button" className="fc-btn-ghost" style={{ width: '100%', justifyContent: 'center', marginTop: 12 }} onClick={onClose}>{S.later}</button>}
       </div>
     </div>
+  );
+}
+
+/* ============================ DATA SAFETY ("Data kamu aman") ============================
+   A short, plain summary of the Privacy Policy. Every line matches the policy and the real setup (RLS on every table, private
+   storage buckets, Supabase encryption at rest + HTTPS, region ap-south-1 = Mumbai, Gemini for AI features, Midtrans for payment). */
+const SAFE_STR = {
+  id: { row: 'Keamanan data kamu', title: 'Data kamu aman', intro: 'Ringkasan singkat cara Revinance menjaga data keuanganmu.',
+    items: [
+      ['Cuma kamu yang bisa lihat', 'Setiap data dikunci ke akun kamu langsung di database. Pengguna lain tidak bisa membacanya.'],
+      ['Terenkripsi', 'Koneksi selalu lewat HTTPS, dan database terenkripsi saat disimpan.'],
+      ['Disimpan di mana', 'Database di Supabase, server Asia (Mumbai, India). Aplikasi di-host di Netlify.'],
+      ['Foto struk', 'Disimpan di penyimpanan privat yang hanya bisa dibuka akun kamu.'],
+      ['Fitur AI', 'Saat kamu pakai Scan Struk, Input Suara, Split Bill, atau Tanya Revi, data yang dibutuhkan dikirim ke Google Gemini untuk diproses.'],
+      ['Pembayaran', 'Diproses Midtrans. Revinance tidak pernah menyimpan nomor kartu, e-wallet, atau rekening pembayaranmu.'],
+      ['Tidak dijual', 'Data kamu tidak dijual dan tidak dipakai untuk iklan.'],
+      ['Kendali di tangan kamu', 'Export semua data kapan saja (Pengaturan → Data), dan kamu bisa minta akun beserta semua datanya dihapus.'],
+    ], full: 'Baca Kebijakan Privasi lengkap', close: 'Tutup' },
+  en: { row: 'Your data security', title: 'Your data is safe', intro: 'A short summary of how Revinance protects your money data.',
+    items: [
+      ['Only you can see it', 'Every record is locked to your account in the database itself. Other users cannot read it.'],
+      ['Encrypted', 'Connections always use HTTPS, and the database is encrypted at rest.'],
+      ['Where it lives', 'Database on Supabase, Asia region (Mumbai, India). The app is hosted on Netlify.'],
+      ['Receipt photos', 'Kept in private storage that only your account can open.'],
+      ['AI features', 'When you use Receipt Scan, Voice Add, Split Bill or Ask Revi, the data needed is sent to Google Gemini to be processed.'],
+      ['Payments', 'Handled by Midtrans. Revinance never stores your card, e-wallet or payment account numbers.'],
+      ['Never sold', 'Your data is not sold and not used for ads.'],
+      ['You are in control', 'Export all your data any time (Settings → Data), and you can ask for your account and all its data to be deleted.'],
+    ], full: 'Read the full Privacy Policy', close: 'Close' },
+};
+function DataSafetyModal({ lang, onClose, onOpenPolicy }) {
+  const S = SAFE_STR[lang] || SAFE_STR.en;
+  return (
+    <div className="fc-modal-backdrop" onClick={onClose}>
+      <div className="fc-modal fc-modal-staticdoc" data-testid="data-safety" onClick={(e) => e.stopPropagation()}>
+        <div className="fc-modal-header"><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Shield size={16} color="var(--fc-gold)" />{S.title}</span><button type="button" className="fc-icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button></div>
+        <div className="fc-field-note" style={{ marginBottom: 6 }}>{S.intro}</div>
+        <div className="fc-safe-list">
+          {S.items.map(([h, d]) => <div key={h} className="fc-safe-item"><Check size={15} strokeWidth={3} className="fc-safe-ico" aria-hidden="true" /><div><b>{h}</b><span>{d}</span></div></div>)}
+        </div>
+        <div className="fc-modal-actions">
+          <button type="button" className="fc-btn-ghost" data-testid="data-safety-policy" onClick={onOpenPolicy}>{S.full}</button>
+          <button type="button" className="fc-btn-primary" onClick={onClose}>{S.close}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ RAPOR BULANAN (shareable month card) ============================
+   A story-size (1080x1920) image of last month, drawn straight on a canvas (no html2canvas), with an option to hide every amount
+   and show only percentages and counts. Shared through the system share sheet or saved as a file. */
+const RAPOR_STR = {
+  id: { card: (m) => `Rapor ${m} kamu sudah jadi`, cardSub: 'Lihat dan bagikan ringkasan bulanmu.', title: 'Rapor Bulanan', hide: 'Sembunyikan nominal', share: 'Bagikan', save: 'Simpan gambar', close: 'Tutup',
+    kicker: 'RAPOR KEUANGAN', spent: 'Pengeluaran', income: 'Pemasukan', saved: 'Sisa', savedPctOf: (p) => `${p}% dari pemasukan tersisa`, savedOfIncome: 'dari pemasukan bulan ini tersisa', overspent: 'Pengeluaran melebihi pemasukan',
+    top: 'Paling banyak ke', noSpend: 'Hari tanpa belanja', logged: 'Hari mencatat', tx: 'Transaksi', footer: 'Dicatat dengan Revinance', none: 'Belum ada catatan di bulan ini.', report: 'Rapor bulanan' },
+  en: { card: (m) => `Your ${m} report is ready`, cardSub: 'See and share your month at a glance.', title: 'Monthly Report', hide: 'Hide amounts', share: 'Share', save: 'Save image', close: 'Close',
+    kicker: 'MONEY REPORT', spent: 'Spent', income: 'Income', saved: 'Left', savedPctOf: (p) => `${p}% of income left`, savedOfIncome: 'of this month\'s income left', overspent: 'Spending was above income',
+    top: 'Most went to', noSpend: 'No-spend days', logged: 'Days logged', tx: 'Transactions', footer: 'Tracked with Revinance', none: 'Nothing logged this month yet.', report: 'Monthly report' },
+};
+const raporMonthLabel = (monthKey, lang) => { const [y, m] = monthKey.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+function drawRapor(canvas, { r, lang, hide, cat, name }) {
+  const S = RAPOR_STR[lang] || RAPOR_STR.en;
+  const W = 1080, H = 1920; canvas.width = W; canvas.height = H;
+  const g = canvas.getContext('2d'); if (!g) return;
+  const F = (w, px) => `${w} ${px}px -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif`;
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#16130F'); bg.addColorStop(0.55, '#0D0C0B'); bg.addColorStop(1, '#1D1913');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W * 0.85, 260, 20, W * 0.85, 260, 620); glow.addColorStop(0, 'rgba(197,180,157,0.22)'); glow.addColorStop(1, 'rgba(197,180,157,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  const gold = '#C5B49D', cream = '#F1E8D8', dim = 'rgba(241,232,216,0.55)';
+  const money = (v) => fmtIDR(Math.round(v));
+  const pct = (v) => `${Math.round(v)}%`;
+  const X = 96; let y = 170;
+  g.fillStyle = gold; g.font = F(600, 30); g.fillText('R E V I N A N C E', X, y);
+  y += 120; g.fillStyle = dim; g.font = F(600, 34); g.fillText(S.kicker, X, y);
+  y += 92; g.fillStyle = cream; g.font = F(700, 84); g.fillText(raporMonthLabel(r.monthKey, lang), X, y);
+  if (name) { y += 64; g.fillStyle = dim; g.font = F(500, 38); g.fillText(name, X, y); }
+  // hero
+  y += 150; g.fillStyle = dim; g.font = F(600, 36);
+  if (!hide) { g.fillText(S.spent, X, y); y += 118; g.fillStyle = cream; g.font = F(800, 120); g.fillText(money(r.spent), X, y); }
+  else { g.fillText(S.saved, X, y); y += 118; g.fillStyle = cream; g.font = F(800, 120); g.fillText(r.savedPct == null ? '—' : r.savedPct < 0 ? '0%' : pct(r.savedPct), X, y); }
+  y += 70; g.font = F(500, 38); g.fillStyle = r.savedPct != null && r.savedPct < 0 ? '#E08A80' : '#A9C79F';
+  g.fillText(r.savedPct == null ? '' : r.savedPct < 0 ? S.overspent : hide ? S.savedOfIncome : S.savedPctOf(Math.round(r.savedPct)), X, y);
+  // income / left boxes (amounts only when shown)
+  y += 70;
+  const box = (bx, by, bw, label, value) => { g.fillStyle = 'rgba(255,255,255,0.05)'; g.strokeStyle = 'rgba(197,180,157,0.25)'; g.lineWidth = 2; const rr = 36; g.beginPath(); g.moveTo(bx + rr, by); g.arcTo(bx + bw, by, bx + bw, by + 190, rr); g.arcTo(bx + bw, by + 190, bx, by + 190, rr); g.arcTo(bx, by + 190, bx, by, rr); g.arcTo(bx, by, bx + bw, by, rr); g.closePath(); g.fill(); g.stroke(); g.fillStyle = dim; g.font = F(600, 30); g.fillText(label, bx + 36, by + 66); g.fillStyle = cream; g.font = F(700, 52); let v = value; while (g.measureText(v).width > bw - 72 && g.font) { g.font = F(700, parseInt(g.font.match(/(\d+)px/)[1], 10) - 4); } g.fillText(v, bx + 36, by + 140); };
+  const bw = (W - X * 2 - 32) / 2;
+  if (!hide) { box(X, y, bw, S.income, money(r.income)); box(X + bw + 32, y, bw, S.saved, money(Math.max(0, r.saved))); }
+  else { box(X, y, bw, S.noSpend, `${r.noSpendDays}/${r.days}`); box(X + bw + 32, y, bw, S.logged, `${r.loggedDays}/${r.days}`); }
+  y += 290;
+  // top categories
+  g.fillStyle = dim; g.font = F(600, 34); g.fillText(S.top, X, y); y += 40;
+  const barW = W - X * 2;
+  (r.top.length ? r.top : []).forEach((c, i) => {
+    y += 76; g.fillStyle = cream; g.font = F(600, 42); g.fillText(cat(c.key), X, y);
+    const right = hide ? pct(c.share) : `${money(c.amount)} · ${pct(c.share)}`; g.font = F(600, 36); g.fillStyle = dim; g.fillText(right, X + barW - g.measureText(right).width, y);
+    y += 28; g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(X, y, barW, 16);
+    const gr = g.createLinearGradient(X, 0, X + barW, 0); gr.addColorStop(0, '#E8DCC8'); gr.addColorStop(1, gold); g.fillStyle = gr; g.fillRect(X, y, Math.max(16, barW * Math.min(1, c.share / 100)), 16);
+    if (i === r.top.length - 1) y += 16;
+  });
+  if (!r.top.length) { y += 70; g.fillStyle = dim; g.font = F(500, 38); g.fillText(S.none, X, y); }
+  // bottom stats
+  const sy = Math.max(y + 120, 1560);
+  const stats = hide ? [[S.tx, String(r.txCount)]] : [[S.noSpend, `${r.noSpendDays}`], [S.logged, `${r.loggedDays}/${r.days}`], [S.tx, String(r.txCount)]];
+  const cw = (W - X * 2) / stats.length;
+  stats.forEach(([l, v], i) => { const cx = X + cw * i; g.fillStyle = cream; g.font = F(800, 64); g.fillText(v, cx, sy); g.fillStyle = dim; g.font = F(500, 30); g.fillText(l, cx, sy + 50); });
+  g.fillStyle = 'rgba(197,180,157,0.35)'; g.fillRect(X, H - 190, W - X * 2, 2);
+  g.fillStyle = dim; g.font = F(500, 32); g.fillText(S.footer, X, H - 120);
+  g.fillStyle = gold; g.font = F(600, 32); const u = 'app.revinance.app'; g.fillText(u, W - X - g.measureText(u).width, H - 120);
+}
+function RaporSheet({ t, lang, rapor: r, name, onClose }) {
+  const S = RAPOR_STR[lang] || RAPOR_STR.en;
+  const [hide, setHide] = useState(false);
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const canvasRef = useRef(null);
+  const cat = (k) => (t.categories && t.categories[k]) || k;
+  useEffect(() => {
+    const c = canvasRef.current || document.createElement('canvas'); canvasRef.current = c;
+    try { drawRapor(c, { r, lang, hide, cat, name }); setUrl(c.toDataURL('image/png')); } catch (e) { setUrl(''); }
+  }, [hide, r, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function share(saveOnly) {
+    const c = canvasRef.current; if (!c || busy) return; setBusy(true);
+    try {
+      const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+      if (!blob) return;
+      const fname = `rapor-${r.monthKey}.png`;
+      const file = new File([blob], fname, { type: 'image/png' });
+      if (!saveOnly && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: S.title }); } catch (e) { /* cancelled */ } }
+      else { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
+    } finally { setBusy(false); }
+  }
+  return (
+    <div className="fc-modal-backdrop" onClick={onClose} style={{ zIndex: 1450 }}>
+      <div className="fc-modal fc-rapor" data-testid="rapor-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="fc-modal-header"><span>{S.title} · {raporMonthLabel(r.monthKey, lang)}</span><button type="button" className="fc-icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button></div>
+        <div className="fc-rapor-preview">{url ? <img src={url} alt={S.title} data-testid="rapor-img" /> : <RvLoader size={24} />}</div>
+        <div className="fc-sheet-row" style={{ padding: '4px 0' }}>
+          <span className="fc-sheet-lbl">{S.hide}</span>
+          <button type="button" data-testid="rapor-hide" className={`fc-toggle-switch ${hide ? 'fc-toggle-switch-on' : ''}`} onClick={() => setHide(v => !v)} aria-pressed={hide}><span className="fc-toggle-switch-dot" /></button>
+        </div>
+        <div className="fc-recap-foot">
+          <button type="button" className="fc-btn-ghost" style={{ justifyContent: 'center' }} onClick={() => share(true)} disabled={busy}><Download size={15} /> {S.save}</button>
+          <button type="button" className="fc-btn-primary" style={{ justifyContent: 'center' }} data-testid="rapor-share" onClick={() => share(false)} disabled={busy}><Share size={15} /> {S.share}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+function RaporHomeCard({ lang, monthKey, onOpen, onDismiss }) {
+  const S = RAPOR_STR[lang] || RAPOR_STR.en;
+  return (
+    <div className="fc-recap-card" role="button" tabIndex={0} data-testid="rapor-card" onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(); }}>
+      <span className="fc-recap-cardi" aria-hidden="true"><Star size={18} /></span>
+      <span className="fc-recap-cardt"><span className="fc-recap-cardh">{S.card(raporMonthLabel(monthKey, lang))}</span><span className="fc-recap-cards">{S.cardSub}</span></span>
+      <button type="button" className="fc-icon-btn" aria-label="Close" data-testid="rapor-card-x" style={{ width: 30, height: 30 }} onClick={(e) => { e.stopPropagation(); onDismiss(); }}><X size={14} /></button>
+    </div>
+  );
+}
+
+/* ============================ SPLIT BILL PUBLIC PAGE (/#split=...) ============================
+   Opened by a friend from a link: no login, nothing loaded from the server. Shows their share (when the link names them) and the
+   whole breakdown, then invites them to try Revinance. */
+const SPLITVIEW_STR = {
+  id: { from: (n) => (n ? `Split bill dari ${n}` : 'Split bill'), yours: 'Bagianmu', items: 'Yang kamu pesan', shared: (n) => `dibagi ${n}`, all: 'Rincian semua orang', total: 'Total tagihan',
+    invalid: 'Link split bill ini tidak bisa dibuka. Minta link baru ke temanmu.', cta: 'Catat keuanganmu juga di Revinance', ctaSub: 'Gratis. Scan struk, split bill, dan rekap mingguan otomatis.', open: 'Coba Revinance' },
+  en: { from: (n) => (n ? `Split bill from ${n}` : 'Split bill'), yours: 'Your share', items: 'What you had', shared: (n) => `split ${n} ways`, all: 'Everyone\'s share', total: 'Bill total',
+    invalid: 'This split bill link cannot be opened. Ask your friend for a new one.', cta: 'Track your money with Revinance too', ctaSub: 'Free. Receipt scan, split bill and an automatic weekly recap.', open: 'Try Revinance' },
+};
+function SplitSharePage({ data, to }) {
+  const lang = data && data.lang === 'en' ? 'en' : 'id'; // the sender's language (the friends are theirs)
+  const S = SPLITVIEW_STR[lang];
+  const m = (v) => fmtMoney(v, data ? data.currency : 'IDR');
+  const me = data && to ? data.people.find(p => p.name.trim().toLowerCase() === to.trim().toLowerCase()) : null;
+  const dateTxt = data && data.date ? new Date(`${data.date}T12:00:00Z`).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+  return (
+    <>
+      <style>{CSS}</style>
+      <div className="fc-app" data-theme="dark" data-testid="split-page" style={{ minHeight: '100vh', padding: '28px 16px 40px' }}>
+        <div style={{ maxWidth: 460, margin: '0 auto' }}>
+          <a href="/" style={{ color: 'var(--fc-gold-bright)', textDecoration: 'none', fontWeight: 600, letterSpacing: 3, fontSize: 13 }}>REVINANCE</a>
+          {!data ? <div className="fc-card" style={{ marginTop: 20 }} data-testid="split-invalid">{S.invalid}</div> : (<>
+            <h1 className="fc-splitv-title">{S.from(data.by)}</h1>
+            {dateTxt && <div className="fc-field-note" style={{ margin: 0 }}>{dateTxt}</div>}
+            {me && (
+              <div className="fc-card fc-splitv-me" data-testid="split-me">
+                <div className="fc-field-note" style={{ margin: 0 }}>{S.yours}, {me.name}</div>
+                <div className="fc-splitv-amt">{m(me.amount)}</div>
+                {me.items.length > 0 && <><div className="fc-field-note" style={{ margin: '10px 0 4px', fontWeight: 600 }}>{S.items}</div>
+                  <ul className="fc-splitv-items">{me.items.map((it, i) => <li key={i}><span>{it.name}</span>{it.shared > 1 && <em>{S.shared(it.shared)}</em>}</li>)}</ul></>}
+              </div>
+            )}
+            <div className="fc-card" style={{ marginTop: 14 }}>
+              <div className="fc-field-note" style={{ margin: '0 0 6px', fontWeight: 600 }}>{S.all}</div>
+              {data.people.map((p, i) => <div key={i} className={`fc-split-row ${me && p === me ? 'fc-splitv-hl' : ''}`}><span>{p.name}</span><span>{m(p.amount)}</span></div>)}
+              <div className="fc-split-final-row"><span>{S.total}</span><span data-testid="split-total">{m(data.total)}</span></div>
+            </div>
+            <div className="fc-card fc-splitv-cta">
+              <b>{S.cta}</b>
+              <span>{S.ctaSub}</span>
+              <a className="fc-btn-primary" href="/" style={{ justifyContent: 'center', textDecoration: 'none', marginTop: 10 }}>{S.open}</a>
+            </div>
+          </>)}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -10895,6 +11167,7 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
   const [showCodes, setShowCodes] = useState(false); // Codes & Referral opens as a modal from a single Settings row
   const [feedbackMode, setFeedbackMode] = useState(null); // 'review' | 'feature' | null
   const [showInstall, setShowInstall] = useState(false);
+  const [showSafety, setShowSafety] = useState(false);
 
   async function saveProfile() {
     if (!editName.trim()) return;
@@ -11077,6 +11350,7 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
             <SettingsRow t={t} label={t.settingsImportExport} onClick={onExportData} actionLabel={t.settingsExportAction} actionIcon={<Download size={13} />} />
             <SettingsRow t={t} label={(IMPORT_STR[lang] || IMPORT_STR.en).row} onClick={() => setShowImport(true)} actionLabel={(IMPORT_STR[lang] || IMPORT_STR.en).action} actionIcon={<Upload size={13} />} />
             <RestoreRow t={t} lang={lang} onExport={onExportData} />
+            <SettingsRow t={t} label={(SAFE_STR[lang] || SAFE_STR.en).row} onClick={() => setShowSafety(true)} />
           </div>
 
           <div className="fc-settings-group-title">{(INSTALL_STR[lang] || INSTALL_STR.en).group}</div>
@@ -11095,6 +11369,7 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
         </div>
       </div>
       {showInstall && <InstallGuideModal lang={lang} onClose={() => setShowInstall(false)} />}
+      {showSafety && <DataSafetyModal lang={lang} onClose={() => setShowSafety(false)} onOpenPolicy={() => { setShowSafety(false); setStaticDoc('privacy'); }} />}
       {feedbackMode && <FeedbackModal lang={lang} mode={feedbackMode} onClose={() => setFeedbackMode(null)} />}
       {showImport && <ImportSheet t={t} lang={lang} accounts={accounts} transactions={transactions} transfers={transfers} onImport={onImportStatement} onClose={() => setShowImport(false)} />}
       {travelLock && !isPro && <ProLockModal lang={lang} kind="Travel" onClose={() => setTravelLock(false)} />}
@@ -11160,6 +11435,48 @@ function DailyBudgetCard({ lang, today, budget, spent, count, hidden, onEdit, pi
         <div className={`fc-safe-bar-seg fc-daily-fill${over ? ' fc-daily-fill-over' : ''}`} data-testid="daily-bar" data-pct={Math.round(pct)} style={{ width: `${pct}%`, '--p': Math.max(1, pct) }} />
       </div>
       <div className="fc-daily-foot"><span>{S.spent} {hidden ? MASK : fmtIDR(spent)} · {count} {S.tx}</span><span>{S.of} {hidden ? MASK : fmtIDR(budget)}</span></div>
+    </div>
+  );
+}
+// "Samakan saldo": after days without logging, the user types the real balance from their bank app; the difference is recorded
+// as ONE transaction ("Selisih saldo (tidak tercatat)") so every number is right again without re-entering each purchase.
+const QUICK_STR = {
+  id: { title: 'Sering kamu catat', saved: (n, a) => `${n} ${a} dicatat.`, undo: 'Urungkan', undone: 'Dibatalkan.', fail: 'Belum berhasil dicatat. Coba lagi.' },
+  en: { title: 'You often log', saved: (n, a) => `${n} ${a} logged.`, undo: 'Undo', undone: 'Undone.', fail: 'Could not log it. Please try again.' },
+};
+const RECON_STR = {
+  id: { title: (n) => `Samakan saldo ${n}`, inApp: 'Saldo di Revinance', real: 'Saldo asli sekarang', realHint: 'Lihat di aplikasi bank / e-wallet kamu.',
+    diffOut: (a) => `Selisih ${a} akan dicatat sebagai pengeluaran "Selisih saldo".`, diffIn: (a) => `Selisih +${a} akan dicatat sebagai pemasukan "Selisih saldo".`, same: 'Saldo sudah sama. Tidak ada yang perlu dicatat.',
+    why: 'Lupa nyatet beberapa hari? Ini cara cepat bikin angkanya akurat lagi tanpa nyatet ulang satu per satu.', detail: 'Mau rinci per transaksi?', importBtn: 'Import mutasi', save: 'Samakan', cancel: 'Batal',
+    note: 'Selisih saldo (tidak tercatat)', done: (n) => `Saldo ${n} sudah sama dengan aslinya.`, fail: 'Belum berhasil. Coba lagi.' },
+  en: { title: (n) => `Match ${n} balance`, inApp: 'Balance in Revinance', real: 'Actual balance now', realHint: 'Check your bank / e-wallet app.',
+    diffOut: (a) => `The ${a} difference will be recorded as a "Balance difference" expense.`, diffIn: (a) => `The +${a} difference will be recorded as "Balance difference" income.`, same: 'Already the same. Nothing to record.',
+    why: 'Missed a few days? This puts the numbers right again without re-entering every purchase.', detail: 'Want every transaction?', importBtn: 'Import statement', save: 'Match', cancel: 'Cancel',
+    note: 'Balance difference (unrecorded)', done: (n) => `${n} now matches your real balance.`, fail: 'Could not save. Please try again.' },
+};
+function ReconcileModal({ lang, account, onClose, onSave, onImport }) {
+  const S = RECON_STR[lang] || RECON_STR.en;
+  const cur = account.currency || 'IDR';
+  const inApp = acctNative(account);
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const real = value === '' ? null : Number(value);
+  const diff = real == null || !isFinite(real) ? null : roundCcy(real - inApp, cur);
+  return (
+    <div className="fc-modal-backdrop" onClick={onClose} style={{ zIndex: 1450 }}>
+      <form className="fc-modal" data-testid="recon-modal" onClick={(e) => e.stopPropagation()} onSubmit={async (e) => { e.preventDefault(); if (diff == null || busy) return; if (diff === 0) { onClose(); return; } setBusy(true); const ok = await onSave(account, real); setBusy(false); if (ok) onClose(); }}>
+        <div className="fc-modal-header"><span>{S.title(account.name)}</span><button type="button" className="fc-icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button></div>
+        <div className="fc-field-note" style={{ margin: 0 }}>{S.why}</div>
+        <div className="fc-recon-now"><span>{S.inApp}</span><b data-testid="recon-inapp">{fmtMoney(inApp, cur)}</b></div>
+        <label className="fc-field"><span>{S.real} ({cur})</span><CcyAmountInput value={value} onChange={setValue} currency={cur} required /></label>
+        <div className="fc-field-note" style={{ marginTop: -4 }}>{S.realHint}</div>
+        {diff != null && <div className={`fc-recon-diff ${diff < 0 ? 'out' : diff > 0 ? 'in' : ''}`} data-testid="recon-diff">{diff === 0 ? S.same : diff < 0 ? S.diffOut(fmtMoney(-diff, cur)) : S.diffIn(fmtMoney(diff, cur))}</div>}
+        {onImport && <div className="fc-recon-import">{S.detail} <button type="button" className="fc-recon-link" data-testid="recon-import" onClick={onImport}>{S.importBtn}</button></div>}
+        <div className="fc-modal-actions">
+          <button type="button" className="fc-btn-ghost" onClick={onClose}>{S.cancel}</button>
+          <button type="submit" className="fc-btn-primary" data-testid="recon-save" disabled={diff == null || busy || (real != null && real < 0)}>{busy ? <RvLoader size={16} /> : S.save}</button>
+        </div>
+      </form>
     </div>
   );
 }
@@ -11850,7 +12167,7 @@ function InvestPlanModal({ t, investBudgets, onClose, onSave }) {
 // CURRENT balance (same +income/-everything-else rule as applyAccountDelta/txAccountDelta
 // elsewhere), so the most recent point on the chart always equals the account card's balance.
 // Nothing here is fabricated: days with no transaction just carry forward the last real value.
-function AccountDetailModal({ t, lang, account, transactions, transfers, subInfo, onClose }) {
+function AccountDetailModal({ t, lang, account, transactions, transfers, subInfo, onClose, onReconcile }) {
   const isPro = subInfo?.status === 'active';
   const [period, setPeriod] = useState('1m');
   const [txFilter, setTxFilter] = useState('all');
@@ -11950,6 +12267,7 @@ function AccountDetailModal({ t, lang, account, transactions, transfers, subInfo
         <div>
           <div className="fc-field-note">{t.availableBalance}</div>
           <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--fc-text)' }}>{fmtA(accBalance)}</div>
+          {onReconcile && <button type="button" className="fc-btn-ghost" data-testid="acc-detail-recon" style={{ marginTop: 10, display: 'inline-flex', gap: 6 }} onClick={() => onReconcile(account)}><Scale size={14} /> {(WALLET_STR[lang] || WALLET_STR.en).recon}</button>}
         </div>
 
         {!isPro ? (
@@ -13213,6 +13531,21 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
   // The receipt's ORIGINAL currency (detected by the split-bill function). All shares are computed and shown in it; nothing is converted here.
   const rcCcy = isCcy(result?.currency) ? result.currency : 'IDR';
   const money = (v) => fmtMoney(v, rcCcy);
+  // Split link: the breakdown travels inside the link (#split=...), so the friend sees it without an account and nothing is stored.
+  function splitPayload() {
+    return { lang, by: String(displayName || '').trim(), date: todayISO(), currency: rcCcy, total: multiGrandTotal,
+      people: people.map(p => ({ name: String(p.name || '').trim() || '?', amount: multiShareById[p.id] || 0,
+        items: multiItems.filter(it => (itemAssignments[it.id] || []).includes(p.id)).map(it => ({ name: it.name, shared: (itemAssignments[it.id] || []).length })) })) };
+  }
+  async function sendSplitLink(person) {
+    const url = splitLinkFor(window.location.origin, splitPayload(), person ? person.name : '');
+    const by = String(displayName || '').trim();
+    const text = person ? t.splitLinkMsg(person.name, by, money(multiShareById[person.id] || 0), url) : t.splitLinkMsgAll(by, url);
+    try {
+      if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) { await navigator.share({ text }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); rvSaved(true, t.splitLinkCopied); } catch (e) { window.prompt(t.splitLinkCopied, text); }
+  }
   const rnd = (v) => roundCcy(v, rcCcy);
   const moneyQ = (v) => fmtMoney(v, quickEqualCcy);
   const groupedRows = (list, amountOf, fmt, ccy) => groupReceiptItems(list, amountOf).map((g, i) => (
@@ -13654,6 +13987,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
                   <button type="button" className="fc-icon-btn" onClick={() => sharePersonImage(p.id)} disabled={sharingAll || !!capturingPersonId} title={t.shareAction}>
                     <Share2 size={13} />
                   </button>
+                  {p.id !== people[0].id && <button type="button" className="fc-icon-btn" data-testid="split-link-one" onClick={() => sendSplitLink(p)} title={t.splitLinkOne} aria-label={t.splitLinkOne}><LinkIcon size={13} /></button>}
                 </span>
               </div>
             ))}
@@ -13663,9 +13997,14 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
             </div>
           </div>
 
-          <button type="button" className="fc-btn-ghost" style={{ justifyContent: 'center', display: 'flex', gap: 6 }} onClick={shareAllPeople} disabled={sharingAll}>
-            <Share2 size={14} /> {sharingAll ? <RvLoader size={16} /> : t.shareAllAction}
-          </button>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <button type="button" className="fc-btn-ghost" style={{ justifyContent: 'center', display: 'flex', gap: 6 }} onClick={shareAllPeople} disabled={sharingAll}>
+              <Share2 size={14} /> {sharingAll ? <RvLoader size={16} /> : t.shareAllAction}
+            </button>
+            <button type="button" className="fc-btn-ghost" data-testid="split-link-all" style={{ justifyContent: 'center', display: 'flex', gap: 6 }} onClick={() => sendSplitLink(null)}>
+              <LinkIcon size={14} /> {t.splitLinkAll}
+            </button>
+          </div>
 
           <div className="fc-modal-actions">
             <button type="button" className="fc-btn-ghost" onClick={() => setResult(null)}>{t.back}</button>
@@ -14380,6 +14719,43 @@ const CSS = `
 .fc-toast { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 100; padding: 10px 18px; border-radius: 13px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,0.3); white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .fc-toast-success { background: #7c9a72; color: #14100c; }
 .fc-toast-error { background: #7A2020; color: #fff; }
+.fc-install-why { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; background: rgba(197,180,157,0.12); border: 1px solid rgba(197,180,157,0.3); margin-bottom: 10px; }
+.fc-install-why svg { flex: 0 0 auto; margin-top: 2px; color: var(--fc-gold-bright); }
+.fc-rapor-entry { width: 100%; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.fc-rapor { max-width: 440px; }
+.fc-rapor-preview { display: flex; justify-content: center; align-items: center; min-height: 200px; margin: 4px 0 8px; }
+.fc-rapor-preview img { width: min(100%, 300px); aspect-ratio: 9 / 16; border-radius: 18px; border: 1px solid var(--fc-border); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.fc-safe-list { display: flex; flex-direction: column; gap: 12px; margin: 8px 0 4px; }
+.fc-safe-item { display: flex; gap: 10px; align-items: flex-start; }
+.fc-safe-item div { display: flex; flex-direction: column; gap: 2px; }
+.fc-safe-item b { font-size: 14px; }
+.fc-safe-item span { font-size: 13px; color: var(--fc-text-dim); line-height: 1.45; }
+.fc-safe-ico { color: #8FBF8A; flex: 0 0 auto; margin-top: 2px; }
+.fc-splitv-title { font-size: 24px; margin: 18px 0 4px; color: var(--fc-text); }
+.fc-splitv-me { margin-top: 16px; border-color: rgba(197,180,157,.45); }
+.fc-splitv-amt { font-size: 34px; font-weight: 800; margin-top: 4px; }
+.fc-splitv-items { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.fc-splitv-items li { display: flex; justify-content: space-between; gap: 10px; }
+.fc-splitv-items em { color: var(--fc-text-dim); font-style: normal; font-size: 12.5px; }
+.fc-splitv-hl span { color: var(--fc-gold-bright); font-weight: 700; }
+.fc-splitv-cta { margin-top: 14px; display: flex; flex-direction: column; gap: 4px; }
+.fc-splitv-cta span { color: var(--fc-text-dim); font-size: 13px; }
+.fc-quick { width: min(340px, calc(100vw - 32px)); margin-bottom: 2px; animation: fcFadeIn .2s ease; }
+.fc-quick-title { display: table; margin: 0 auto 8px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--fc-fab-text, var(--fc-text)); padding: 4px 10px; border-radius: 999px; background: var(--fc-fab-bg, var(--fc-surface)); border: 1px solid var(--fc-fab-border, var(--fc-border)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.fc-quick-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.fc-quick-chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--fc-fab-border, var(--fc-border)); background: var(--fc-fab-bg, var(--fc-surface)); color: var(--fc-fab-text, var(--fc-text)); font-size: 13px; cursor: pointer; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 6px 20px rgba(0,0,0,0.22); max-width: 100%; }
+.fc-quick-chip span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-quick-chip b { font-weight: 700; opacity: .85; }
+.fc-recon-now { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: 14px; background: var(--fc-surface2); border: 1px solid var(--fc-border); margin: 4px 0 2px; }
+.fc-recon-now span { color: var(--fc-text-dim); font-size: 13px; }
+.fc-recon-now b { font-size: 17px; }
+.fc-recon-diff { font-size: 13px; padding: 10px 12px; border-radius: 12px; background: var(--fc-surface2); }
+.fc-recon-diff.out { color: #E08A80; }
+.fc-recon-diff.in { color: #8FBF8A; }
+.fc-recon-import { font-size: 12.5px; color: var(--fc-text-dim); }
+.fc-recon-link { background: none; border: none; padding: 0; color: var(--fc-gold-bright, var(--fc-text)); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.fc-toast-act { margin-left: 12px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28); color: inherit; font: inherit; font-weight: 700; padding: 3px 10px; border-radius: 999px; cursor: pointer; pointer-events: auto; }
+.fc-toast:has(.fc-toast-act) { pointer-events: auto; overflow: visible; display: flex; align-items: center; }
 .fc-toast-sub { display: block; font-size: 11.5px; font-weight: 500; opacity: .85; margin-top: 3px; white-space: normal; }
 .fc-toast:has(.fc-toast-sub) { text-align: center; white-space: normal; width: max-content; max-width: calc(100vw - 32px); }
 .fc-voice-circle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 140px; height: 140px; border-radius: 50%; margin: 0 auto 16px; background: var(--fc-surface); border: 1px dashed var(--fc-border); color: var(--fc-text); cursor: pointer; position: relative; transition: border-color 0.25s ease; }
