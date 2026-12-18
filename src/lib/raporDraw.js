@@ -29,11 +29,10 @@ function background(g, th) {
   const glow = g.createRadialGradient(RAPOR_W * 0.86, 240, 10, RAPOR_W * 0.86, 240, 700); glow.addColorStop(0, th.glow); glow.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = glow; g.fillRect(0, 0, RAPOR_W, RAPOR_H);
 }
-// The real Revinance logo (mark + wordmark). On the light theme it sits on a dark pill so the gold reads.
+// The real Revinance logo (mark + wordmark, transparent PNG), drawn as is on every theme.
 function logo(g, o, x, y, w, align = 'left') {
   const img = o.logo; if (!img || !img.width) { txt(g, 'R E V I N A N C E', x, y + w * 0.1, { w: 700, px: w * 0.075, color: o.th.accent, align }); return; }
   const h = w * (img.height / img.width); const lx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-  if (!o.th.dark && !o.onPaper) { g.fillStyle = '#17120D'; rrect(g, lx - h * 0.55, y - h * 0.45, w + h * 1.1, h * 1.9, h * 0.95); g.fill(); }
   g.drawImage(img, lx, y, w, h);
 }
 const money = (o, v) => (o.hide ? '•••' : o.money(v));

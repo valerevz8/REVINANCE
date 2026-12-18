@@ -10870,7 +10870,9 @@ const raporMonthShort = (monthKey, lang) => { const [y, m] = monthKey.split('-')
 let RAPOR_LOGO_IMG = null; // the real Revinance logo, decoded once for every rapor canvas
 function raporLogo() {
   if (RAPOR_LOGO_IMG) return Promise.resolve(RAPOR_LOGO_IMG);
-  return new Promise((res) => { const img = new Image(); img.onload = () => { RAPOR_LOGO_IMG = img; res(img); }; img.onerror = () => res(null); img.src = RV_LOGO_FULL; });
+  // the official transparent horizontal logo (same-origin, precached); the embedded copy is the offline fallback
+  const load = (src) => new Promise((res) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null); img.src = src; });
+  return load('/rv-logo-horizontal.png').then((img) => img || load(RV_LOGO_FULL)).then((img) => { RAPOR_LOGO_IMG = img; return img; });
 }
 function raporDrawOpts({ r, lang, hide, cat, name, layout, theme, logoImg, scale }) {
   const S = RAPOR_STR[lang] || RAPOR_STR.en;
@@ -10967,10 +10969,11 @@ const SPLITVIEW_STR = {
   en: { from: (n) => (n ? `Split bill from ${n}` : 'Split bill'), yours: 'Your share', items: 'What you had', shared: (n) => `split ${n} ways`, all: 'Everyone\'s share', total: 'Bill total',
     invalid: 'This split bill link cannot be opened. Ask your friend for a new one.', cta: 'Track your money with Revinance too', ctaSub: 'Free. Receipt scan, split bill and an automatic weekly recap.', open: 'Try Revinance' },
 };
-const SPLIT_PAGE_VARIANT = 'classic'; // 'classic' | 'receipt' | 'gold'
+const SPLIT_PAGE_VARIANT = 'receipt'; // 'classic' | 'receipt' | 'gold' (receipt chosen; the others stay available)
 function SplitSharePage({ data, to, variant = SPLIT_PAGE_VARIANT }) {
   const lang = data && data.lang === 'en' ? 'en' : 'id'; // the sender's language (the friends are theirs)
   const S = SPLITVIEW_STR[lang];
+  const [paper, setPaper] = useState(data && data.paper === 'dark' ? 'dark' : 'light'); // sender's choice, the friend can flip it
   const m = (v) => fmtMoney(v, data ? data.currency : 'IDR');
   const me = data && to ? data.people.find(p => p.name.trim().toLowerCase() === to.trim().toLowerCase()) : null;
   const dateTxt = data && data.date ? new Date(`${data.date}T12:00:00Z`).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
@@ -10989,7 +10992,8 @@ function SplitSharePage({ data, to, variant = SPLIT_PAGE_VARIANT }) {
   let body = null;
   if (data && variant === 'receipt') {
     body = (<>
-      <div className="fc-splitv-paper" data-testid="split-paper">
+      <div className="fc-splitv-paperbar"><PaperToggle lang={lang} value={paper} onChange={setPaper} /></div>
+      <div className={`fc-splitv-paper ${paper === 'dark' ? 'dark' : ''}`} data-testid="split-paper">
         <div className="fc-splitv-paper-logo"><img src={RV_LOGO_FULL} alt="Revinance" /></div>
         <div className="fc-splitv-paper-h">{S.from(data.by).toUpperCase()}</div>
         {dateTxt && <div className="fc-splitv-paper-d">{dateTxt}</div>}
@@ -13524,6 +13528,25 @@ function groupReceiptItems(list, amountOf) {
   return out;
 }
 
+const PAPER_STR = { id: { label: 'Gaya struk', light: 'Terang', dark: 'Gelap' }, en: { label: 'Receipt style', light: 'Light', dark: 'Dark' } };
+function PaperToggle({ lang, value, onChange }) {
+  const S = PAPER_STR[lang] || PAPER_STR.en;
+  return (
+    <div className="fc-paper-toggle" role="radiogroup" aria-label={S.label} data-testid="paper-toggle">
+      <span>{S.label}</span>
+      <div>
+        <button type="button" role="radio" aria-checked={value === 'light'} className={value === 'light' ? 'on' : ''} data-testid="paper-light" onClick={() => onChange('light')}><Sun size={13} /> {S.light}</button>
+        <button type="button" role="radio" aria-checked={value === 'dark'} className={value === 'dark' ? 'on' : ''} data-testid="paper-dark" onClick={() => onChange('dark')}><Moon size={13} /> {S.dark}</button>
+      </div>
+    </div>
+  );
+}
+// Torn-paper bottom edge for the receipt-style share image (a real SVG, so html2canvas draws it).
+function RcptEdge({ paper }) {
+  const fill = paper === 'dark' ? '#1E1B17' : '#F7F1E5'; const n = 22; const w = 100 / n;
+  const pts = ['0,0']; for (let i = 0; i < n; i++) pts.push(`${(i + 0.5) * w},10`, `${(i + 1) * w},0`);
+  return <svg className="fc-rcpt-edge" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><polygon points={pts.join(' ')} fill={fill} /></svg>;
+}
 function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
   const C = CAM_STR[lang] || CAM_STR.en;
   const [stage, setStage] = useState('camera'); // camera -> input (receipt is read automatically right after the photo)
@@ -13549,6 +13572,10 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
   // is untouched. This activates only via startMultiMode(), a new explicit entry point.
   const [people, setPeople] = useState([]); // [{id, name}] — people[0] is always "me" (tracker target)
   const [itemAssignments, setItemAssignments] = useState({}); // itemId -> [personId,...] (shared items = multiple ids)
+  // Share image + link look like a printed receipt; the user picks light (cream) or dark paper, remembered on this device.
+  const [paper, setPaperState] = useState(() => { try { return localStorage.getItem('rv_split_paper') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
+  const setPaper = (v) => { setPaperState(v); try { localStorage.setItem('rv_split_paper', v); } catch (e) { /* ignore */ } };
+  const rcptCls = `fc-split-breakdown fc-rcpt fc-rcpt-${paper}`;
   const [newPersonName, setNewPersonName] = useState('');
   const [capturingPersonId, setCapturingPersonId] = useState(null); // drives the off-screen per-person capture card
   const [sharingAll, setSharingAll] = useState(false);
@@ -13570,7 +13597,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
   const money = (v) => fmtMoney(v, rcCcy);
   // Split link: the breakdown travels inside the link (#split=...), so the friend sees it without an account and nothing is stored.
   function splitPayload() {
-    return { lang, by: String(displayName || '').trim(), date: todayISO(), currency: rcCcy, total: multiGrandTotal,
+    return { lang, paper, by: String(displayName || '').trim(), date: todayISO(), currency: rcCcy, total: multiGrandTotal,
       people: people.map(p => ({ name: String(p.name || '').trim() || '?', amount: multiShareById[p.id] || 0,
         items: multiItems.filter(it => (itemAssignments[it.id] || []).includes(p.id)).map(it => ({ name: it.name, shared: (itemAssignments[it.id] || []).length })) })) };
   }
@@ -14034,6 +14061,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
             </div>
           </div>
 
+          <PaperToggle lang={lang} value={paper} onChange={setPaper} />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <button type="button" className="fc-btn-ghost" style={{ justifyContent: 'center', display: 'flex', gap: 6 }} onClick={shareAllPeople} disabled={sharingAll}>
               <Share2 size={14} /> {sharingAll ? <RvLoader size={16} /> : t.shareAllAction}
@@ -14086,7 +14114,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
             share (not an equal split), replacing the old one-download-per-person loop. */}
         {sharingAll && (
           <div style={{ position: 'fixed', left: -9999, top: 0, width: 340 }}>
-            <div className="fc-split-breakdown" ref={combinedCardRef}>
+            <div className="fc-rcpt-wrap" ref={combinedCardRef}><div className={rcptCls}>
               {imagePreview && (
                 <><div style={{ display: 'flex', justifyContent: 'center', marginBottom: 2 }}>
                   <img src={imagePreview} alt="receipt" style={{ maxWidth: '32%', maxHeight: 120, objectFit: 'contain', borderRadius: 11 }} />
@@ -14116,7 +14144,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
               ))}
               <div className="fc-split-brand">
                 <img src={REVINANCE_LOGO} alt="Revinance" className="fc-split-brand-logo" />
-              </div>
+              </div></div><RcptEdge paper={paper} />
             </div>
           </div>
         )}
@@ -14133,7 +14161,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
             // to size itself against, so flex "space-between" rows collapse with no gap and
             // every person's card ends up a different width depending on its content.
             <div style={{ position: 'fixed', left: -9999, top: 0, width: 340 }}>
-              <div className="fc-split-breakdown" ref={multiCardRef}>
+              <div className="fc-rcpt-wrap" ref={multiCardRef}><div className={rcptCls}>
                 {imagePreview && (
                   <><div style={{ display: 'flex', justifyContent: 'center', marginBottom: 2 }}>
                     <img src={imagePreview} alt="receipt" style={{ maxWidth: '32%', maxHeight: 120, objectFit: 'contain', borderRadius: 11 }} />
@@ -14165,7 +14193,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
                 </div>
                 <div className="fc-split-brand">
                   <img src={REVINANCE_LOGO} alt="Revinance" className="fc-split-brand-logo" />
-                </div>
+                </div></div><RcptEdge paper={paper} />
               </div>
             </div>
           );
@@ -14187,7 +14215,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
             </div>
           )}
 
-          <div className="fc-split-breakdown" ref={cardRef} style={{ width: 340, maxWidth: '100%', margin: '0 auto' }}>
+          <div className="fc-rcpt-wrap" ref={cardRef} style={{ width: 340, maxWidth: '100%', margin: '0 auto' }}><div className={rcptCls}>
             {imagePreview && (
               <><div style={{ display: 'flex', justifyContent: 'center', marginBottom: 2 }}>
                 <img src={imagePreview} alt="receipt" style={{ maxWidth: '32%', maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 11 }} />
@@ -14234,9 +14262,10 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
             </div>
             <div className="fc-split-brand">
               <img src={REVINANCE_LOGO} alt="Revinance" className="fc-split-brand-logo" />
-            </div>
+            </div></div><RcptEdge paper={paper} />
           </div>
 
+          <PaperToggle lang={lang} value={paper} onChange={setPaper} />
           <button type="button" className="fc-btn-ghost" style={{ justifyContent: 'center', display: 'flex', gap: 6 }} onClick={handleShareImage} disabled={sharing}>
             <Share2 size={14} /> {sharing ? <RvLoader size={16} /> : t.shareImage}
           </button>
@@ -14345,7 +14374,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
           leave this screen. Reads only the dedicated quickEqual* state. */}
       {capturingEqualSplit && (
         <div style={{ position: 'fixed', left: -9999, top: 0, width: 340 }}>
-          <div className="fc-split-breakdown" ref={equalCardRef}>
+          <div className="fc-rcpt-wrap" ref={equalCardRef}><div className={rcptCls}>
             {imagePreview && (
               <><div style={{ display: 'flex', justifyContent: 'center', marginBottom: 2 }}>
                 <img src={imagePreview} alt="receipt" style={{ maxWidth: '32%', maxHeight: 120, objectFit: 'contain', borderRadius: 11 }} />
@@ -14376,7 +14405,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
             </div>
             <div className="fc-split-brand">
               <img src={REVINANCE_LOGO} alt="Revinance" className="fc-split-brand-logo" />
-            </div>
+            </div></div><RcptEdge paper={paper} />
           </div>
         </div>
       )}
@@ -14784,6 +14813,12 @@ const CSS = `
 .fc-splitv-head-c .fc-splitv-logo img { height: 26px; }
 .fc-splitv-v-receipt { background: radial-gradient(120% 60% at 50% 0%, #2A2018 0%, #0A0805 70%) !important; }
 .fc-splitv-paper { position: relative; margin: 8px auto 26px; background: #F7F1E5; color: #2A2118; padding: 26px 22px 30px; border-radius: 6px 6px 0 0; font-family: "SF Mono", Menlo, "Courier New", monospace; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.fc-splitv-paperbar { margin: 4px 0 14px; }
+.fc-splitv-paper.dark { background: #1E1B17; color: #F1E8D8; box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(201,169,119,.18); }
+.fc-splitv-paper.dark::after { background: linear-gradient(-45deg, transparent 8px, #1E1B17 0) 0 0 / 16px 12px repeat-x, linear-gradient(45deg, transparent 8px, #1E1B17 0) 0 0 / 16px 12px repeat-x; }
+.fc-splitv-paper.dark .fc-splitv-dash { border-top-color: rgba(241,232,216,.28); }
+.fc-splitv-paper.dark .fc-splitv-paper-row.big span:last-child { color: #D9BE8C; }
+.fc-splitv-paper-row.big span:last-child { color: #7A5A2E; }
 .fc-splitv-paper::after { content: ''; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px; background: linear-gradient(-45deg, transparent 8px, #F7F1E5 0) 0 0 / 16px 12px repeat-x, linear-gradient(45deg, transparent 8px, #F7F1E5 0) 0 0 / 16px 12px repeat-x; }
 .fc-splitv-paper-logo { text-align: center; margin-bottom: 14px; }
 .fc-splitv-paper-logo img { height: 24px; }
@@ -16028,6 +16063,25 @@ select.fc-sheet-ctl { cursor: pointer; }
 .fc-split-final-row span:last-child { font-family: 'Calibri','Segoe UI',sans-serif; font-size: 16px; }
 .fc-split-brand { display: flex; justify-content: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fc-border-strong, var(--fc-border)); }
 .fc-split-brand-logo { height: 14px; width: auto; opacity: 0.85; }
+.fc-rcpt-wrap { background: transparent; }
+.fc-rcpt-edge { display: block; width: 100%; height: 10px; }
+.fc-rcpt { border: none !important; border-radius: 6px 6px 0 0 !important; padding: 20px 18px 18px !important; gap: 7px !important; font-family: "SF Mono", Menlo, "Courier New", monospace; }
+.fc-rcpt-light { background: #F7F1E5 !important; --rc-ink: #2A2118; --rc-dim: rgba(42,33,24,0.58); --rc-rule: rgba(42,33,24,0.35); --rc-acc: #7A5A2E; }
+.fc-rcpt-dark { background: #1E1B17 !important; --rc-ink: #F1E8D8; --rc-dim: rgba(241,232,216,0.55); --rc-rule: rgba(241,232,216,0.28); --rc-acc: #D9BE8C; }
+.fc-rcpt .fc-split-brand { margin: 14px 0 0; padding: 14px 0 2px; border-top: 2px dashed var(--rc-rule); } /* logo at the foot, like the original card */
+.fc-rcpt .fc-split-brand-logo { height: 17px; opacity: 1; }
+.fc-rcpt .fc-receipt-meta { color: var(--rc-dim); opacity: 1; font-size: 10.5px; }
+.fc-rcpt .fc-split-items { border-bottom: 2px dashed var(--rc-rule); }
+.fc-rcpt .fc-split-item-row, .fc-rcpt .fc-split-row { color: var(--rc-ink); font-size: 12.5px; }
+.fc-rcpt .fc-split-item-row span:first-child { text-transform: uppercase; }
+.fc-rcpt .fc-split-row-dim { color: var(--rc-dim); font-size: 11.5px; }
+.fc-rcpt .fc-split-final-row { color: var(--rc-ink); border-top: 2px dashed var(--rc-rule); font-size: 13px; letter-spacing: .02em; }
+.fc-rcpt .fc-split-final-row span:first-child { text-transform: uppercase; }
+.fc-rcpt .fc-split-final-row span:last-child { font-family: inherit; font-size: 17px; font-weight: 800; color: var(--rc-acc); }
+.fc-paper-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--fc-text-dim); }
+.fc-paper-toggle > div { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--fc-surface2); border: 1px solid var(--fc-border); }
+.fc-paper-toggle button { display: inline-flex; align-items: center; gap: 5px; border: none; background: none; color: var(--fc-text-dim); font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.fc-paper-toggle button.on { background: var(--fc-text); color: var(--fc-bg); }
 .fc-field input:focus, .fc-field select:focus { outline: 1.5px solid var(--fc-gold-bright); }
 .fc-field-note { font-size: 12px; color: var(--fc-text-dim); }
 .fc-field-warning { font-size: 11.5px; color: var(--fc-alert-text); font-weight: 600; margin-top: 2px; line-height: 1.4; }

@@ -22,7 +22,7 @@ eq('chip amount id', [chipAmount(25000, 'IDR', 'id'), chipAmount(1250000, 'IDR',
 eq('chip amount en / other ccy', [chipAmount(25000, 'IDR', 'en'), chipAmount(4.5, 'USD', 'en')], ['25k', 'USD 4.5']);
 
 // --- split link
-const split = { lang: 'id', by: 'Vaza', date: '2026-12-18', currency: 'IDR', total: 150000, people: [{ name: 'Vaza', amount: 50000, items: [{ name: 'Nasi goreng', shared: 1 }] }, { name: 'Budi Ä', amount: 100000, items: [{ name: 'Es teh', shared: 2 }] }] };
+const split = { lang: 'id', paper: 'dark', by: 'Vaza', date: '2026-12-18', currency: 'IDR', total: 150000, people: [{ name: 'Vaza', amount: 50000, items: [{ name: 'Nasi goreng', shared: 1 }] }, { name: 'Budi Ä', amount: 100000, items: [{ name: 'Es teh', shared: 2 }] }] };
 eq('round trip', decodeSplit(encodeSplit(split)), split);
 const link = splitLinkFor('https://app.revinance.app', split, 'Budi Ä');
 const h = readSplitHash(link.slice(link.indexOf('#')));
@@ -43,3 +43,4 @@ eq('rapor totals', [r.spent, r.income, r.saved, Math.round(r.savedPct)], [500000
 eq('rapor top categories', r.top.map(c => [c.key, Math.round(c.share)]), [['food', 80], ['transport', 20]]);
 eq('rapor days', [r.noSpendDays, r.loggedDays, r.days, r.txCount], [28, 3, 30, 4]);
 eq('no income -> no % saved', computeRapor([{ date: '2026-11-02', type: 'expense', category: 'food', amount: 1 }], '2026-11').savedPct, null);
+eq('paper defaults to light for old links', decodeSplit(encodeSplit({ ...split, paper: undefined })).paper, 'light');
