@@ -849,6 +849,7 @@ const PRO_STR = {
     dup: 'Permintaan ini sudah pernah diproses. Tidak ada kredit tambahan yang dipakai.', busy: 'Permintaan sebelumnya masih diproses. Tunggu sebentar.',
     checkFail: 'Tidak bisa memeriksa kredit AI saat ini. Coba lagi sebentar.', needPro: 'Fitur ini khusus Pro.',
     ccyPro: 'Mata uang ini khusus Pro. Upgrade untuk memakai semua mata uang.', ccyProShort: '🔒',
+    lockAcc: 'Insight Akun khusus Pro', lockAccDesc: 'Lihat bagaimana saldo, pemasukan, dan pengeluaranmu berubah dari waktu ke waktu.',
     lockTravel: 'Travel Mode khusus Pro', lockTravelDesc: 'Rencanakan perjalanan, atur anggaran, dan pantau pengeluaran per trip dengan Pro. Data trip yang sudah ada tetap aman.',
     lockPdf: 'Unduh PDF khusus Pro', lockPdfDesc: 'Laporan PDF bulanan dan periode tersedia di Pro. Ringkasan di layar tetap gratis.',
     lockPortfolio: 'Portofolio Investasi khusus Pro', lockPortfolioDesc: 'Pantau semua investasi kamu di satu tempat: nilai sekarang, untung/rugi, dan performa dengan Pro. Transaksi yang sudah ada tetap aman.',
@@ -895,6 +896,7 @@ const PRO_STR = {
     dup: 'This request was already processed. No extra credit was used.', busy: 'A previous request is still being processed. Please wait a moment.',
     checkFail: "Couldn't check your AI credits right now. Please try again shortly.", needPro: 'This feature is Pro only.',
     ccyPro: 'This currency is Pro only. Upgrade to use all currencies.', ccyProShort: '🔒',
+    lockAcc: 'Account Insights is Pro', lockAccDesc: 'See how your balance, income, and spending change over time.',
     lockTravel: 'Travel Mode is Pro', lockTravelDesc: 'Plan trips, set budgets and track per-trip spending with Pro. Trips you already saved stay safe.',
     lockPdf: 'PDF downloads are Pro', lockPdfDesc: 'Monthly and period PDF reports are part of Pro. On-screen summaries stay free.',
     lockPortfolio: 'Investment Portfolio is Pro', lockPortfolioDesc: 'Track all your investments in one place: current value, gain/loss and performance with Pro. Your existing records stay safe.',
@@ -2397,6 +2399,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   const [payReceivablePrompt, setPayReceivablePrompt] = useState(null);
   const [portfolioTrades, setPortfolioTrades] = useState([]);
   const [reviewSubTab, setReviewSubTab] = useState('overview'); // 'overview' | 'accounts' | 'portfolio'
+  useEffect(() => { if (subInfo !== undefined && !isPro && reviewSubTab === 'portfolio') setReviewSubTab('overview'); }, [subInfo, isPro, reviewSubTab]); // Portfolio is Pro: Free sees the lock popup, never a lock page
   const [editingReceivable, setEditingReceivable] = useState(null);
   const [viewingReceiptPath, setViewingReceiptPath] = useState(null); // storage path -> ReceiptViewerModal signs + shows it
   const [confirmDeleteInvestCat, setConfirmDeleteInvestCat] = useState(null); // category key pending delete confirmation
@@ -4233,7 +4236,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
           <div className="fc-segmented fc-segmented-full" style={{ marginBottom: 12 }}>
             <button className={`fc-segmented-btn ${reviewSubTab === 'overview' ? 'fc-segmented-active' : ''}`} onClick={() => setReviewSubTab('overview')}>Overview</button>
             <button className={`fc-segmented-btn ${reviewSubTab === 'accounts' ? 'fc-segmented-active' : ''}`} onClick={() => setReviewSubTab('accounts')} data-testid="review-accounts-tab">{t.accounts}</button>
-            <button className={`fc-segmented-btn ${reviewSubTab === 'portfolio' ? 'fc-segmented-active' : ''}`} onClick={() => setReviewSubTab('portfolio')}>Portfolio{!isPro && <Lock size={12} className="fc-lock-ico" style={{ marginLeft: 6, verticalAlign: '-1px' }} aria-label="Pro" />}</button>
+            <button className={`fc-segmented-btn ${reviewSubTab === 'portfolio' ? 'fc-segmented-active' : ''}`} onClick={() => { if (!isPro) { setProLockKind('Portfolio'); return; } setReviewSubTab('portfolio'); }}>Portfolio{!isPro && <Lock size={12} className="fc-lock-ico" style={{ marginLeft: 6, verticalAlign: '-1px' }} aria-label="Pro" />}</button>
           </div>
         )}
         {tab === 'review' && reviewSubTab === 'portfolio' && (
@@ -5557,7 +5560,12 @@ function AdvancedAnalytics({ t, lang, transactions, monthlyRows, selectedMonth, 
   };
   // Free: one real insight from the user's own numbers. The headline is shown, the numbers and the next step stay locked.
   if (teaser) {
-    if (!a.insights.length) return <ProLock lang={lang} kind="Adv" compact />;
+    if (!a.insights.length) return ( // nothing real to preview yet: a locked entry that opens the same Pro popup as every other lock
+      <button type="button" className="fc-card fc-settings-row" data-testid="adv-locked" onClick={() => openProLock('Adv')} style={{ width: '100%', cursor: 'pointer', color: 'var(--fc-text)' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 600 }}><Lock size={14} className="fc-lock-ico" aria-hidden="true" />{proStr(lang).lockAdv}</span>
+        <ChevronRight size={16} />
+      </button>
+    );
     const [title, detail, action] = insText(a.insights[0]);
     const i0 = a.insights[0];
     return (
@@ -8304,9 +8312,8 @@ function MonthlyReport({ isPro, t, lang, rows, transactions, debts, receivables,
       )}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
         <div className="fc-field-note" style={{ margin: 0 }}>{rangeLabel}</div>
-        {isPro && <button type="button" className="fc-btn-primary" onClick={() => generate(reportType, endKey, periodMonths)}><Download size={15} /> {t.downloadPdf}</button>}
+        <button type="button" className="fc-btn-primary" data-testid="pdf-download" onClick={() => (isPro ? generate(reportType, endKey, periodMonths) : openProLock('Pdf'))}><Download size={15} /> {t.downloadPdf}{!isPro && <Lock size={12} className="fc-lock-ico" style={{ marginLeft: 4 }} aria-label="Pro" />}</button>
       </div>
-      {!isPro && <ProLock lang={lang} kind="Pdf" compact />}
       {pdfError && <p className="fc-wizard-error">{lang === 'id' ? 'Gagal membuat PDF. Coba lagi.' : 'Could not generate the PDF. Please try again.'}</p>}
       {rows.length === 0 ? (
         <div className="fc-empty">{t.noReportData}</div>
@@ -8333,7 +8340,7 @@ function MonthlyReport({ isPro, t, lang, rows, transactions, debts, receivables,
                   <td style={{ textAlign: 'right' }}>{fmtIDR(r.debtPaid)}</td>
                   <td style={{ textAlign: 'right' }}>{fmtIDR(r.invested)}</td>
                   <td style={{ textAlign: 'right', fontWeight: 700, color: r.net >= 0 ? '#7c9a72' : '#7A2020' }}>{fmtIDR(r.net)}</td>
-                  <td>{isPro && <button className="fc-icon-btn" title={`${S.reportMonthly} PDF`} onClick={() => generate('monthly', r.monthKey, 1)}><Download size={14} /></button>}</td>
+                  <td><button className="fc-icon-btn" title={`${S.reportMonthly} PDF`} onClick={() => (isPro ? generate('monthly', r.monthKey, 1) : openProLock('Pdf'))}><Download size={14} /></button></td>
                 </tr>
               ))}
             </tbody>
@@ -11945,23 +11952,21 @@ function AccountDetailModal({ t, lang, account, transactions, transfers, subInfo
           <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--fc-text)' }}>{fmtA(accBalance)}</div>
         </div>
 
-        <div className="fc-field-note" style={{ fontWeight: 600, marginTop: 4 }}>{t.balanceHistory}</div>
-        <div className="fc-segmented">
-          {PERIODS.map(p => (
-            <button key={p} type="button" className={`fc-segmented-btn ${period === p ? 'fc-segmented-active' : ''}`}
-              onClick={() => { setPeriod(p); setSelectedPoint(null); }}>{PERIOD_LABEL[p]}</button>
-          ))}
-        </div>
-
         {!isPro ? (
-          <div className="fc-card" style={{ textAlign: 'center', padding: 20 }}>
-            <div style={{ fontWeight: 700, marginBottom: 6, display: 'inline-flex', alignItems: 'center', gap: 7 }}><Lock size={15} className="fc-lock-ico" aria-hidden="true" />{t.unlockAccountInsights}</div>
-            <div className="fc-field-note" style={{ marginBottom: 14 }}>{t.unlockAccountInsightsDesc}</div>
-            <button type="button" className="fc-btn-primary" style={{ width: '100%', justifyContent: 'center', marginBottom: 8 }} onClick={() => openUpgrade()}>{t.upgradeToPro}</button>
-            <button type="button" className="fc-btn-ghost" style={{ width: '100%', justifyContent: 'center' }} onClick={onClose}>{t.maybeLater}</button>
-          </div>
+          <button type="button" className="fc-settings-row" data-testid="acc-history-locked" onClick={() => openProLock('Acc')} style={{ width: '100%', background: 'none', border: 'none', padding: '6px 0', color: 'var(--fc-text)', cursor: 'pointer' }}>
+            <span style={{ fontWeight: 600 }}>{t.balanceHistory}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--fc-text-dim)' }}><Lock size={13} className="fc-lock-ico" aria-hidden="true" />Pro<ChevronRight size={16} /></span>
+          </button>
         ) : (
           <>
+            <div className="fc-field-note" style={{ fontWeight: 600, marginTop: 4 }}>{t.balanceHistory}</div>
+            <div className="fc-segmented">
+              {PERIODS.map(p => (
+                <button key={p} type="button" className={`fc-segmented-btn ${period === p ? 'fc-segmented-active' : ''}`}
+                  onClick={() => { setPeriod(p); setSelectedPoint(null); }}>{PERIOD_LABEL[p]}</button>
+              ))}
+            </div>
+
             {dataStartsLater && (
               <div className="fc-field-note">{t.dataAvailableSince} {fmtDate(earliestDataDate)}.</div>
             )}
@@ -14948,7 +14953,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .fc-current-balance-row { font-size: 12.5px; color: var(--fc-text-dim); }
 .fc-current-balance-row b { color: var(--fc-text); font-weight: 600; }
 .fc-home-empty { padding: 18px 0 6px; }
-.fc-start { margin: 14px 0 4px; padding: 16px 16px 6px; border-radius: 22px; background: var(--fc-surface2); border: 1px solid var(--fc-border); }
+.fc-start { margin: 0 0 18px; padding: 16px 16px 6px; border-radius: 22px; background: var(--fc-surface2); border: 1px solid var(--fc-border); }
 .fc-start-head { display: flex; align-items: baseline; gap: 10px; }
 .fc-start-title { font-size: 16px; font-weight: 700; color: var(--fc-text); }
 .fc-start-count { font-size: 13px; font-weight: 600; color: var(--fc-text-dim); font-variant-numeric: tabular-nums; }
@@ -14973,7 +14978,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .fc-trialend-list svg { color: var(--fc-gold-bright); flex-shrink: 0; }
 .fc-trialend-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
 .fc-trialend-btns button { justify-content: center; padding: 11px 0; border-radius: 14px; font-size: 14px; }
-.fc-recap-card { display: flex; align-items: center; gap: 12px; width: 100%; margin: 14px 0 4px; padding: 14px 16px; border-radius: 22px; border: 1px solid var(--fc-border); background: var(--fc-surface2); color: var(--fc-text); font: inherit; text-align: left; cursor: pointer; }
+.fc-recap-card { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 18px; padding: 14px 16px; border-radius: 22px; border: 1px solid var(--fc-border); background: var(--fc-surface2); color: var(--fc-text); font: inherit; text-align: left; cursor: pointer; }
 .fc-recap-cardi { flex-shrink: 0; width: 36px; height: 36px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--fc-surface); color: var(--fc-gold-bright); border: 1px solid var(--fc-border); }
 .fc-recap-cardt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .fc-recap-cardh { font-size: 14.5px; font-weight: 700; }

@@ -16,6 +16,21 @@ eq('"Nanti saja" closes it', !!document.querySelector('[data-testid="pro-lock-mo
 // a locked currency picked anywhere -> currency lock sheet, value unchanged
 window.dispatchEvent(new window.CustomEvent('rv-pro-lock', { detail: { kind: 'Ccy' } })); await tick(60);
 eq('currency lock sheet', /mata uang penuh khusus Pro/i.test((document.querySelector('[data-testid="pro-lock-modal-Ccy"]') || {}).textContent || ''), true);
+document.querySelector('[data-testid="pro-lock-modal-Ccy"] .fc-btn-ghost').click(); await tick(60);
+// Review -> Portfolio on Free: popup, stays on Overview (no lock page)
+m.el.querySelector('[aria-label="Review"]').click(); await tick(200);
+const pfBtn = [...m.el.querySelectorAll('.fc-segmented-btn')].find(b => /^Portfolio/.test(b.textContent.trim()));
+pfBtn.click(); await tick(100);
+eq('Portfolio tab -> popup', !!document.querySelector('[data-testid="pro-lock-modal-Portfolio"]'), true);
+eq('only the popup shows the Portfolio lock', document.querySelectorAll('[data-testid="pro-lock-Portfolio"]').length, 1);
+eq('stays on Overview', [...m.el.querySelectorAll('.fc-segmented-btn.fc-segmented-active')].some(b => /Overview/.test(b.textContent)), true);
+document.querySelector('[data-testid="pro-lock-modal-Portfolio"] .fc-btn-ghost').click(); await tick(60);
+// Analisis -> Laporan: Download PDF button opens the popup, no inline lock card
+m.el.querySelector('[aria-label="Analisis"]').click(); await tick(300);
+[...m.el.querySelectorAll('.fc-segmented-btn')].find(b => /Laporan/.test(b.textContent)).click(); await tick(300);
+eq('no inline PDF lock card', !!m.el.querySelector('[data-testid="pro-lock-Pdf"]'), false);
+m.el.querySelector('[data-testid="pdf-download"]').click(); await tick(100);
+eq('Download PDF on Free -> popup', !!document.querySelector('[data-testid="pro-lock-modal-Pdf"]'), true);
 m.root.unmount();
 // Pro: the same tap just switches
 const m2 = await mount(seed, null, { subInfo: { status: 'active' } }); await tick(150);
