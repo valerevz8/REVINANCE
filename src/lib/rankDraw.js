@@ -17,7 +17,7 @@ export function drawRankCard(canvas, o) {
   const cy = 820, R = 460;
   const halo = g.createRadialGradient(W / 2, cy, 20, W / 2, cy, R); halo.addColorStop(0, `${col}66`); halo.addColorStop(0.6, `${col}1F`); halo.addColorStop(1, `${col}00`);
   g.fillStyle = halo; g.beginPath(); g.arc(W / 2, cy, R, 0, Math.PI * 2); g.fill();
-  if (o.revi && o.revi.width) { const sz = 940; g.drawImage(o.revi, W / 2 - sz / 2, cy - sz / 2, sz, sz); }
+  if (o.revi && o.revi.width) { const sz = 800; g.drawImage(o.revi, W / 2 - sz / 2, cy - sz / 2 - 6, sz, sz); }
   // rank name
   let y = 1330;
     const name = r.rank.name.toUpperCase(); g.font = `800 132px -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif`;
