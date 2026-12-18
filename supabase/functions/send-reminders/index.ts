@@ -10,8 +10,9 @@
 //      spending (Mon-Sun, converted into the user's display currency with the stored USD rates) and, only when last week lies inside the
 //      user's real history, the change versus last week. Tapping it opens the app at /?recap=<Sunday>. Sent only if the week has a transaction.
 //
-// Multi-currency: every amount is shown in the ORIGINAL currency of the item (debts, recurring items and receivables each
-// carry their own currency), so nothing is converted here and no FX rate is needed.
+// Multi-currency: bill/piutang amounts are shown in the ORIGINAL currency of the item (debts, recurring items and receivables each
+// carry their own currency), so nothing is converted there. Only the weekly recap converts (one total in the display currency);
+// if a needed rate is missing it sends nothing rather than a wrong number.
 //
 // Auth: header x-cron-secret must equal finance_push_config.cron_secret (verify_jwt is off because
 // pg_cron has no user JWT). Body { dry_run: true } returns what WOULD be sent without sending/logging.
