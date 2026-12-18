@@ -64,6 +64,8 @@ serve(async (req) => {
     const dry = body?.dry_run === true;
     const onlyUser: string | null = typeof body?.user_id === "string" ? body.user_id : null;
     const ignoreTime = body?.ignore_time === true; // testing aid, only reachable with the secret
+    // testing aid for the weekly recap: a dry run can pretend today is a given Sunday (never sends, never logs)
+    const recapDay: string | null = dry && typeof body?.recap_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.recap_date) ? body.recap_date : null;
     webpush.setVapidDetails(cfg.subject, cfg.vapid_public, cfg.vapid_private);
 
     let q = db.from("finance_notification_prefs").select("*");
@@ -117,7 +119,7 @@ serve(async (req) => {
       if (pr.weekly_recap !== false) {
         try {
           const tz3 = pr.tz || "Asia/Jakarta";
-          const { date: day3, hm: hm3 } = localParts(tz3, now);
+          const lp3 = localParts(tz3, now); const day3 = recapDay || lp3.date; const hm3 = recapDay ? "23:59" : lp3.hm;
           const isSunday = new Date(`${day3}T00:00:00Z`).getUTCDay() === 0;
           if (isSunday && (ignoreTime || hm3 >= String(pr.recap_time || "19:00").slice(0, 5))) {
             const rkey = `recap:${day3}`;
