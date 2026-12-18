@@ -3134,6 +3134,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   }
   // ---- Monthly rapor (shareable): Home card on days 1-7 for last month; also opened from Laporan via 'rv-open-rapor'.
   const [raporMonth, setRaporMonth] = useState(null);
+  const raporData = useMemo(() => (raporMonth ? computeRapor(transactions, raporMonth, todayISO()) : null), [raporMonth, transactions]); // eslint-disable-line react-hooks/exhaustive-deps
   const [raporSeen, setRaporSeen] = useState(() => { try { return localStorage.getItem(`rv_rapor_seen_${userId}`) || ''; } catch { return ''; } });
   const markRaporSeen = (mk) => { setRaporSeen(mk); try { localStorage.setItem(`rv_rapor_seen_${userId}`, mk); } catch (e) { /* ignore */ } };
   useEffect(() => { const h = (e) => { const mk = e && e.detail && e.detail.month; if (/^\d{4}-\d{2}$/.test(String(mk))) setRaporMonth(mk); }; window.addEventListener('rv-open-rapor', h); return () => window.removeEventListener('rv-open-rapor', h); }, []);
@@ -4188,7 +4189,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       {installAuto && <InstallGuideModal lang={lang} auto onClose={() => setInstallAuto(false)} />}
       {rankUp && <RankUpModal lang={lang} stats={rankUp} onClose={() => setRankUp(null)} onShare={() => { setRankShare(rankUp); setRankUp(null); }} />}
       {rankShare && <RankShareSheet lang={lang} stats={rankShare} name={displayName} onClose={() => setRankShare(null)} />}
-      {raporMonth && <RaporSheet t={t} lang={lang} name={displayName} rapor={computeRapor(transactions, raporMonth)} onClose={() => setRaporMonth(null)} />}
+      {raporMonth && <RaporSheet t={t} lang={lang} name={displayName} rapor={raporData} onClose={() => setRaporMonth(null)} />}
       {proLockKind && !isPro && <ProLockModal lang={lang} kind={proLockKind} onClose={() => setProLockKind(null)} />}
       {recapEnd && <WeeklyRecapSheet t={t} lang={lang} isPro={isPro} recap={buildRecap(recapEnd)} onClose={() => setRecapEnd(null)} onOpenReview={() => setTab('review')} onImport={() => setShowImportTop(true)} />}
       {whatsNew && <WhatsNewModal lang={lang} mode={whatsNew} onClose={closeWhatsNew} />}
@@ -10998,11 +10999,15 @@ const RAPOR_STR = {
   id: { card: (m) => `Rapor ${m} kamu sudah jadi`, cardSub: 'Lihat dan bagikan ringkasan bulanmu.', title: 'Rapor Bulanan', hide: 'Sembunyikan nominal', share: 'Bagikan', save: 'Simpan gambar', close: 'Tutup',
     kicker: 'RAPOR KEUANGAN', spent: 'Pengeluaran', income: 'Pemasukan', saved: 'Sisa', savedPctOf: (p) => `${p}% dari pemasukan tersisa`, savedOfIncome: 'dari pemasukan bulan ini tersisa', overspent: 'Pengeluaran melebihi pemasukan',
     top: 'Paling banyak ke', noSpend: 'Hari tanpa belanja', logged: 'Hari mencatat', tx: 'Transaksi', footer: 'Dicatat dengan Revinance', none: 'Belum ada catatan di bulan ini.', report: 'Rapor bulanan',
-    layouts: ['Ringkasan', 'Kartu', 'Struk', 'Sorotan'], color: 'Warna', thanks: 'TERIMA KASIH SUDAH MENCATAT', sp1: 'Bulan ini', sp2: 'kamu habis', spTail: 'buat semua kebutuhanmu.', sp3: 'Paling banyak buat', spShare: (p) => `${p}% dari total pengeluaran`, noSpendShort: 'hari tanpa belanja', loggedShort: 'hari mencatat', txShort: 'transaksi' },
+    layouts: ['Ringkasan', 'Kartu', 'Struk', 'Sorotan'], color: 'Warna', thanks: 'TERIMA KASIH SUDAH MENCATAT', sp1: 'Bulan ini', sp2: 'kamu habis', spTail: 'buat semua kebutuhanmu.', sp3: 'Paling banyak buat', spShare: (p) => `${p}% dari total pengeluaran`, noSpendShort: 'hari tanpa belanja', loggedShort: 'hari mencatat', txShort: 'transaksi',
+    score: 'Nilai keuangan', sp2Score: 'nilai keuanganmu', part: { save: 'Sisa uang', log: 'Mencatat', ctrl: 'Kendali belanja' }, grade: { great: 'Keuangan sangat sehat bulan ini', good: 'Keuangan sehat bulan ini', fair: 'Keuangan cukup sehat bulan ini', low: 'Bulan ini perlu lebih hati-hati' },
+    how: 'Cara hitung nilai', howParts: { save: 'Sisa 20% atau lebih dari pemasukan = penuh. Pengeluaran melebihi pemasukan = 0.', log: 'Hari yang ada catatannya dibanding jumlah hari di bulan itu (sampai hari ini kalau bulannya belum selesai).', ctrl: 'Pengeluaran dibanding bulan lalu. Sama atau lebih hemat = penuh, naik 30% atau lebih = 0.' }, howSkip: 'Bagian tanpa data (misalnya belum ada pemasukan atau catatan bulan lalu) tidak dihitung, nilai disesuaikan ke skala 100.', noScore: 'Belum ada catatan untuk dinilai.' },
   en: { card: (m) => `Your ${m} report is ready`, cardSub: 'See and share your month at a glance.', title: 'Monthly Report', hide: 'Hide amounts', share: 'Share', save: 'Save image', close: 'Close',
     kicker: 'MONEY REPORT', spent: 'Spent', income: 'Income', saved: 'Left', savedPctOf: (p) => `${p}% of income left`, savedOfIncome: 'of this month\'s income left', overspent: 'Spending was above income',
     top: 'Most went to', noSpend: 'No-spend days', logged: 'Days logged', tx: 'Transactions', footer: 'Tracked with Revinance', none: 'Nothing logged this month yet.', report: 'Monthly report',
-    layouts: ['Summary', 'Card', 'Receipt', 'Spotlight'], color: 'Colour', thanks: 'THANKS FOR TRACKING', sp1: 'This month', sp2: 'you spent', spTail: 'on everything you needed.', sp3: 'Most of it went to', spShare: (p) => `${p}% of all spending`, noSpendShort: 'no-spend days', loggedShort: 'days logged', txShort: 'transactions' },
+    layouts: ['Summary', 'Card', 'Receipt', 'Spotlight'], color: 'Colour', thanks: 'THANKS FOR TRACKING', sp1: 'This month', sp2: 'you spent', spTail: 'on everything you needed.', sp3: 'Most of it went to', spShare: (p) => `${p}% of all spending`, noSpendShort: 'no-spend days', loggedShort: 'days logged', txShort: 'transactions',
+    score: 'Money score', sp2Score: 'your money score', part: { save: 'Money left', log: 'Logging', ctrl: 'Spending control' }, grade: { great: 'Excellent money health this month', good: 'Healthy finances this month', fair: 'Fairly healthy finances this month', low: 'This month needs more care' },
+    how: 'How the score works', howParts: { save: '20% or more of income left = full points. Spending above income = 0.', log: 'Days with an entry out of the days in that month (up to today while it is still running).', ctrl: 'Spending vs last month. Same or less = full points, 30% or more above = 0.' }, howSkip: 'Parts without data (no income or no entries last month yet) are left out and the score is scaled to 100.', noScore: 'Nothing logged to score yet.' },
 };
 const raporMonthLabel = (monthKey, lang) => { const [y, m] = monthKey.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
 const raporMonthShort = (monthKey, lang) => { const [y, m] = monthKey.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { month: 'short', timeZone: 'UTC' }).replace('.', ''); };
@@ -11014,12 +11019,13 @@ function raporLogo() {
 }
 function raporDrawOpts({ r, lang, hide, cat, name, layout, theme, logoImg, scale }) {
   const S = RAPOR_STR[lang] || RAPOR_STR.en;
-  const savedLine = r.savedPct == null ? '' : r.savedPct < 0 ? S.overspent : hide ? S.savedOfIncome : S.savedPctOf(Math.round(r.savedPct));
+  const savedLine = hide ? (r.score ? S.grade[r.score.grade] : S.noScore) : r.savedPct == null ? '' : r.savedPct < 0 ? S.overspent : S.savedPctOf(Math.round(r.savedPct));
   return { r, S, cat, money: (v) => fmtIDR(Math.round(v)), monthLabel: raporMonthLabel(r.monthKey, lang), monthShort: raporMonthShort(r.monthKey, lang), year: r.monthKey.slice(0, 4), name, savedLine, layout, theme, hide, logo: logoImg, scale };
 }
 function RaporSheet({ t, lang, rapor: r, name, onClose }) {
   const S = RAPOR_STR[lang] || RAPOR_STR.en;
   const [hide, setHide] = useState(false);
+  const [how, setHow] = useState(false);
   const [theme, setTheme] = useState(() => { try { const v = localStorage.getItem('rv_rapor_theme'); return RAPOR_THEMES[v] ? v : 'smoke'; } catch { return 'smoke'; } });
   const [idx, setIdx] = useState(() => { try { return Math.max(0, RAPOR_LAYOUTS.indexOf(localStorage.getItem('rv_rapor_layout'))); } catch { return 0; } });
   const [previews, setPreviews] = useState({});
@@ -11079,6 +11085,22 @@ function RaporSheet({ t, lang, rapor: r, name, onClose }) {
           <span className="fc-sheet-lbl">{S.hide}</span>
           <button type="button" data-testid="rapor-hide" className={`fc-toggle-switch ${hide ? 'fc-toggle-switch-on' : ''}`} onClick={() => setHide(v => !v)} aria-pressed={hide}><span className="fc-toggle-switch-dot" /></button>
         </div>
+        {hide && (
+          <div className="fc-rapor-score" data-testid="rapor-score">
+            <button type="button" className="fc-rapor-score-head" onClick={() => setHow(v => !v)} aria-expanded={how} data-testid="rapor-score-how">
+              <span><b>{r.score ? r.score.score : '—'}</b>{r.score ? '/100' : ''} · {r.score ? S.grade[r.score.grade] : S.noScore}</span>
+              <span className="fc-rapor-score-link"><Info size={13} /> {S.how}</span>
+            </button>
+            {how && r.score && (
+              <div className="fc-rapor-score-body" data-testid="rapor-score-body">
+                {r.score.parts.map((p) => (
+                  <div key={p.key} className="fc-rapor-score-part"><div><b>{S.part[p.key]}</b><span>{p.pts}/{p.max}</span></div><small>{S.howParts[p.key]}</small></div>
+                ))}
+                {r.score.parts.length < 3 && <small className="fc-rapor-score-skip">{S.howSkip}</small>}
+              </div>
+            )}
+          </div>
+        )}
         <div className="fc-recap-foot">
           <button type="button" className="fc-btn-ghost" style={{ justifyContent: 'center' }} onClick={() => share(true)} disabled={busy}><Download size={15} /> {S.save}</button>
           <button type="button" className="fc-btn-primary" style={{ justifyContent: 'center' }} data-testid="rapor-share" onClick={() => share(false)} disabled={busy}>{busy ? <RvLoader size={16} /> : <><Share size={15} /> {S.share}</>}</button>
@@ -14817,6 +14839,14 @@ const CSS = `
 .fc-app[data-theme="light"] .fc-habit-chip { background: rgba(37,37,37,0.045); border-color: rgba(37,37,37,0.12); }
 .fc-habit-link { background: none; border: none; padding: 6px 0 0; color: var(--fc-gold-bright); font-size: 13px; text-decoration: underline; cursor: pointer; }
 /* Revi rank */
+.fc-rapor-score { border-radius: 18px; background: rgba(197,180,157,0.08); padding: 10px 12px; margin: 2px 0 12px; }
+.fc-rapor-score-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 0; color: var(--fc-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.fc-rapor-score-head b { font-size: 18px; font-weight: 800; }
+.fc-rapor-score-link { display: inline-flex; align-items: center; gap: 4px; color: var(--fc-gold-bright); font-size: 12px; white-space: nowrap; }
+.fc-rapor-score-body { margin-top: 10px; display: grid; gap: 8px; }
+.fc-rapor-score-part div { display: flex; justify-content: space-between; font-size: 13px; }
+.fc-rapor-score-part span { color: var(--fc-gold-bright); font-weight: 700; }
+.fc-rapor-score-part small, .fc-rapor-score-skip { display: block; font-size: 11.5px; line-height: 1.4; color: var(--fc-text-dim); margin-top: 2px; }
 .fc-rank-card { text-align: center; position: relative; overflow: hidden; }
 .fc-rank-kick { font-size: 11.5px; letter-spacing: 0.16em; font-weight: 700; color: var(--fc-gold-bright); }
 .fc-rank-art { position: relative; width: 210px; height: 210px; margin: 0 auto; }

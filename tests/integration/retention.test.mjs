@@ -3,7 +3,7 @@ const U = FAKE.DB.uid;
 const tx = (id, date, note, amount) => ({ id, user_id: U, date, type: 'expense', category: 'food', note, amount, currency: 'IDR', account_id: 'bca', account_amount: amount, balance_applied: true, created_at: date + 'T03:00:00Z' });
 const seed = { finance_settings: [{ user_id: U, display_name: 'Vaza', language: 'id', currency: 'IDR' }],
   finance_accounts: [{ id: 'bca', user_id: U, name: 'BCA', type: 'bank', balance: 1000000, currency: 'IDR' }],
-  finance_transactions: [tx('k1', '2026-12-10', 'Kopi', 25000), tx('k2', '2026-12-12', 'Kopi', 25000), tx('k3', '2026-12-15', 'Kopi', 25000)] };
+  finance_transactions: [tx('k1', '2026-12-12', 'Kopi', 25000), tx('k2', '2026-12-14', 'Kopi', 25000), tx('k3', '2026-12-15', 'Kopi', 25000), tx('k4', '2026-12-17', 'Kopi', 25000)] };
 try { localStorage.clear(); localStorage.setItem(`rv_install_prompted_${U}`, '1'); } catch (e) { /* ignore */ }
 const m = await mount(seed); await tick(150);
 const bal = () => Number(FAKE.DB.tables.finance_accounts[0].balance);
@@ -33,7 +33,7 @@ eq('same balance says so', /sudah sama/i.test(q('recon-diff').textContent), true
 q('recon-modal').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await tick(150);
 eq('nothing recorded when equal', FAKE.DB.tables.finance_transactions.length, before);
 
-// --- one tap: Kopi logged 3x -> chip; tap = saved today; Undo removes it and gives the money back
+// --- one tap: Kopi on 4 days this week -> chip; tap = saved today; Undo removes it and gives the money back
 m.rv().openFab(); await tick(100);
 const chips = [...document.querySelectorAll('[data-testid="quick-chip"]')];
 eq('chip for the repeat transaction', chips.map(c => c.textContent), ['Kopi25rb']);

@@ -44,6 +44,15 @@ function logo(g, o, x, y, w, align = 'left') {
 }
 const money = (o, v) => (o.hide ? '•••' : o.money(v));
 const pct = (v) => `${Math.round(v)}%`;
+// Hidden amounts: the headline is the month's score (0-100) instead of a percentage.
+const scoreTxt = (r) => (r.score ? String(r.score.score) : '—');
+function bigScore(g, r, x, y, px, color, dim, align = 'left') {
+  const v = scoreTxt(r); const tail = r.score ? '/100' : '';
+  g.font = F(800, px); const w1 = g.measureText(v).width; g.font = F(500, px * 0.32); const w2 = tail ? g.measureText(tail).width + px * 0.08 : 0;
+  const sx = align === 'center' ? x - (w1 + w2) / 2 : x;
+  txt(g, v, sx, y, { w: 800, px, color }); if (tail) txt(g, tail, sx + w1 + px * 0.08, y, { w: 500, px: px * 0.32, color: dim });
+}
+const partsLine = (o) => (o.r.score ? o.r.score.parts.map((p) => `${o.S.part[p.key]} ${p.pts}/${p.max}`).join(' · ') : '');
 
 function summary(g, o) {
   const { r, S, th } = o; const X = 96, IW = RAPOR_W - 2 * X; let y = 150;
@@ -53,13 +62,14 @@ function summary(g, o) {
   if (o.name) { y += 58; txt(g, o.name, X, y, { w: 500, px: 36, color: th.dim, maxW: IW }); }
   y += 140;
   if (!o.hide) { txt(g, S.spent, X, y, { px: 36, color: th.dim }); y += 120; txt(g, o.money(r.spent), X, y, { w: 800, px: 124, color: th.text, maxW: IW }); }
-  else { txt(g, S.saved, X, y, { px: 36, color: th.dim }); y += 120; txt(g, r.savedPct == null ? '—' : pct(Math.max(0, r.savedPct)), X, y, { w: 800, px: 124, color: th.text }); }
-  y += 66; txt(g, o.savedLine, X, y, { w: 500, px: 36, color: r.savedPct != null && r.savedPct < 0 ? '#D9776B' : th.accent, maxW: IW });
+  else { txt(g, S.score, X, y, { px: 36, color: th.dim }); y += 120; bigScore(g, r, X, y, 124, th.text, th.dim); }
+  y += 66; txt(g, o.savedLine, X, y, { w: 500, px: 36, color: !o.hide && r.savedPct != null && r.savedPct < 0 ? '#D9776B' : th.accent, maxW: IW });
+  if (o.hide && r.score) { y += 50; txt(g, partsLine(o), X, y, { w: 500, px: 28, color: th.dim, maxW: IW }); }
   y += 60; const bw = (IW - 30) / 2;
   const K = th.ct ? { ...th, ...th.ct } : th;
   const box = (bx, label, value) => { if (th.ct) { const kg = g.createLinearGradient(0, y, 0, y + 180); kg.addColorStop(0, th.ct.fill[0]); kg.addColorStop(1, th.ct.fill[1]); g.fillStyle = kg; } else g.fillStyle = th.surface; g.strokeStyle = K.line; g.lineWidth = 2; rrect(g, bx, y, bw, 180, 34); g.fill(); g.stroke(); txt(g, label, bx + 34, y + 62, { px: 30, color: K.dim }); txt(g, value, bx + 34, y + 134, { w: 700, px: 52, color: K.text, maxW: bw - 68 }); };
   if (!o.hide) { box(X, S.income, o.money(r.income)); box(X + bw + 30, S.saved, o.money(Math.max(0, r.saved))); }
-  else { box(X, S.noSpend, `${r.noSpendDays}/${r.days}`); box(X + bw + 30, S.logged, `${r.loggedDays}/${r.days}`); }
+  else { box(X, S.noSpend, `${r.noSpendDays}/${r.elapsed || r.days}`); box(X + bw + 30, S.logged, `${r.loggedDays}/${r.elapsed || r.days}`); }
   y += 270; txt(g, S.top, X, y, { px: 34, color: th.dim });
   if (!r.top.length) { y += 70; txt(g, S.none, X, y, { w: 500, px: 36, color: th.dim }); }
   r.top.forEach((c) => {
@@ -68,7 +78,7 @@ function summary(g, o) {
     y += 28; g.fillStyle = th.surface; rrect(g, X, y, IW, 16, 8); g.fill();
     const gr = g.createLinearGradient(X, 0, X + IW, 0); gr.addColorStop(0, th.accent2); gr.addColorStop(1, th.accent); g.fillStyle = gr; rrect(g, X, y, Math.max(16, IW * Math.min(1, c.share / 100)), 16, 8); g.fill();
   });
-  const sy = 1640; const stats = [[S.noSpend, `${r.noSpendDays}`], [S.logged, `${r.loggedDays}/${r.days}`], [S.tx, String(r.txCount)]]; const cw = IW / 3;
+  const sy = 1640; const stats = [[S.noSpend, `${r.noSpendDays}`], [S.logged, `${r.loggedDays}/${r.elapsed || r.days}`], [S.tx, String(r.txCount)]]; const cw = IW / 3;
   stats.forEach(([l, v], i) => { txt(g, v, X + cw * i, sy, { w: 800, px: 64, color: th.text }); txt(g, l, X + cw * i, sy + 48, { w: 500, px: 28, color: th.dim, maxW: cw - 12 }); });
   g.fillStyle = th.line; g.fillRect(X, 1760, IW, 2);
   txt(g, S.footer, X, 1830, { w: 500, px: 30, color: th.dim }); txt(g, 'app.revinance.app', X + IW, 1830, { w: 600, px: 30, color: th.accent, align: 'right' });
@@ -91,9 +101,10 @@ function card(g, o) {
   if (!th.ct) { g.fillStyle = cg; rrect(g, cx, cy, cw, ch, 56); g.fill(); } g.strokeStyle = K.line; g.lineWidth = 3; g.stroke();
   const ix = cx + 70, iw = cw - 140; let y = cy + 120;
   txt(g, S.kicker, ix, y, { w: 700, px: 30, color: K.accent }); y += 80; txt(g, o.monthLabel, ix, y, { w: 800, px: 66, color: K.text, maxW: iw });
-  y += 150; txt(g, o.hide ? S.saved : S.spent, ix, y, { px: 34, color: K.dim });
-  y += 116; txt(g, o.hide ? (r.savedPct == null ? '—' : pct(Math.max(0, r.savedPct))) : o.money(r.spent), ix, y, { w: 800, px: 116, color: K.text, maxW: iw });
+  y += 150; txt(g, o.hide ? S.score : S.spent, ix, y, { px: 34, color: K.dim });
+  y += 116; if (o.hide) bigScore(g, r, ix, y, 116, K.text, K.dim); else txt(g, o.money(r.spent), ix, y, { w: 800, px: 116, color: K.text, maxW: iw });
   y += 60; txt(g, o.savedLine, ix, y, { w: 500, px: 32, color: K.accent, maxW: iw });
+  if (o.hide && r.score) { y += 44; txt(g, partsLine(o), ix, y, { w: 500, px: 24, color: K.dim, maxW: iw }); y -= 44; }
   // donut of top categories
   y += 90; const R = 150, dcx = ix + R, dcy = y + R; let a0 = -Math.PI / 2; const cols = [K.accent, K.accent2, K.dim];
   g.lineWidth = 46; g.strokeStyle = K.surface; g.beginPath(); g.arc(dcx, dcy, R - 23, 0, Math.PI * 2); g.stroke();
@@ -102,7 +113,7 @@ function card(g, o) {
   let ly = y + 70; const lx = ix + 2 * R + 50, lw = iw - 2 * R - 50;
   txt(g, S.top, lx, ly - 10, { px: 28, color: K.dim });
   r.top.forEach((c, i) => { ly += 74; g.fillStyle = cols[i]; g.beginPath(); g.arc(lx + 12, ly - 13, 12, 0, Math.PI * 2); g.fill(); txt(g, o.cat(c.key), lx + 38, ly, { w: 650, px: 38, color: K.text, maxW: lw - 130 }); txt(g, pct(c.share), lx + lw, ly, { w: 600, px: 32, color: K.dim, align: 'right' }); });
-  y = cy + ch - 120; const st = [[S.noSpend, `${r.noSpendDays}`], [S.logged, `${r.loggedDays}/${r.days}`], [S.tx, String(r.txCount)]]; const sw = iw / 3;
+  y = cy + ch - 120; const st = [[S.noSpend, `${r.noSpendDays}`], [S.logged, `${r.loggedDays}/${r.elapsed || r.days}`], [S.tx, String(r.txCount)]]; const sw = iw / 3;
   g.fillStyle = K.line; g.fillRect(ix, y - 90, iw, 2);
   st.forEach(([l, v], i) => { txt(g, v, ix + sw * i, y, { w: 800, px: 54, color: K.text }); txt(g, l, ix + sw * i, y + 44, { w: 500, px: 24, color: K.dim, maxW: sw - 10 }); });
   g.restore();
@@ -132,8 +143,9 @@ function receipt(g, o) {
   line(S.spent.toUpperCase(), o.hide ? '•••' : o.money(r.spent), true);
   line(S.income.toUpperCase(), money(o, r.income));
   line(S.saved.toUpperCase(), o.hide ? (r.savedPct == null ? '—' : pct(Math.max(0, r.savedPct))) : o.money(Math.max(0, r.saved)));
+  if (o.hide) { dash(); line(S.score.toUpperCase(), r.score ? `${r.score.score}/100` : '—', true); if (r.score) r.score.parts.forEach((p) => line(`  ${S.part[p.key].toUpperCase()}`, `${p.pts}/${p.max}`)); }
   dash();
-  line(S.noSpend.toUpperCase(), String(r.noSpendDays)); line(S.logged.toUpperCase(), `${r.loggedDays}/${r.days}`); line(S.tx.toUpperCase(), String(r.txCount));
+  line(S.noSpend.toUpperCase(), String(r.noSpendDays)); line(S.logged.toUpperCase(), `${r.loggedDays}/${r.elapsed || r.days}`); line(S.tx.toUpperCase(), String(r.txCount));
   dash();
   // barcode
   y += 40; let bx = ix + 40; const seed = String(r.monthKey).split('').reduce((s, ch) => s * 31 + ch.charCodeAt(0), 7);
@@ -151,14 +163,14 @@ function spotlight(g, o) {
   const X = 96, IW = RAPOR_W - 2 * X; let y = 190;
   txt(g, o.monthLabel, X, y, { w: 700, px: 40, color: th.accent });
   y += 200; txt(g, S.sp1, X, y, { w: 800, px: 96, color: th.text, maxW: IW });
-  y += 104; txt(g, S.sp2, X, y, { w: 800, px: 96, color: th.text, maxW: IW });
-  y += 200; txt(g, o.hide ? (r.savedPct == null ? '—' : pct(Math.max(0, r.savedPct))) : o.money(r.spent), X, y, { w: 900, px: 190, color: th.accent, maxW: IW });
-  y += 90; txt(g, o.hide ? S.savedOfIncome : S.spTail, X, y, { w: 600, px: 44, color: th.dim, maxW: IW });
+  y += 104; txt(g, o.hide ? S.sp2Score : S.sp2, X, y, { w: 800, px: 96, color: th.text, maxW: IW });
+  y += 200; if (o.hide) bigScore(g, r, X, y, 190, th.accent, th.dim); else txt(g, o.money(r.spent), X, y, { w: 900, px: 190, color: th.accent, maxW: IW });
+  y += 90; txt(g, o.hide ? o.savedLine : S.spTail, X, y, { w: 600, px: 44, color: th.dim, maxW: IW });
   y += 190; txt(g, S.sp3, X, y, { w: 700, px: 54, color: th.text, maxW: IW });
   y += 130; txt(g, r.top.length ? o.cat(r.top[0].key) : '—', X, y, { w: 900, px: 130, color: th.text, maxW: IW });
   if (r.top.length) { y += 70; txt(g, S.spShare(Math.round(r.top[0].share)), X, y, { w: 600, px: 40, color: th.accent, maxW: IW }); }
   // chips
-  y = 1560; const chips = [`${r.noSpendDays} ${S.noSpendShort}`, `${r.loggedDays}/${r.days} ${S.loggedShort}`, `${r.txCount} ${S.txShort}`];
+  y = 1560; const chips = [`${r.noSpendDays} ${S.noSpendShort}`, `${r.loggedDays}/${r.elapsed || r.days} ${S.loggedShort}`, `${r.txCount} ${S.txShort}`];
   let cx = X; chips.forEach((c) => { g.font = F(700, 34); const w = g.measureText(c).width + 60; if (cx + w > X + IW) { cx = X; y += 96; } g.fillStyle = th.ct ? th.ct.fill[0] : th.surface; g.strokeStyle = th.ct ? th.ct.line : th.line; g.lineWidth = 2; rrect(g, cx, y - 54, w, 76, 38); g.fill(); g.stroke(); txt(g, c, cx + 30, y - 4, { w: 700, px: 34, color: th.ct ? th.ct.text : th.text }); cx += w + 18; });
   logo(g, o, X, 1760, 330);
   txt(g, 'app.revinance.app', X + IW, 1800, { w: 600, px: 30, color: th.dim, align: 'right' });

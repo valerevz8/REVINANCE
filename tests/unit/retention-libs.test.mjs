@@ -8,16 +8,22 @@ const { computeRapor, raporMonthFor, raporCardWindow, daysIn } = await lib('rapo
 
 // --- frequentTx
 const tx = (date, note, amount, extra = {}) => ({ type: 'expense', category: 'food', note, amount, currency: 'IDR', accountId: 'bca', date, ...extra });
-const hist = [tx('2026-12-01', 'Kopi', 25000), tx('2026-12-05', 'kopi ', 25000), tx('2026-12-10', 'Kopi', 25000), tx('2026-12-12', 'Kopi', 25000),
-  tx('2026-12-02', 'Parkir', 5000, { category: 'transport' }), tx('2026-12-03', 'Parkir', 5000, { category: 'transport' }), tx('2026-12-04', 'Parkir', 5000, { category: 'transport' }),
-  tx('2026-12-06', 'Makan', 40000), tx('2026-12-07', 'Makan', 40000), // only twice
-  tx('2026-12-08', 'Trip', 9000, { tripId: 't1' }), tx('2026-12-09', 'Trip', 9000, { tripId: 't1' }), tx('2026-12-10', 'Trip', 9000, { tripId: 't1' }),
-  tx('2026-08-01', 'Lama', 1000), tx('2026-08-02', 'Lama', 1000), tx('2026-08-03', 'Lama', 1000)];
+// today 2026-12-18: the window is 12-12 .. 12-18
+const hist = [tx('2026-12-12', 'Gojek kantor', 7500, { category: 'transport' }), tx('2026-12-15', 'gojek  KANTOR', 7500, { category: 'transport' }), tx('2026-12-16', 'Gojek kantor', 7500, { category: 'transport' }),
+  tx('2026-12-17', 'Gojek kantor', 7500, { category: 'transport' }), tx('2026-12-18', 'Gojek kantor', 7500, { category: 'transport' }),
+  tx('2026-12-13', 'MRT gym', 5000, { category: 'transport' }), tx('2026-12-15', 'MRT gym', 5000, { category: 'transport' }), tx('2026-12-17', 'MRT gym', 5000, { category: 'transport' }), tx('2026-12-18', 'MRT gym', 5000, { category: 'transport' }),
+  tx('2026-12-14', 'Kopi', 25000), tx('2026-12-14', 'Kopi', 25000), tx('2026-12-14', 'Kopi', 25000), tx('2026-12-16', 'Kopi', 25000), // 4 entries but only 2 days
+  tx('2026-12-01', 'Makan', 20000), tx('2026-12-02', 'Makan', 20000), tx('2026-12-03', 'Makan', 20000), tx('2026-12-11', 'Makan', 20000), // often, but not this week
+  tx('2026-12-13', 'Trip', 9000, { tripId: 't1' }), tx('2026-12-14', 'Trip', 9000, { tripId: 't1' }), tx('2026-12-15', 'Trip', 9000, { tripId: 't1' }), tx('2026-12-16', 'Trip', 9000, { tripId: 't1' }),
+  tx('2026-12-13', 'Gaji', 9000, { type: 'income' }), tx('2026-12-14', 'Gaji', 9000, { type: 'income' }), tx('2026-12-15', 'Gaji', 9000, { type: 'income' }), tx('2026-12-16', 'Gaji', 9000, { type: 'income' })];
 const q = frequentTx(hist, '2026-12-18');
-eq('frequent: 3+ times, most used first', q.map(x => [x.note, x.count]), [['Kopi', 4], ['Parkir', 3]]);
-eq('note case/space differences count as one', q[0].count, 4);
-eq('keeps category + account', [q[1].category, q[1].accountId, q[1].amount], ['transport', 'bca', 5000]);
-eq('trip spending and old entries excluded', q.some(x => x.note === 'Trip' || x.note === 'Lama'), false);
+eq('frequent: 4+ different days in the last 7, most days first', q.map(x => [x.note, x.count]), [['Gojek kantor', 5], ['MRT gym', 4]]);
+eq('many entries on one day do not count as habit', q.some(x => x.note === 'Kopi'), false);
+eq('habit from earlier weeks does not count', q.some(x => x.note === 'Makan'), false);
+eq('keeps category + account + amount', [q[1].category, q[1].accountId, q[1].amount], ['transport', 'bca', 5000]);
+eq('trip spending and income excluded', q.some(x => x.note === 'Trip' || x.note === 'Gaji'), false);
+const many = ['A', 'B', 'C', 'D'].flatMap((n) => ['12-15', '12-16', '12-17', '12-18'].map((d) => tx(`2026-${d}`, n, 1000)));
+eq('at most 3 chips', frequentTx(many, '2026-12-18').length, 3);
 eq('chip amount id', [chipAmount(25000, 'IDR', 'id'), chipAmount(1250000, 'IDR', 'id'), chipAmount(500, 'IDR', 'id')], ['25rb', '1,25jt', '500']);
 eq('chip amount en / other ccy', [chipAmount(25000, 'IDR', 'en'), chipAmount(4.5, 'USD', 'en')], ['25k', 'USD 4.5']);
 
@@ -51,5 +57,16 @@ const r = computeRapor([{ date: '2026-11-02', type: 'expense', category: 'food',
 eq('rapor totals', [r.spent, r.income, r.saved, Math.round(r.savedPct)], [500000, 2000000, 1500000, 75]);
 eq('rapor top categories', r.top.map(c => [c.key, Math.round(c.share)]), [['food', 80], ['transport', 20]]);
 eq('rapor days', [r.noSpendDays, r.loggedDays, r.days, r.txCount], [28, 3, 30, 4]);
+// score
+eq('score: 75% left (save 40), 3 of 30 days logged (log 3), no last month = 43/70 -> 61', [r.score.score, r.score.parts.map(p => [p.key, p.pts])], [61, [['save', 40], ['log', 3]]]);
+const full = []; for (let d = 1; d <= 30; d++) full.push({ date: `2026-11-${String(d).padStart(2, '0')}`, type: 'expense', category: 'food', amount: 10000 });
+full.push({ date: '2026-11-01', type: 'income', category: 'salary', amount: 1000000 }); full.push({ date: '2026-10-05', type: 'expense', category: 'food', amount: 400000 });
+const rf = computeRapor(full, '2026-11');
+eq('score: perfect month = 100, great', [rf.score.score, rf.score.grade], [100, 'great']);
+const over = computeRapor([...full.slice(0, 30), { date: '2026-10-05', type: 'expense', category: 'food', amount: 200000 }, { date: '2026-11-01', type: 'income', category: 'salary', amount: 250000 }], '2026-11');
+eq('score: overspent and 50% above last month = save 0, ctrl 0', over.score.parts.map(p => [p.key, p.pts]), [['save', 0], ['log', 30], ['ctrl', 0]]);
+const run = computeRapor([{ date: '2026-12-01', type: 'expense', category: 'food', amount: 1000 }, { date: '2026-12-02', type: 'expense', category: 'food', amount: 1000 }], '2026-12', '2026-12-04');
+eq('running month counts days so far', [run.elapsed, run.noSpendDays, run.score.parts[0].pts], [4, 2, 15]);
+eq('no entries -> no score', computeRapor([], '2026-11').score, null);
 eq('no income -> no % saved', computeRapor([{ date: '2026-11-02', type: 'expense', category: 'food', amount: 1 }], '2026-11').savedPct, null);
 eq('paper defaults to light', decodeSplit(encodeSplit({ ...split, paper: undefined })).paper, 'light');
