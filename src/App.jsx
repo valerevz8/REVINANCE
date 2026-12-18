@@ -11016,7 +11016,7 @@ function DataSafetyModal({ lang, onClose, onOpenPolicy }) {
    The app lists waiting captures on Home; "Proses" runs the normal notification scan on the text, so the user confirms it in the
    usual form. Android has no equivalent yet (would need a native app with notification access). */
 const CAPTURE_URL = 'https://pyowgrssllabamqnkleo.supabase.co/functions/v1/capture'; // + ?k=<key>: the personal link pasted into Revi Snap on install
-const SHORTCUT_LINK = 'https://www.icloud.com/shortcuts/355c49fa942848abb560746916d2d4ac'; // shared "Revi Snap" shortcut (no key inside: each user pastes their own)
+const SHORTCUT_LINK = 'https://www.icloud.com/shortcuts/da3825742eb440828a65ee705cdbc096'; // shared "Revi Snap" shortcut (no key inside: each user pastes their own)
 const CAPTURE_STR = {
   id: { row: 'Catat dari notifikasi (iPhone)', title: 'Catat dari notifikasi', intro: 'Ada notifikasi BCA, Gojek, GoPay atau lainnya? Ketuk 2x bagian belakang iPhone. Revi membaca layar dan menyimpannya ke antrian, lalu kamu tinggal konfirmasi di Revinance.',
     steps: 'Cara pasang (sekali saja)', stepList: ['Ketuk "Buat link pribadi" di bawah, lalu "Salin".', 'Ketuk "Pasang Shortcut", lalu "Add Shortcut".', 'Buka app Shortcuts, ketuk ••• di "Revi Snap". Ketuk alamat biru di baris "Get contents of", hapus semua, lalu tempel link tadi.', 'Buka Settings iPhone → Accessibility → Touch → Back Tap → Double Tap, lalu pilih "Revi Snap".', 'Saat notifikasi transaksi muncul, ketuk 2x belakang iPhone. Pertama kali, pilih "Allow". Lalu konfirmasi di Revinance.'],
