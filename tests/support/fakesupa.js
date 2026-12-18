@@ -68,10 +68,13 @@ export const supabase = {
       const g = guardBalance(r, { ...r, balance: nb }); if (g) return { data: null, error: { message: g } };
       r.balance = nb; return { data: nb, error: null };
     }
+    if (fn === 'rv_capture_new_key') { DB.captureKey = 'rvc_' + 'a'.repeat(64); return { data: DB.captureKey, error: null }; }
+    if (fn === 'rv_capture_key_status') return { data: { has_key: !!DB.captureKey, last_used_at: null }, error: null };
+    if (fn === 'rv_capture_revoke_key') { DB.captureKey = null; return { data: null, error: null }; }
     return { data: null, error: null };
   },
   auth: { getUser: async () => ({ data: { user: { id: DB.uid, user_metadata: {} } } }), updateUser: async () => ({ error: null }), getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) },
-  functions: { invoke: async () => ({ data: null, error: { message: 'offline' } }) },
+  functions: { invoke: async (fn, opts) => (DB.invoke ? DB.invoke(fn, opts) : { data: null, error: { message: 'offline' } }) },
   storage: { from: () => ({ upload: async () => ({ error: null }), createSignedUrl: async () => ({ data: null, error: { message: 'x' } }), remove: async () => ({}) }) },
   channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel() {},
 };

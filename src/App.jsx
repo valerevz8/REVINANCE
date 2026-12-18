@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, ComposedChart, Line, Legend, Area, ReferenceLine } from 'recharts';
-import { ShoppingCart, Palette, Sigma, Upload, Paperclip, LayoutGrid, RotateCcw, ArrowUp, Clock, Info, ArrowLeftRight, ArrowDown, Lock, Plus, Trash2, TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, PieChart as PieIcon, Table as TableIcon, Globe, X, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, AlertCircle, CheckCircle2, LogOut, Eye, EyeOff, Sun, Moon, Pencil, Share2, FileText, Download, Utensils, Home, Car, Film, Receipt, HeartPulse, Dumbbell, ShoppingBag, MoreHorizontal, Banknote, Laptop, Video, Landmark, Repeat, Mail, Mic, Plane, GraduationCap, Users, PawPrint, Briefcase, Coins, BarChart3, Zap, Bitcoin, LineChart as LineChartIcon, Maximize2, Minimize2, Camera, ImagePlus, HeartHandshake, Coffee, RefreshCw, Fingerprint, ChevronUp, ChevronDown, Link2, Megaphone, Package, Bike, Gift, Store, Star, Flame, Trophy, CalendarHeart, Pin, History, Building2, ScanLine, ShieldCheck, BellRing, FileSpreadsheet, Check, ChevronsUpDown, Scale, Shield, Share, Link as LinkIcon } from 'lucide-react';
+import { ShoppingCart, Palette, Sigma, Upload, Paperclip, LayoutGrid, RotateCcw, ArrowUp, Clock, Info, ArrowLeftRight, ArrowDown, Lock, Plus, Trash2, TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, PieChart as PieIcon, Table as TableIcon, Globe, X, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, AlertCircle, CheckCircle2, LogOut, Eye, EyeOff, Sun, Moon, Pencil, Share2, FileText, Download, Utensils, Home, Car, Film, Receipt, HeartPulse, Dumbbell, ShoppingBag, MoreHorizontal, Banknote, Laptop, Video, Landmark, Repeat, Mail, Mic, Plane, GraduationCap, Users, PawPrint, Briefcase, Coins, BarChart3, Zap, Bitcoin, LineChart as LineChartIcon, Maximize2, Minimize2, Camera, ImagePlus, HeartHandshake, Coffee, RefreshCw, Fingerprint, ChevronUp, ChevronDown, Link2, Megaphone, Package, Bike, Gift, Store, Star, Flame, Trophy, CalendarHeart, Pin, History, Building2, ScanLine, ShieldCheck, BellRing, FileSpreadsheet, Check, ChevronsUpDown, Scale, Shield, Share, Link as LinkIcon, Copy, Smartphone } from 'lucide-react';
 import html2canvas from 'html2canvas';
 // jsPDF + autoTable are loaded on demand (only when a PDF report is generated) so the main bundle stays well under the PWA precache limit.
 let jsPDF = null;
@@ -3134,6 +3134,18 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   }
   // ---- Monthly rapor (shareable): Home card on days 1-7 for last month; also opened from Laporan via 'rv-open-rapor'.
   const [raporMonth, setRaporMonth] = useState(null);
+  const [captures, setCaptures] = useState([]);
+  const [showCaptures, setShowCaptures] = useState(false);
+  const [captureRun, setCaptureRun] = useState(null);
+  const loadCaptures = useCallback(async () => {
+    try { const { data, error } = await supabase.from('finance_captures').select('id, created_at, text, amount').order('created_at', { ascending: true }).limit(50); if (!error && Array.isArray(data)) setCaptures(data); } catch (e) { /* table not there yet */ }
+  }, []);
+  useEffect(() => {
+    if (!loaded) return undefined; loadCaptures();
+    const onVis = () => { if (document.visibilityState === 'visible') loadCaptures(); };
+    document.addEventListener('visibilitychange', onVis); return () => document.removeEventListener('visibilitychange', onVis);
+  }, [loaded, loadCaptures]);
+  const dropCapture = (id) => { setCaptures((c) => c.filter((x) => x.id !== id)); supabase.from('finance_captures').delete().eq('id', id).then(() => {}, () => {}); };
   const raporData = useMemo(() => (raporMonth ? computeRapor(transactions, raporMonth, todayISO()) : null), [raporMonth, transactions]); // eslint-disable-line react-hooks/exhaustive-deps
   const [raporSeen, setRaporSeen] = useState(() => { try { return localStorage.getItem(`rv_rapor_seen_${userId}`) || ''; } catch { return ''; } });
   const markRaporSeen = (mk) => { setRaporSeen(mk); try { localStorage.setItem(`rv_rapor_seen_${userId}`, mk); } catch (e) { /* ignore */ } };
@@ -4215,6 +4227,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
         {tab === 'dashboard' && (
           <Dashboard topCards={(() => {
               const out = [];
+              if (captures.length) out.push(<CaptureHomeCard key="capture" lang={lang} count={captures.length} onOpen={() => setShowCaptures(true)} />);
               if (trialEnding && !trialEndHidden && trialUsage) out.push(<TrialEndCard key="trial" lang={lang} daysLeft={trialDaysLeft}
                 usage={{ ...trialUsage, fx: transactionsRaw.filter(x => x.currency && !['IDR', 'USD'].includes(x.currency)).length, trips: trips.length }}
                 onDismiss={() => { setTrialEndHidden(true); try { localStorage.setItem(`rv_trialend_${userId}`, todayISO()); } catch (e) { /* ignore */ } }} />);
@@ -4449,6 +4462,12 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
         <QuickAddModal t={t} lang={lang} userId={userId} accounts={accounts} debts={debts} existingTx={transactionsRaw} onClose={() => setShowQuickAddModal(false)}
           onSaveAll={async (items) => { const failed = []; for (let i = 0; i < items.length; i++) { const r = await saveScanItem(items[i]); if (r && r.error) failed.push(i); } if (failed.length === 0) setShowQuickAddModal(false); if (failed.length) flashTxToast(false, t.txToastFail); else flashTxToast(true, items.length > 1 ? t.txToastOkN.replace('{n}', items.length) : t.txToastOk); return failed; }}
           onParsed={(prefill) => { setEditingTx(withTrip(prefill)); setShowQuickAddModal(false); setShowTxModal(true); }} />
+      )}
+      {showCaptures && captures.length > 0 && <CaptureInbox lang={lang} items={captures} onClose={() => setShowCaptures(false)} onRemove={dropCapture} onProcess={(c) => { setShowCaptures(false); setCaptureRun(c); }} />}
+      {captureRun && (
+        <QuickAddModal t={t} lang={lang} userId={userId} accounts={accounts} debts={debts} existingTx={transactionsRaw} initialText={captureRun.text} captureDate={toLocalISO(nowInTz(new Date(captureRun.created_at)))} onConsumed={() => dropCapture(captureRun.id)} onClose={() => setCaptureRun(null)}
+          onSaveAll={async (items) => { const failed = []; for (let i = 0; i < items.length; i++) { const r = await saveScanItem(items[i]); if (r && r.error) failed.push(i); } if (failed.length === 0) setCaptureRun(null); if (failed.length) flashTxToast(false, t.txToastFail); else flashTxToast(true, items.length > 1 ? t.txToastOkN.replace('{n}', items.length) : t.txToastOk); return failed; }}
+          onParsed={(prefill) => { setEditingTx(withTrip(prefill)); setCaptureRun(null); setShowTxModal(true); }} />
       )}
       {showVoiceModal && (
         <VoiceCaptureModal t={t} lang={lang} accounts={accounts} debts={debts} existingTx={transactionsRaw} onClose={() => setShowVoiceModal(false)}
@@ -10992,6 +11011,95 @@ function DataSafetyModal({ lang, onClose, onOpenPolicy }) {
   );
 }
 
+/* ============================ CATAT DARI NOTIFIKASI (iPhone Shortcut) ============================
+   Back Tap -> Shortcut "Revi Catat" -> screenshot -> text -> edge function `capture` (personal key) -> finance_captures.
+   The app lists waiting captures on Home; "Proses" runs the normal notification scan on the text, so the user confirms it in the
+   usual form. Android has no equivalent yet (would need a native app with notification access). */
+const SHORTCUT_LINK = ''; // iCloud link of the shared "Revi Catat" shortcut, filled in once it is published
+const CAPTURE_STR = {
+  id: { row: 'Catat dari notifikasi (iPhone)', title: 'Catat dari notifikasi', intro: 'Ada notifikasi BCA, Gojek, GoPay atau lainnya? Ketuk 2x bagian belakang iPhone. Revi membaca layar dan menyimpannya ke antrian, lalu kamu tinggal konfirmasi di Revinance.',
+    steps: 'Cara pasang (sekali saja)', stepList: ['Buat kunci pribadi di bawah, lalu salin.', 'Pasang Shortcut "Revi Catat". Saat diminta, tempel kunci tadi.', 'Buka Settings iPhone → Accessibility → Touch → Back Tap → Double Tap, lalu pilih "Revi Catat".', 'Saat notifikasi transaksi muncul, ketuk 2x belakang iPhone, lalu konfirmasi di Revinance.'],
+    newKey: 'Buat kunci', rotate: 'Ganti kunci', copy: 'Salin', copied: 'Tersalin', keyOnce: 'Kunci hanya ditampilkan sekali. Tempel di Shortcut dan jangan dibagikan ke orang lain.', hasKey: (d) => (d ? `Kunci aktif · terakhir dipakai ${d}` : 'Kunci aktif · belum pernah dipakai'), noKey: 'Belum ada kunci.',
+    install: 'Pasang Shortcut', soon: 'Link Shortcut segera tersedia.', revoke: 'Hapus kunci', privacy: 'Shortcut hanya mengirim teks yang terlihat di layar saat kamu mengetuk. Teks disimpan maksimal 30 hari dan dihapus setelah kamu proses.', android: 'Android belum didukung.', fail: 'Gagal. Coba lagi.',
+    banner: (n) => `Revi menangkap ${n} notifikasi`, bannerSub: 'Ketuk untuk konfirmasi jadi transaksi.', inbox: 'Menunggu konfirmasi', process: 'Proses', remove: 'Hapus', noAmt: 'Nominal belum terbaca', close: 'Tutup' },
+  en: { row: 'Log from notifications (iPhone)', title: 'Log from notifications', intro: 'Got a BCA, Gojek, GoPay or other notification? Double-tap the back of your iPhone. Revi reads the screen and queues it, then you confirm it in Revinance.',
+    steps: 'Setup (once)', stepList: ['Create your personal key below and copy it.', 'Install the "Revi Catat" Shortcut. When asked, paste the key.', 'Open iPhone Settings → Accessibility → Touch → Back Tap → Double Tap and choose "Revi Catat".', 'When a payment notification appears, double-tap the back of your iPhone, then confirm in Revinance.'],
+    newKey: 'Create key', rotate: 'New key', copy: 'Copy', copied: 'Copied', keyOnce: 'The key is shown only once. Paste it into the Shortcut and never share it.', hasKey: (d) => (d ? `Key active · last used ${d}` : 'Key active · not used yet'), noKey: 'No key yet.',
+    install: 'Install Shortcut', soon: 'Shortcut link coming soon.', revoke: 'Delete key', privacy: 'The Shortcut only sends the text on screen when you tap. It is kept at most 30 days and deleted once you process it.', android: 'Android is not supported yet.', fail: 'Failed. Please try again.',
+    banner: (n) => `Revi caught ${n} ${n === 1 ? 'notification' : 'notifications'}`, bannerSub: 'Tap to confirm them as transactions.', inbox: 'Waiting for you', process: 'Process', remove: 'Delete', noAmt: 'Amount not read yet', close: 'Close' },
+};
+function CaptureSetupModal({ lang, onClose }) {
+  const S = CAPTURE_STR[lang] || CAPTURE_STR.en;
+  const [status, setStatus] = useState(null);
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
+  const loadStatus = useCallback(async () => { const { data, error } = await supabase.rpc('rv_capture_key_status'); if (!error && data) setStatus(data); }, []);
+  useEffect(() => { loadStatus(); }, [loadStatus]);
+  async function newKey() { if (busy) return; setBusy(true); setErr(''); const { data, error } = await supabase.rpc('rv_capture_new_key'); setBusy(false); if (error || !data) { setErr(S.fail); return; } setKey(String(data)); setCopied(false); loadStatus(); }
+  async function revoke() { if (busy) return; setBusy(true); await supabase.rpc('rv_capture_revoke_key'); setBusy(false); setKey(''); loadStatus(); }
+  async function copy() { try { await navigator.clipboard.writeText(key); setCopied(true); } catch (e) { setCopied(false); } }
+  const used = status && status.last_used_at ? new Date(status.last_used_at).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  return (
+    <div className="fc-modal-backdrop" onClick={onClose}>
+      <div className="fc-modal fc-modal-staticdoc" data-testid="capture-setup" onClick={(e) => e.stopPropagation()}>
+        <div className="fc-modal-header"><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Smartphone size={16} color="var(--fc-gold)" />{S.title}</span><button type="button" className="fc-icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button></div>
+        <div className="fc-field-note" style={{ marginBottom: 10 }}>{S.intro}</div>
+        <div className="fc-cap-steps-title">{S.steps}</div>
+        <ol className="fc-cap-steps">{S.stepList.map((x) => <li key={x}>{x}</li>)}</ol>
+        <div className="fc-cap-key">
+          {key ? (<>
+            <code data-testid="capture-key">{key}</code>
+            <button type="button" className="fc-btn-primary" style={{ justifyContent: 'center' }} onClick={copy} data-testid="capture-copy">{copied ? <><Check size={15} /> {S.copied}</> : <><Copy size={15} /> {S.copy}</>}</button>
+            <div className="fc-field-note">{S.keyOnce}</div>
+          </>) : (<>
+            <div className="fc-field-note" data-testid="capture-status">{status && status.has_key ? S.hasKey(used) : S.noKey}</div>
+            <button type="button" className="fc-btn-primary" style={{ justifyContent: 'center' }} onClick={newKey} disabled={busy} data-testid="capture-newkey">{busy ? <RvLoader size={16} /> : (status && status.has_key ? S.rotate : S.newKey)}</button>
+          </>)}
+          {err && <div className="fc-field-note" style={{ color: '#D9776B' }}>{err}</div>}
+        </div>
+        {SHORTCUT_LINK ? <a className="fc-btn-ghost fc-cap-install" href={SHORTCUT_LINK} target="_blank" rel="noopener noreferrer">{S.install}</a> : <div className="fc-field-note" style={{ textAlign: 'center' }}>{S.soon}</div>}
+        <div className="fc-field-note" style={{ marginTop: 10 }}>{S.privacy} {S.android}</div>
+        {status && status.has_key && !key && <button type="button" className="fc-link-btn fc-cap-revoke" onClick={revoke} disabled={busy}>{S.revoke}</button>}
+      </div>
+    </div>
+  );
+}
+function CaptureHomeCard({ lang, count, onOpen }) {
+  const S = CAPTURE_STR[lang] || CAPTURE_STR.en;
+  return (
+    <button type="button" className="fc-card fc-cap-card" data-testid="capture-card" onClick={onOpen}>
+      <span className="fc-cap-ico"><Smartphone size={18} /></span>
+      <span className="fc-cap-txt"><b>{S.banner(count)}</b><small>{S.bannerSub}</small></span>
+      <ChevronRight size={18} />
+    </button>
+  );
+}
+function CaptureInbox({ lang, items, onProcess, onRemove, onClose }) {
+  const S = CAPTURE_STR[lang] || CAPTURE_STR.en;
+  const when = (iso) => new Date(iso).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return (
+    <div className="fc-modal-backdrop" onClick={onClose}>
+      <div className="fc-modal" data-testid="capture-inbox" onClick={(e) => e.stopPropagation()}>
+        <div className="fc-modal-header"><span>{S.inbox}</span><button type="button" className="fc-icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button></div>
+        <div className="fc-cap-list">
+          {items.map((c) => (
+            <div key={c.id} className="fc-cap-item" data-testid="capture-item">
+              <div className="fc-cap-item-top"><b>{Number(c.amount) > 0 ? fmtIDR(Number(c.amount)) : S.noAmt}</b><small>{when(c.created_at)}</small></div>
+              <div className="fc-cap-item-text">{String(c.text).replace(/\s+/g, ' ').slice(0, 140)}</div>
+              <div className="fc-cap-item-acts">
+                <button type="button" className="fc-btn-ghost" onClick={() => onRemove(c.id)} data-testid="capture-remove">{S.remove}</button>
+                <button type="button" className="fc-btn-primary" onClick={() => onProcess(c)} data-testid="capture-process">{S.process}</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ============================ RAPOR BULANAN (shareable month card) ============================
    A story-size (1080x1920) image of last month, drawn straight on a canvas (no html2canvas), with an option to hide every amount
    and show only percentages and counts. Shared through the system share sheet or saved as a file. */
@@ -11413,6 +11521,7 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
   const [feedbackMode, setFeedbackMode] = useState(null); // 'review' | 'feature' | null
   const [showInstall, setShowInstall] = useState(false);
   const [showSafety, setShowSafety] = useState(false);
+  const [showCapture, setShowCapture] = useState(false);
 
   async function saveProfile() {
     if (!editName.trim()) return;
@@ -11596,6 +11705,7 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
             <SettingsRow t={t} label={(IMPORT_STR[lang] || IMPORT_STR.en).row} onClick={() => setShowImport(true)} actionLabel={(IMPORT_STR[lang] || IMPORT_STR.en).action} actionIcon={<Upload size={13} />} />
             <RestoreRow t={t} lang={lang} onExport={onExportData} />
             <SettingsRow t={t} label={(SAFE_STR[lang] || SAFE_STR.en).row} onClick={() => setShowSafety(true)} />
+            <SettingsRow t={t} label={(CAPTURE_STR[lang] || CAPTURE_STR.en).row} onClick={() => setShowCapture(true)} />
           </div>
 
           <div className="fc-settings-group-title">{(INSTALL_STR[lang] || INSTALL_STR.en).group}</div>
@@ -11614,6 +11724,7 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
         </div>
       </div>
       {showInstall && <InstallGuideModal lang={lang} onClose={() => setShowInstall(false)} />}
+      {showCapture && <CaptureSetupModal lang={lang} onClose={() => setShowCapture(false)} />}
       {showSafety && <DataSafetyModal lang={lang} onClose={() => setShowSafety(false)} onOpenPolicy={() => { setShowSafety(false); setStaticDoc('privacy'); }} />}
       {feedbackMode && <FeedbackModal lang={lang} mode={feedbackMode} onClose={() => setFeedbackMode(null)} />}
       {showImport && <ImportSheet t={t} lang={lang} accounts={accounts} transactions={transactions} transfers={transfers} onImport={onImportStatement} onClose={() => setShowImport(false)} />}
@@ -13096,9 +13207,9 @@ function TravelChip({ lang }) {
   return <div className="fc-travel-chip" data-testid="travel-chip"><Plane size={13} /> {TS.chip}: {CURRENCY_META[APP_TRAVEL.ccy].flag} {travelCountryName(APP_TRAVEL.ccy, lang)} · {APP_TRAVEL.ccy}</div>;
 }
 
-function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, onParsed, onSaveAll }) {
+function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, onParsed, onSaveAll, initialText, captureDate, onConsumed }) {
   const C = CAM_STR[lang] || CAM_STR.en;
-  const [stage, setStage] = useState('camera'); // camera | reading | form | drafts
+  const [stage, setStage] = useState(initialText ? 'reading' : 'camera'); // camera | reading | form | drafts
   const [text, setText] = useState('');
   const [shots, setShots] = useState([]); // [{ dataUrl, base64, mediaType }] up to SCAN_MAX_PHOTOS
   const [error, setError] = useState('');
@@ -13108,6 +13219,7 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
   const pickedRef = useRef(0);
   const pathsRef = useRef([]); // receipt paths uploaded for the current multi result (discarded if the user cancels)
   useEffect(() => { aliveRef.current = true; warmAiFunction('parse-transaction'); return () => { aliveRef.current = false; }; }, []);
+  useEffect(() => { if (initialText) { setText(initialText); run(initialText, []); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function run(textVal, images) {
     const my = ++runRef.current;
@@ -13117,7 +13229,7 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
     const discardAll = () => uploadPs.forEach((p) => discardReceiptUpload(p));
     const fail = (msg) => { discardAll(); if (aliveRef.current && my === runRef.current) { setError(msg); setStage('form'); } };
     try {
-      const body = { defaultCurrency: (APP_TRAVEL && APP_TRAVEL.ccy) || APP_CCY, today: todayISO(), incomeCategories: INCOME_CATS };
+      const body = { defaultCurrency: (APP_TRAVEL && APP_TRAVEL.ccy) || APP_CCY, today: captureDate || todayISO(), incomeCategories: INCOME_CATS };
       if (APP_TRAVEL) { body.hintCurrency = APP_TRAVEL.ccy; body.hintCountry = APP_TRAVEL.country; }
       if (APP_HOLDER) body.holderName = APP_HOLDER;
       if (textVal && textVal.trim()) body.text = textVal.trim();
@@ -13134,6 +13246,7 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
       const paths = await Promise.all(uploadPs);
       if (!aliveRef.current || my !== runRef.current) { paths.forEach((pp) => discardReceiptUpload(Promise.resolve(pp))); return; }
       const items = Array.isArray(data.items) && data.items.length ? data.items : [data];
+      if (onConsumed) onConsumed(); // a captured notification was read: it leaves the waiting list
       const pathOf = (it) => paths[Math.min(Math.max((Number(it.image) || 1) - 1, 0), Math.max(paths.length - 1, 0))] || null;
       const toPrefill = (it) => ({
         type: it.type === 'income' ? 'income' : 'expense',
@@ -14839,6 +14952,24 @@ const CSS = `
 .fc-app[data-theme="light"] .fc-habit-chip { background: rgba(37,37,37,0.045); border-color: rgba(37,37,37,0.12); }
 .fc-habit-link { background: none; border: none; padding: 6px 0 0; color: var(--fc-gold-bright); font-size: 13px; text-decoration: underline; cursor: pointer; }
 /* Revi rank */
+.fc-cap-steps-title { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fc-text-dim); margin: 4px 0 6px; }
+.fc-cap-steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; font-size: 13px; line-height: 1.45; }
+.fc-cap-key { display: grid; gap: 8px; padding: 12px; border-radius: 18px; background: rgba(197,180,157,0.08); margin-bottom: 12px; }
+.fc-cap-key code { font-size: 12px; word-break: break-all; padding: 10px; border-radius: 12px; background: rgba(0,0,0,0.25); color: var(--fc-gold-bright); user-select: all; }
+.fc-app[data-theme="light"] .fc-cap-key code { background: rgba(37,37,37,0.06); }
+.fc-cap-install { display: flex; justify-content: center; text-decoration: none; }
+.fc-cap-revoke { display: block; margin: 10px auto 0; color: #D9776B; }
+.fc-cap-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--fc-text); font: inherit; cursor: pointer; border: 1px solid var(--fc-gold-bright); }
+.fc-cap-ico { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #E3CE9F, #B39255); color: #1a1714; flex: none; }
+.fc-cap-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.fc-cap-txt b { font-size: 14px; } .fc-cap-txt small { font-size: 12px; color: var(--fc-text-dim); }
+.fc-cap-list { display: grid; gap: 10px; max-height: 60vh; overflow-y: auto; }
+.fc-cap-item { padding: 12px; border-radius: 18px; background: rgba(197,180,157,0.07); display: grid; gap: 6px; }
+.fc-cap-item-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fc-cap-item-top small, .fc-cap-item-text { font-size: 12px; color: var(--fc-text-dim); }
+.fc-cap-item-text { line-height: 1.4; }
+.fc-cap-item-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fc-cap-item-acts button { justify-content: center; }
 .fc-rapor-score { border-radius: 18px; background: rgba(197,180,157,0.08); padding: 10px 12px; margin: 2px 0 12px; }
 .fc-rapor-score-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 0; color: var(--fc-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .fc-rapor-score-head b { font-size: 18px; font-weight: 800; }
