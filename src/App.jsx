@@ -13585,18 +13585,25 @@ function PaperToggle({ lang, value, onChange }) {
   );
 }
 // Torn edge drawn as SVG with a thin outline, so it stays visible on any background (dark paper on black, dune on vanilla).
-// Squarish teeth (flat bottoms, short slopes), like the first torn edge; viewBox height 10.
-function zigzagPoints(n) { const w = 100 / n; const pts = ['0,0']; for (let i = 0; i < n; i++) { const x = i * w; pts.push(`${x + w * 0.22},10`, `${x + w * 0.78},10`, `${x + w},0`); } return pts.join(' '); }
-const EDGE_STROKE = { dark: 'rgba(217,190,140,0.55)', light: 'rgba(68,58,53,0.35)' };
-function PaperEdge({ paper }) {
-  const pts = zigzagPoints(30);
-  return <svg className="fc-splitv-edge" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><polygon points={pts} fill={paper === 'dark' ? '#000000' : '#E4DDCC'} /><polyline points={pts} fill="none" stroke={EDGE_STROKE[paper === 'dark' ? 'dark' : 'light']} strokeWidth="1.2" vectorEffect="non-scaling-stroke" /></svg>;
+// Receipt bottom edge, like the first design: a flat cut with small triangular notches every ~16px.
+// Drawn as SVG (so html2canvas renders it) with the same thin Revinance-gold outline that frames the whole receipt.
+const RCPT_GOLD = { dark: 'rgba(184,149,94,0.55)', light: 'rgba(160,124,68,0.75)' };
+function edgeShape(n) {
+  const B = 9.2, P = 3.2, m = 0.3, w = 100 / n; const notches = [];
+  for (let i = 0; i < n; i++) { const x = i * w; notches.push(`${x + w * 0.32},${B}`, `${x + w * 0.5},${P}`, `${x + w * 0.68},${B}`); }
+  return { fill: ['0,0', `0,${B}`, ...notches, `100,${B}`, '100,0'].join(' '), line: [`${m},0`, `${m},${B}`, ...notches, `${100 - m},${B}`, `${100 - m},0`].join(' ') };
 }
-// Torn-paper bottom edge for the receipt-style share image (a real SVG, so html2canvas draws it).
-function RcptEdge({ paper }) {
-  const fill = paper === 'dark' ? '#000000' : '#E4DDCC'; const pts = zigzagPoints(28);
-  return <svg className="fc-rcpt-edge" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><polygon points={pts} fill={fill} /><polyline points={pts} fill="none" stroke={EDGE_STROKE[paper === 'dark' ? 'dark' : 'light']} strokeWidth="1.2" vectorEffect="non-scaling-stroke" /></svg>;
+function ReceiptEdge({ paper, n, className }) {
+  const e = edgeShape(n); const dark = paper === 'dark';
+  return (
+    <svg className={className} viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points={e.fill} fill={dark ? '#000000' : '#E4DDCC'} />
+      <polyline points={e.line} fill="none" stroke={RCPT_GOLD[dark ? 'dark' : 'light']} strokeWidth="1" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    </svg>
+  );
 }
+const PaperEdge = ({ paper }) => <ReceiptEdge paper={paper} n={22} className="fc-splitv-edge" />;
+const RcptEdge = ({ paper }) => <ReceiptEdge paper={paper} n={21} className="fc-rcpt-edge" />;
 function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
   const C = CAM_STR[lang] || CAM_STR.en;
   const [stage, setStage] = useState('camera'); // camera -> input (receipt is read automatically right after the photo)
@@ -14883,7 +14890,9 @@ const CSS = `
 .fc-splitv-paper-row span:last-child { text-align: right; opacity: .8; }
 .fc-splitv-paper-row small { display: block; font-size: 11px; opacity: .6; margin-top: 1px; }
 .fc-splitv-paper-row.dim { opacity: .62; font-size: 12.5px; }
-.fc-splitv-edge { position: absolute; left: 0; bottom: -7px; width: 100%; height: 8px; display: block; }
+.fc-splitv-edge { position: absolute; left: -1px; bottom: -9px; width: calc(100% + 2px); height: 9px; display: block; }
+.fc-splitv-paper { border: 1px solid rgba(160,124,68,0.75); border-bottom: none; }
+.fc-splitv-paper.dark { border-color: rgba(184,149,94,0.55); }
 .fc-splitv-how { margin: 10px 0 2px; padding: 10px 12px; border-radius: 10px; border: 1.5px dashed currentColor; border-color: rgba(127,110,90,.45); }
 .fc-splitv-how-eq { font-weight: 800; font-size: 15px; margin: 2px 0 6px; }
 .fc-splitv-how-why { font-size: 11.5px; line-height: 1.5; opacity: .7; }
@@ -16125,10 +16134,10 @@ select.fc-sheet-ctl { cursor: pointer; }
 .fc-split-brand-logo { height: 14px; width: auto; opacity: 0.85; }
 .fc-rcpt-wrap { background: transparent; }
 .fc-paper-toggle { display: flex; justify-content: flex-end; }
-.fc-rcpt-edge { display: block; width: 100%; height: 8px; }
-.fc-rcpt { border: none !important; border-radius: 6px 6px 0 0 !important; padding: 20px 18px 18px !important; gap: 7px !important; font-family: "SF Mono", Menlo, "Courier New", monospace; }
-.fc-rcpt-light { background: linear-gradient(180deg, #EFE9DC 0%, #E4DDCC 100%) !important; --rc-ink: #252525; --rc-dim: rgba(37,37,37,0.58); --rc-rule: rgba(68,58,53,0.30); --rc-acc: #7A5A2E; }
-.fc-rcpt-dark { background: linear-gradient(160deg, #3B3834 0%, #121110 60%, #000000 100%) !important; --rc-ink: #F1E8D8; --rc-dim: rgba(241,232,216,0.55); --rc-rule: rgba(241,232,216,0.26); --rc-acc: #D9BE8C; }
+.fc-rcpt-edge { display: block; width: 100%; height: 9px; margin-top: -1px; }
+.fc-rcpt { border: 1px solid var(--rc-gold) !important; border-bottom: none !important; border-radius: 6px 6px 0 0 !important; padding: 20px 18px 18px !important; gap: 7px !important; font-family: "SF Mono", Menlo, "Courier New", monospace; }
+.fc-rcpt-light { background: linear-gradient(180deg, #EFE9DC 0%, #E4DDCC 100%) !important; --rc-ink: #252525; --rc-dim: rgba(37,37,37,0.58); --rc-rule: rgba(68,58,53,0.30); --rc-acc: #7A5A2E; --rc-gold: rgba(160,124,68,0.75); }
+.fc-rcpt-dark { background: linear-gradient(160deg, #3B3834 0%, #121110 60%, #000000 100%) !important; --rc-ink: #F1E8D8; --rc-dim: rgba(241,232,216,0.55); --rc-rule: rgba(241,232,216,0.26); --rc-acc: #D9BE8C; --rc-gold: rgba(184,149,94,0.55); }
 .fc-rcpt .fc-split-brand { margin: 14px 0 0; padding: 14px 0 2px; border-top: 2px dashed var(--rc-rule); } /* logo at the foot, like the original card */
 .fc-rcpt .fc-split-brand-logo { height: 17px; opacity: 1; }
 .fc-rcpt .fc-receipt-meta { color: var(--rc-dim); opacity: 1; font-size: 10.5px; }
