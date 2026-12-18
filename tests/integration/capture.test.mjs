@@ -25,3 +25,4 @@ const amt = m.el.querySelector('.fc-modal input[inputmode="decimal"], .fc-modal 
 eq('confirm form opens prefilled', !!amt && /45/.test(amt.value), true);
 m.root.unmount();
 FAKE.DB.invoke = null;
+

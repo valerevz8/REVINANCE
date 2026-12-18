@@ -1,7 +1,7 @@
 // Supabase Edge Function: capture (verify_jwt false; authenticated by the user's personal capture key instead)
 // Receives what an iPhone Shortcut read from the screen (Back Tap -> Take Screenshot -> Extract Text) and keeps it in
 // finance_captures until the user opens Revinance and confirms it (the app reads it with the normal notification scan).
-// Request: POST JSON { key: "rvc_...", text: "...", lang?: "id"|"en" }   (the key may also come in the x-capture-key header)
+// Request: POST JSON { key?: "rvc_...", text: "...", lang?: "id"|"en" }; the key may also come in the x-capture-key header or as ?k= in the URL
 // Response: plain text for the Shortcut to show as a notification.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
@@ -14,7 +14,7 @@ const M = {
   id: {
     ok: (a: string) => `✓ ${a} ditangkap. Buka Revinance untuk konfirmasi.`,
     okNoAmt: "✓ Ditangkap. Nominal belum kebaca, cek di Revinance ya.",
-    badKey: "Kunci Shortcut tidak valid. Buat kunci baru di Revinance: Pengaturan → Catat dari notifikasi.",
+    badKey: "Link Revi Snap tidak valid. Buat link baru di Revinance: Pengaturan → Catat dari notifikasi, lalu pasang ulang Shortcut-nya.",
     empty: "Tidak ada teks yang terbaca. Coba lagi saat notifikasinya masih terlihat.",
     limit: "Batas harian tercapai. Coba lagi besok.",
     fail: "Gagal menyimpan. Coba lagi sebentar lagi.",
@@ -22,7 +22,7 @@ const M = {
   en: {
     ok: (a: string) => `✓ ${a} captured. Open Revinance to confirm.`,
     okNoAmt: "✓ Captured. The amount could not be read, check it in Revinance.",
-    badKey: "Invalid Shortcut key. Create a new key in Revinance: Settings → Log from notifications.",
+    badKey: "Invalid Revi Snap link. Create a new link in Revinance: Settings → Log from notifications, then reinstall the Shortcut.",
     empty: "No text was read. Try again while the notification is still on screen.",
     limit: "Daily limit reached. Try again tomorrow.",
     fail: "Could not save. Please try again shortly.",
@@ -48,9 +48,11 @@ serve(async (req) => {
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { body = {}; }
   const L = M[body.lang === "en" ? "en" : "id"];
-  const key = String(body.key || req.headers.get("x-capture-key") || "").trim();
+  // The key can come in the body, a header, or the link itself (?k=...): the shared Shortcut asks for the personal link on install.
+  const valid = (v: unknown) => /^rvc_[0-9a-f]{64}$/.test(String(v || "").trim());
+  const key = [body.key, req.headers.get("x-capture-key"), new URL(req.url).searchParams.get("k")].map((v) => String(v || "").trim()).find(valid) || "";
   const text = String(body.text || "").replace(/\u0000/g, "").trim().slice(0, 4000);
-  if (!/^rvc_[0-9a-f]{64}$/.test(key)) return reply(L.badKey, 401);
+  if (!key) return reply(L.badKey, 401);
   if (!text) return reply(L.empty, 400);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const { data: tok } = await db.from("finance_capture_tokens").select("user_id").eq("token_hash", await sha256hex(key)).maybeSingle();
