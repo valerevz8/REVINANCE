@@ -17,7 +17,10 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || '/';
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const c of list) { if ('focus' in c) return c.focus(); }
+    // App already open: tell it which screen to show (e.g. the weekly recap) and bring it to the front.
+    for (const c of list) {
+      if ('focus' in c) { if (url !== '/') { try { c.postMessage({ type: 'rv-open', url }); } catch (e) { /* ignore */ } } return c.focus(); }
+    }
     return self.clients.openWindow(url);
   }));
 });

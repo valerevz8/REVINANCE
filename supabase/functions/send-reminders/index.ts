@@ -6,6 +6,9 @@
 //      (N from the user's chosen D-7 / D-3 / D-1 / D offsets), and - once the user's chosen local time
 //      has passed - sends ONE Web Push per kind. A log row per (item, due date, offset) guarantees each
 //      reminder is sent at most once.
+//  (3) WEEKLY RECAP (prefs.weekly_recap, on unless the user turned it off): on Sunday from 19:00 local time, ONE push with the week's
+//      spending (Mon-Sun, converted into the user's display currency with the stored USD rates) and, only when last week lies inside the
+//      user's real history, the change versus last week. Tapping it opens the app at /?recap=<Sunday>. Sent only if the week has a transaction.
 //
 // Multi-currency: every amount is shown in the ORIGINAL currency of the item (debts, recurring items and receivables each
 // carry their own currency), so nothing is converted here and no FX rate is needed.
@@ -40,6 +43,13 @@ function addDays(iso: string, n: number) {
   const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
 }
 const offsetDays = (tok: string) => (tok === "H" || tok === "D" ? 0 : Number(tok.replace(/^[HD]-/, "")));
+// Same rule as the app (src/lib/dates.js historyStartISO): history starts in the first month with >= 5 entries.
+function historyStart(dates: string[]) {
+  const byM: Record<string, { n: number; first: string }> = {};
+  dates.forEach((d) => { const m = d.slice(0, 7); byM[m] = byM[m] || { n: 0, first: "9999-12-31" }; byM[m].n++; if (d < byM[m].first) byM[m].first = d; });
+  const ms = Object.keys(byM).sort(); const reg = ms.find((m) => byM[m].n >= 5);
+  return reg ? byM[reg].first : (ms.length ? byM[ms[0]].first : "9999-12-31");
+}
 
 serve(async (req) => {
   try {
@@ -60,6 +70,7 @@ serve(async (req) => {
     const { data: prefsRows } = await q;
     const now = new Date();
     const report: any[] = [];
+    let fx: Record<string, number> | null = null; // units per 1 USD, loaded once when a recap needs it
 
     for (const pr of prefsRows || []) {
       const lang0 = pr.lang === "en" ? "en" : "id";
@@ -99,6 +110,63 @@ serve(async (req) => {
             }
           }
         } catch (e) { console.error(`HABIT_FAILED user=${pr.user_id} ${String(e)}`); }
+      }
+
+      // ---------- (3) WEEKLY RECAP: Sunday 19:00 local ----------
+      if (pr.weekly_recap !== false) {
+        try {
+          const tz3 = pr.tz || "Asia/Jakarta";
+          const { date: day3, hm: hm3 } = localParts(tz3, now);
+          const isSunday = new Date(`${day3}T00:00:00Z`).getUTCDay() === 0;
+          if (isSunday && (ignoreTime || hm3 >= "19:00")) {
+            const rkey = `recap:${day3}`;
+            const { data: already3 } = await db.from("finance_notification_log").select("key").eq("user_id", pr.user_id).eq("key", rkey).maybeSingle();
+            if (!already3) {
+              const from = addDays(day3, -6), prevFrom = addDays(day3, -13), prevTo = addDays(day3, -7);
+              const { data: txs } = await db.from("finance_transactions").select("date,type,amount,currency").eq("user_id", pr.user_id).gte("date", prevFrom).lte("date", day3);
+              const week = (txs || []).filter((x: any) => String(x.date) >= from);
+              if (week.length > 0) {
+                const { data: st } = await db.from("finance_settings").select("currency").eq("user_id", pr.user_id).maybeSingle();
+                const disp = st && CCY.includes(st.currency) ? st.currency : "IDR";
+                if (!fx) { const { data: px } = await db.from("finance_market_prices").select("symbol,price").like("symbol", "USD%=X"); fx = { USD: 1 }; (px || []).forEach((r: any) => { const c = String(r.symbol).slice(3, 6); const v = Number(r.price); if (v > 0) fx![c] = v; }); }
+                const conv = (n: number, c: string) => { const cc = CCY.includes(c) ? c : "IDR"; if (cc === disp) return n; const a = fx![cc], b = fx![disp]; return a > 0 && b > 0 ? (n / a) * b : NaN; };
+                const sumSpend = (rows: any[]) => rows.filter((x: any) => x.type === "expense").reduce((t: number, x: any) => t + conv(Number(x.amount) || 0, x.currency || "IDR"), 0);
+                const spent = sumSpend(week);
+                const prevSpent = sumSpend((txs || []).filter((x: any) => String(x.date) <= prevTo));
+                if (Number.isFinite(spent) && Number.isFinite(prevSpent)) { // never send a number built on a missing rate
+                  const { data: allDates } = await db.from("finance_transactions").select("date").eq("user_id", pr.user_id).lte("date", day3).order("date", { ascending: true }).limit(2000);
+                  const baseline = historyStart((allDates || []).map((x: any) => String(x.date))) <= prevFrom && prevSpent > 0;
+                  const pct = baseline ? Math.round(((spent - prevSpent) / prevSpent) * 100) : null;
+                  const lang3 = lang0;
+                  const amt = fmtOriginal(spent, disp, lang3);
+                  let text: string;
+                  if (spent <= 0) text = lang3 === "id" ? "Minggu ini tidak ada pengeluaran yang tercatat. Lihat rekapnya." : "No spending logged this week. See your recap.";
+                  else if (pct === null || pct === 0) text = lang3 === "id" ? `Kamu habis ${amt} minggu ini. Lihat rekapnya.` : `You spent ${amt} this week. See your recap.`;
+                  else if (pct < 0) text = lang3 === "id" ? `Kamu habis ${amt} minggu ini, ${Math.abs(pct)}% lebih hemat dari minggu lalu.` : `You spent ${amt} this week, ${Math.abs(pct)}% less than last week.`;
+                  else text = lang3 === "id" ? `Kamu habis ${amt} minggu ini, ${pct}% lebih banyak dari minggu lalu.` : `You spent ${amt} this week, ${pct}% more than last week.`;
+                  const title = lang3 === "id" ? "Rekap Mingguan" : "Weekly recap";
+                  const { data: subs3 } = await db.from("finance_push_subscriptions").select("*").eq("user_id", pr.user_id);
+                  const payload = JSON.stringify({ title, body: text, url: `/?recap=${day3}`, tag: "rv-recap" });
+                  const entry: any = { user: pr.user_id, kind: "recap", title, lines: [text], subscriptions: (subs3 || []).length, sent: 0, removed: 0 };
+                  if (!dry) {
+                    for (const s of subs3 || []) {
+                      try {
+                        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 12 });
+                        entry.sent++;
+                      } catch (e: any) {
+                        const code = e?.statusCode;
+                        console.error(`PUSH_FAILED recap user=${pr.user_id} status=${code} body=${String(e?.body || e)}`);
+                        if (code === 404 || code === 410) { await db.from("finance_push_subscriptions").delete().eq("id", s.id); entry.removed++; }
+                      }
+                    }
+                    if ((subs3 || []).length > 0) await db.from("finance_notification_log").upsert([{ user_id: pr.user_id, key: rkey }], { onConflict: "user_id,key", ignoreDuplicates: true });
+                  }
+                  report.push(entry);
+                } else console.error(`RECAP_NO_FX user=${pr.user_id} disp=${disp}`);
+              }
+            }
+          }
+        } catch (e) { console.error(`RECAP_FAILED user=${pr.user_id} ${String(e)}`); }
       }
 
       // ---------- (2) BILLS / PIUTANG ----------

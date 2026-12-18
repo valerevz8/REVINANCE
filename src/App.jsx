@@ -16,6 +16,7 @@ import { monthKey, addMonthsISO, budgetCycle, isoDayNum, isoAddDays, getWeekBoun
 import { CURRENCY_META, CURRENCY_CODES, isCcy, roundCcy, fmtRp, fmtMoney, fmtNumber, parseFormattedNumber, cleanDecimalInput, PCT_CAP, fmtPctCapped, fmtRate, clamp01 } from './lib/money.js';
 import { cardFeeDefaults, CARD_TENORS, cardFeeCalc, monthlyRatePct, calcInstallmentMonthly, calcInstallmentPrincipal, etaFromDeposits, etaMonthPace, buildUpcomingList, buildUpcomingReceivables } from './lib/debts.js';
 import { CARD_PAY_CAT, isCardPay, isSpendTx, dailySpentOf, groceryFix } from './lib/transactions.js';
+import { computeWeeklyRecap, recapEndFor, recapCardWindow } from './lib/recap.js';
 import { STMT_PROFILES, csvToRows, detectStmtColumns, guessStmtCategory, stmtRowsToTx } from './lib/statement.js';
 
 const REVELECT_LOGO = "data:image/png;base64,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";
@@ -849,6 +850,7 @@ const PRO_STR = {
     lockTravel: 'Travel Mode khusus Pro', lockTravelDesc: 'Rencanakan perjalanan, atur anggaran, dan pantau pengeluaran per trip dengan Pro. Data trip yang sudah ada tetap aman.',
     lockPdf: 'Unduh PDF khusus Pro', lockPdfDesc: 'Laporan PDF bulanan dan periode tersedia di Pro. Ringkasan di layar tetap gratis.',
     lockPortfolio: 'Portofolio Investasi khusus Pro', lockPortfolioDesc: 'Pantau semua investasi kamu di satu tempat: nilai sekarang, untung/rugi, dan performa dengan Pro. Transaksi yang sudah ada tetap aman.',
+    teaserKicker: 'Insight untukmu', teaserOne: 'Angka lengkap dan langkah yang disarankan ada di Analitik Lanjutan (Pro).', teaserMore: (n) => `Angka lengkap, langkah yang disarankan, dan ${n} insight lainnya ada di Analitik Lanjutan (Pro).`,
     advName: 'Analitik Lanjutan', lockAdv: 'Analitik Lanjutan khusus Pro', lockAdvDesc: 'Bandingkan periode, lihat tren pengeluaran, dan dapatkan insight perilaku dengan Pro.',
     lockCcy: 'Multi-mata uang penuh khusus Pro', lockCcyDesc: 'Free mendukung IDR dan USD. Data lama dalam mata uang lain tetap tersimpan dan terbaca.',
     reviProTitle: 'Pertanyaan ini butuh Revi Lanjutan', reviProBody: 'Menjawabnya perlu data multi-periode, budget, utang/piutang, tujuan, atau portofolio. Itu fitur Pro — tidak ada kredit yang dipakai untuk pertanyaan ini.',
@@ -894,6 +896,7 @@ const PRO_STR = {
     lockTravel: 'Travel Mode is Pro', lockTravelDesc: 'Plan trips, set budgets and track per-trip spending with Pro. Trips you already saved stay safe.',
     lockPdf: 'PDF downloads are Pro', lockPdfDesc: 'Monthly and period PDF reports are part of Pro. On-screen summaries stay free.',
     lockPortfolio: 'Investment Portfolio is Pro', lockPortfolioDesc: 'Track all your investments in one place: current value, gain/loss and performance with Pro. Your existing records stay safe.',
+    teaserKicker: 'An insight for you', teaserOne: 'The full numbers and the suggested next step are in Advanced Analytics (Pro).', teaserMore: (n) => `The full numbers, the suggested next step and ${n} more insights are in Advanced Analytics (Pro).`,
     advName: 'Advanced Analytics', lockAdv: 'Advanced Analytics is Pro', lockAdvDesc: 'Compare periods, see spending trends and get behavior insights with Pro.',
     lockCcy: 'Full multi-currency is Pro', lockCcyDesc: 'Free supports IDR and USD. Existing data in other currencies stays saved and readable.',
     reviProTitle: 'This question needs Advanced Revi', reviProBody: 'Answering it needs multi-period data, budgets, debts/receivables, goals or portfolio. That is a Pro feature — no credit was used for this question.',
@@ -3066,6 +3069,43 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     setTrialToast(msg); const tm = setTimeout(() => setTrialToast(null), 7000); return () => clearTimeout(tm);
   }, [subInfo?.trialNotice]); // eslint-disable-line react-hooks/exhaustive-deps
   const [upsellOpen, setUpsellOpen] = useState(false);
+  // ---- Weekly recap: opened from the Home card (Sunday 15:00 - Monday), from the Sunday push (?recap=YYYY-MM-DD) or a push tap while open.
+  const [recapEnd, setRecapEnd] = useState(null);
+  const [recapSeen, setRecapSeen] = useState(() => { try { return localStorage.getItem(`rv_recap_seen_${userId}`) || ''; } catch { return ''; } });
+  useEffect(() => {
+    const fromUrl = (search) => { try { const v = new URLSearchParams(search).get('recap'); return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; } catch { return null; } };
+    const v = fromUrl(window.location.search);
+    if (v) { setRecapEnd(recapEndFor(v)); try { const u = new URL(window.location.href); u.searchParams.delete('recap'); window.history.replaceState({}, '', u.pathname + (u.search || '') + u.hash); } catch (e) { /* ignore */ } }
+    const onMsg = (e) => { const d = e && e.data; if (d && d.type === 'rv-open' && typeof d.url === 'string') { const r = fromUrl(d.url.split('?')[1] ? '?' + d.url.split('?')[1] : ''); if (r) setRecapEnd(recapEndFor(r)); } };
+    try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', onMsg); } catch (e) { /* ignore */ }
+    return () => { try { navigator.serviceWorker && navigator.serviceWorker.removeEventListener('message', onMsg); } catch (e) { /* ignore */ } };
+  }, []);
+  function buildRecap(endISO) {
+    const today = todayISO();
+    const cyc = budgetCycle(today, budgetResetDay);
+    const spentBy = {};
+    transactions.filter(tx => isSpendTx(tx) && tx.date >= cyc.from && tx.date <= cyc.to).forEach(tx => { const k = tx.category || 'other_expense'; spentBy[k] = (spentBy[k] || 0) + Number(tx.amount || 0); });
+    const budgetRows = Object.keys(budgets || {}).filter(k => Number(budgets[k]) > 0).map(k => ({ key: k, limit: Number(budgets[k]), spent: spentBy[k] || 0 }));
+    const mk = today.slice(0, 7);
+    const monthSpentSoFar = transactions.filter(tx => isSpendTx(tx) && String(tx.date).slice(0, 7) === mk).reduce((x, tx) => x + Number(tx.amount || 0), 0);
+    const [yy, mm, dd] = today.split('-').map(Number);
+    return computeWeeklyRecap({ transactions, endISO, budgetRows, monthSpentSoFar, daysInMonth: new Date(Date.UTC(yy, mm, 0)).getUTCDate(), dayOfMonth: dd });
+  }
+  function openRecap(endISO) { setRecapEnd(endISO); setRecapSeen(endISO); try { localStorage.setItem(`rv_recap_seen_${userId}`, endISO); } catch (e) { /* ignore */ } }
+  // ---- Trial Pro ending: from 3 days before, a Home card shows what the user actually used during the trial.
+  const [trialUsage, setTrialUsage] = useState(null);
+  const [trialEndHidden, setTrialEndHidden] = useState(() => { try { return localStorage.getItem(`rv_trialend_${userId}`) === todayISO(); } catch { return false; } });
+  const trialDaysLeft = subInfo && subInfo.trialPro && subInfo.proUntil ? Math.ceil((new Date(subInfo.proUntil).getTime() - Date.now()) / 86400000) : null;
+  const trialEnding = trialDaysLeft != null && trialDaysLeft <= 3 && new Date(subInfo.proUntil).getTime() > Date.now();
+  useEffect(() => {
+    if (!trialEnding || trialUsage) return undefined; let off = false;
+    (async () => {
+      const u = { scan: 0, voice: 0, split: 0, revi: 0 };
+      try { const { data } = await supabase.from('finance_ai_usage').select('op_type').eq('user_id', userId).eq('status', 'success'); (data || []).forEach(r => { if (u[r.op_type] !== undefined) u[r.op_type]++; }); } catch (e) { /* ignore */ }
+      if (!off) setTrialUsage(u);
+    })();
+    return () => { off = true; };
+  }, [trialEnding, trialUsage, userId]);
   const [settingsKey, setSettingsKey] = useState(0);
   useEffect(() => { // any "Upgrade to Pro" button: open Settings > Account on the checkout page (billing page if already Pro)
     const h = (e) => {
@@ -4077,6 +4117,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     <div className="fc-app" data-theme={theme}>
       <style>{CSS}</style>
       {upsellOpen && !isPro && <ProUpsellModal lang={lang} onClose={() => setUpsellOpen(false)} />}
+      {recapEnd && <WeeklyRecapSheet t={t} lang={lang} isPro={isPro} recap={buildRecap(recapEnd)} onClose={() => setRecapEnd(null)} onOpenReview={() => setTab('review')} />}
       {whatsNew && <WhatsNewModal lang={lang} mode={whatsNew} onClose={closeWhatsNew} />}
       <div className="fc-toast-stack">
       {warnToast && <div className="fc-toast fc-toast-error" style={toastStyle(warnToast)} role="alert" data-testid="funds-toast">{warnToast}</div>}
@@ -4098,7 +4139,19 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
 
       <div className="fc-body fc-body-with-nav">
         {tab === 'dashboard' && (
-          <Dashboard startKey={`rv_start_done_${userId}`} onAddAccount={() => setShowAccountModal(true)} onAddTx={() => setShowFabMenu(true)} spaceName={spaceName} t={t} lang={lang} totals={totals} displayName={displayName} budgets={budgets} accounts={accounts}
+          <Dashboard topCards={(() => {
+              const out = [];
+              if (trialEnding && !trialEndHidden && trialUsage) out.push(<TrialEndCard key="trial" lang={lang} daysLeft={trialDaysLeft}
+                usage={{ ...trialUsage, fx: transactionsRaw.filter(x => x.currency && !['IDR', 'USD'].includes(x.currency)).length, trips: trips.length }}
+                onDismiss={() => { setTrialEndHidden(true); try { localStorage.setItem(`rv_trialend_${userId}`, todayISO()); } catch (e) { /* ignore */ } }} />);
+              const now = nowInTz();
+              const today = toLocalISO(now);
+              if (recapCardWindow(today, now.getHours())) {
+                const end = recapEndFor(today);
+                if (recapSeen !== end) { const r = buildRecap(end); if (r.txCount > 0) out.push(<RecapHomeCard key="recap" lang={lang} recap={r} onOpen={() => openRecap(end)} />); }
+              }
+              return out;
+            })()} startKey={`rv_start_done_${userId}`} onAddAccount={() => setShowAccountModal(true)} onAddTx={() => setShowFabMenu(true)} spaceName={spaceName} t={t} lang={lang} totals={totals} displayName={displayName} budgets={budgets} accounts={accounts}
             recurringItems={recurringItems} debts={debts} monthlyRows={monthlyRows} onViewAnalytics={() => setTab('charts')}
             onViewTransactions={() => setTab('transactions')} onMarkPaid={markUpcomingPaid} onOpenDebtPay={openDebtPayPrompt}
             receivables={receivables} onOpenReceivablePay={(item) => setPayReceivablePrompt(receivables.find(r => r.id === item.receivableId) || null)}
@@ -4156,7 +4209,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
             {analyticsSubTab === 'charts' ? <Charts t={t} totals={totals} lang={lang} transactions={transactions} weekStart={weekStart} /> : analyticsSubTab === 'habit' ? <HabitPanel lang={lang} transactions={transactionsRaw} joinedAt={session?.user?.created_at} weekStart={weekStart} /> : <MonthlyReport isPro={isPro} t={t} lang={lang} rows={monthlyRows} transactions={transactions} debts={debts} receivables={receivables} accounts={accounts} investBudgets={investBudgets} savingGoals={savingGoals} selectedMonth={selectedMonth} />}
             {analyticsSubTab === 'charts' && <div className="fc-adv-zone">{(isPro
               ? <AdvancedAnalytics t={t} lang={lang} transactions={transactions} monthlyRows={monthlyRows} selectedMonth={selectedMonth} accounts={accounts} debts={debts} weekStart={weekStart} onOpenTransactions={() => setTab('transactions')} />
-              : <ProLock lang={lang} kind="Adv" compact />)}</div>}
+              : <AdvancedAnalytics teaser t={t} lang={lang} transactions={transactions} monthlyRows={monthlyRows} selectedMonth={selectedMonth} accounts={accounts} debts={debts} weekStart={weekStart} />)}</div>}
             {analyticsSubTab !== 'habit' && <AskReviButton t={t} lang={lang} userId={userId} reviApi={{ isPro, budgets: budgetsRaw, invest: investBudgetsRaw, onApply: applyReviActions }} snapshot={buildReviSnapshot({
               month: monthLabel,
               income: totals.income, expense: totals.expense, debtPaid: totals.debtPaid, invested: totals.invested, investable: totals.investable,
@@ -5243,7 +5296,7 @@ function computeAdvancedV2({ transactions = [], monthlyRows = [], selectedMonth,
     cells, firstWeekday: cells.length ? cells[0].dow : 0, wdwe, freq, savCons, six, streak, consistency, buffer, debtBurden, insights: ins.slice(0, 4), fxMissing: cur.fxMissing + prev.fxMissing };
 }
 
-function AdvancedAnalytics({ t, lang, transactions, monthlyRows, selectedMonth, accounts, debts, weekStart, onOpenTransactions }) {
+function AdvancedAnalytics({ t, lang, transactions, monthlyRows, selectedMonth, accounts, debts, weekStart, onOpenTransactions, teaser }) {
   const S = proStr(lang);
   const todayISO = toLocalISO(nowInTz());
   const a = useMemo(() => computeAdvancedV2({ transactions, monthlyRows, selectedMonth, todayISO, accounts, debts, weekStart }), [transactions, monthlyRows, selectedMonth, todayISO, accounts, debts, weekStart]); // eslint-disable-line
@@ -5495,6 +5548,24 @@ function AdvancedAnalytics({ t, lang, transactions, monthlyRows, selectedMonth, 
       default: return [S.a2InsGoodT, S.a2InsGoodD(sMoney(d.inc.abs), sMoney(d.exp.abs)), null];
     }
   };
+  // Free: one real insight from the user's own numbers. The headline is shown, the numbers and the next step stay locked.
+  if (teaser) {
+    if (!a.insights.length) return <ProLock lang={lang} kind="Adv" compact />;
+    const [title, detail, action] = insText(a.insights[0]);
+    const i0 = a.insights[0];
+    return (
+      <section className="fc-card fc-adv-sec fc-adv-teaser" data-testid="adv-teaser">
+        <div className="fc-recap-tipt"><Lock size={13} aria-hidden="true" /> {S.teaserKicker}</div>
+        <div className={`fc-adv-ins fc-adv-ins-${i0.tone}`} style={{ marginTop: 10 }}>
+          <div className="fc-adv-ins-title"><span aria-hidden="true">{i0.tone === 'bad' ? '⚠' : i0.tone === 'good' ? '✓' : 'ℹ'}</span> {title}</div>
+          <div className="fc-adv-ins-text fc-recap-blur" aria-hidden="true">{detail}</div>
+          {action && <div className="fc-adv-ins-act fc-recap-blur" aria-hidden="true"><b>{S.a2Next}:</b> {action}</div>}
+        </div>
+        <div className="fc-field-note" style={{ margin: '10px 0 12px' }}>{a.insights.length > 1 ? S.teaserMore(a.insights.length - 1) : S.teaserOne}</div>
+        <button type="button" className="fc-btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openUpgrade()}>{S.upgrade}</button>
+      </section>
+    );
+  }
   const insightSection = (
     <section className="fc-card fc-adv-sec" data-testid="adv-insights" aria-labelledby="adv-h-ins">
       <h3 id="adv-h-ins" className="fc-adv-h">{S.a2SecIns}</h3>
@@ -5650,6 +5721,142 @@ function HomeModeSwitch({ lang, mode, onChange, proLocked }) {
   );
 }
 
+// ============================ WEEKLY RECAP + TRIAL END ============================
+const RECAP_STR = {
+  id: {
+    title: 'Rekap Mingguan', ready: 'Rekap minggu kamu sudah siap', spent: 'Pengeluaran', txs: (n) => `${n} transaksi`,
+    vsLess: (p) => `${p}% lebih hemat dari minggu lalu`, vsMore: (p) => `${p}% lebih boros dari minggu lalu`, vsSame: 'Sama seperti minggu lalu', vsNone: 'Perbandingan muncul setelah ada data minggu lalu yang lengkap.',
+    topCat: 'Kategori terbesar', share: (p) => `${p}% dari pengeluaran`, noSpend: 'Hari tanpa belanja', noSpendVal: (n) => `${n} dari 7 hari`, busiest: 'Hari paling boros', income: 'Pemasukan',
+    budget: 'Budget', budgetOver: (n) => `${n} kategori lewat batas`, budgetNear: (n) => `${n} kategori hampir habis`, budgetOk: 'Semua masih aman', budgetNone: 'Belum ada budget',
+    tipTitle: 'Tips Revi', tipLocked: 'Tips dari angka kamu sendiri khusus Pro.', tipPreview: 'Kategori kamu naik dari minggu lalu. Coba tentukan batas mingguan untuk kategori ini.',
+    tip: {
+      over: (c, n) => `Budget ${c} sudah lewat${n > 1 ? ` (dan ${n - 1} kategori lain)` : ''}. Tahan dulu pengeluaran di kategori ini sampai siklus budget berikutnya.`,
+      rising: (c, p, d) => `${c} naik ${p}% (${d}) dari minggu lalu. Coba tentukan batas mingguan untuk kategori ini.`,
+      near: (c) => `Budget ${c} sudah terpakai lebih dari 80%. Pelan-pelan dulu sampai siklus budget reset.`,
+      nospend: (n) => `${n} hari tanpa belanja minggu ini. Pertahankan, ini cara paling gampang untuk nabung.`,
+      pace: (d, m) => `Rata-rata ${d} per hari. Kalau ritmenya sama, pengeluaran bulan ini sekitar ${m}.`,
+    },
+    empty: 'Belum ada transaksi minggu ini. Catat pengeluaranmu supaya rekap minggu depan lebih berguna.',
+    seeReview: 'Lihat di Review', close: 'Tutup', upgrade: 'Buka dengan Pro',
+  },
+  en: {
+    title: 'Weekly Recap', ready: 'Your weekly recap is ready', spent: 'Spending', txs: (n) => `${n} transaction${n === 1 ? '' : 's'}`,
+    vsLess: (p) => `${p}% less than last week`, vsMore: (p) => `${p}% more than last week`, vsSame: 'Same as last week', vsNone: 'A comparison appears once last week is fully recorded.',
+    topCat: 'Top category', share: (p) => `${p}% of spending`, noSpend: 'No-spend days', noSpendVal: (n) => `${n} of 7 days`, busiest: 'Biggest day', income: 'Income',
+    budget: 'Budgets', budgetOver: (n) => `${n} over the limit`, budgetNear: (n) => `${n} almost used up`, budgetOk: 'All within limits', budgetNone: 'No budgets yet',
+    tipTitle: 'Revi tip', tipLocked: 'Tips from your own numbers are a Pro feature.', tipPreview: 'One of your categories went up versus last week. Try a weekly limit for it.',
+    tip: {
+      over: (c, n) => `Your ${c} budget is over${n > 1 ? ` (plus ${n - 1} more)` : ''}. Hold off on this category until the next budget cycle.`,
+      rising: (c, p, d) => `${c} went up ${p}% (${d}) versus last week. Try a weekly limit for this category.`,
+      near: (c) => `Your ${c} budget is over 80% used. Slow down until it resets.`,
+      nospend: (n) => `${n} no-spend days this week. Keep it up, it is the easiest way to save.`,
+      pace: (d, m) => `About ${d} a day. At this pace you will spend around ${m} this month.`,
+    },
+    empty: 'No transactions this week yet. Log your spending so next week\'s recap is more useful.',
+    seeReview: 'Open Review', close: 'Close', upgrade: 'Unlock with Pro',
+  },
+};
+function recapRange(r, lang) {
+  const loc = lang === 'id' ? 'id-ID' : 'en-US';
+  const f = (iso, opts) => new Date(`${iso}T12:00:00`).toLocaleDateString(loc, opts);
+  const sameMonth = r.from.slice(0, 7) === r.to.slice(0, 7);
+  return sameMonth ? `${f(r.from, { day: 'numeric' })}–${f(r.to, { day: 'numeric', month: 'short' })}` : `${f(r.from, { day: 'numeric', month: 'short' })} – ${f(r.to, { day: 'numeric', month: 'short' })}`;
+}
+function recapTipText(tip, R, cat, lang) {
+  if (!tip) return null;
+  if (tip.id === 'over') return R.tip.over(cat(tip.cat), tip.n);
+  if (tip.id === 'rising') return R.tip.rising(cat(tip.cat), Math.round(tip.pct), fmtIDR(tip.delta));
+  if (tip.id === 'near') return R.tip.near(cat(tip.cat));
+  if (tip.id === 'nospend') return R.tip.nospend(tip.n);
+  return R.tip.pace(fmtIDR(Math.round(tip.perDay)), fmtIDR(Math.round(tip.monthEst)));
+}
+function WeeklyRecapSheet({ t, lang, recap: r, isPro, onClose, onOpenReview }) {
+  const R = RECAP_STR[lang] || RECAP_STR.en;
+  const cat = (k) => (t.categories && t.categories[k]) || k;
+  const loc = lang === 'id' ? 'id-ID' : 'en-US';
+  const max = Math.max(1, ...r.days.map(d => d.spent));
+  const pctAbs = r.pct == null ? null : Math.round(Math.abs(r.pct));
+  const vs = r.pct == null ? R.vsNone : pctAbs === 0 ? R.vsSame : r.pct < 0 ? R.vsLess(pctAbs) : R.vsMore(pctAbs);
+  const tip = recapTipText(r.tip, R, cat, lang);
+  return (
+    <div className="fc-modal-backdrop" style={{ zIndex: 1300 }} onClick={onClose} data-testid="recap-sheet">
+      <div className="fc-modal fc-recap" role="dialog" aria-label={R.title} onClick={(e) => e.stopPropagation()}>
+        <div className="fc-modal-header"><span>{R.title}</span><button type="button" className="fc-icon-btn" onClick={onClose} aria-label={R.close}><X size={16} /></button></div>
+        <div className="fc-recap-range">{recapRange(r, lang)}</div>
+        {r.txCount === 0 ? <div className="fc-field-note" data-testid="recap-empty">{R.empty}</div> : (<>
+          <div className="fc-recap-hero">
+            <div className="fc-recap-lbl">{R.spent}</div>
+            <div className="fc-recap-amt" data-testid="recap-spent">{fmtIDR(r.spent)}</div>
+            <div className={`fc-recap-vs${r.pct == null ? ' none' : r.pct < 0 ? ' good' : r.pct > 0 ? ' bad' : ''}`} data-testid="recap-vs">{vs}</div>
+          </div>
+          <div className="fc-recap-bars" role="img" aria-label={r.days.map(d => `${new Date(`${d.date}T12:00:00`).toLocaleDateString(loc, { weekday: 'short' })} ${fmtIDR(d.spent)}`).join(', ')}>
+            {r.days.map(d => (
+              <div key={d.date} className="fc-recap-bar">
+                <div className="fc-recap-barfill"><span style={{ height: `${d.spent > 0 ? Math.max(6, (d.spent / max) * 100) : 0}%` }} className={r.busiest && r.busiest.date === d.date ? 'top' : ''} /></div>
+                <div className="fc-recap-day">{new Date(`${d.date}T12:00:00`).toLocaleDateString(loc, { weekday: 'narrow' })}</div>
+              </div>
+            ))}
+          </div>
+          <div className="fc-recap-rows">
+            {r.topCat && <div className="fc-recap-row"><span>{R.topCat}</span><span><b>{cat(r.topCat.key)}</b> · {fmtIDR(r.topCat.amount)}<em>{R.share(Math.round(r.topCat.share))}</em></span></div>}
+            <div className="fc-recap-row"><span>{R.noSpend}</span><span><b>{R.noSpendVal(r.noSpendDays)}</b></span></div>
+            {r.income > 0 && <div className="fc-recap-row"><span>{R.income}</span><span><b>{fmtIDR(r.income)}</b></span></div>}
+            <div className="fc-recap-row"><span>{R.budget}</span><span><b>{!r.budgetsSet ? R.budgetNone : r.over.length ? R.budgetOver(r.over.length) : r.near.length ? R.budgetNear(r.near.length) : R.budgetOk}</b></span></div>
+          </div>
+          {tip && (isPro ? (
+            <div className="fc-recap-tip" data-testid="recap-tip"><div className="fc-recap-tipt">✦ {R.tipTitle}</div><div>{tip}</div></div>
+          ) : (
+            <div className="fc-recap-tip locked" data-testid="recap-tip-locked">
+              <div className="fc-recap-tipt"><Lock size={13} aria-hidden="true" /> {R.tipTitle}</div>
+              <div className="fc-recap-blur" aria-hidden="true">{R.tipPreview}</div>
+              <div className="fc-field-note">{R.tipLocked}</div>
+              <button type="button" className="fc-btn-primary" style={{ justifyContent: 'center' }} onClick={() => { onClose(); openUpgrade(); }}>{R.upgrade}</button>
+            </div>
+          ))}
+        </>)}
+        <div className="fc-recap-foot">
+          {r.txCount > 0 && <button type="button" className="fc-btn-ghost" onClick={() => { onClose(); onOpenReview(); }}>{R.seeReview}</button>}
+          <button type="button" className="fc-btn-primary" style={{ justifyContent: 'center' }} onClick={onClose}>{R.close}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+function RecapHomeCard({ lang, recap, onOpen }) {
+  const R = RECAP_STR[lang] || RECAP_STR.en;
+  return (
+    <button type="button" className="fc-recap-card" onClick={onOpen} data-testid="recap-card">
+      <span className="fc-recap-cardi" aria-hidden="true"><BarChart3 size={18} /></span>
+      <span className="fc-recap-cardt"><span className="fc-recap-cardh">{R.ready}</span><span className="fc-recap-cards">{recapRange(recap, lang)} · {fmtIDR(recap.spent)}</span></span>
+      <ChevronRight size={16} className="fc-start-chev" />
+    </button>
+  );
+}
+const TRIAL_END_STR = {
+  id: { title: (n) => (n <= 0 ? 'Trial Pro kamu berakhir hari ini' : n === 1 ? 'Trial Pro kamu berakhir besok' : `Trial Pro kamu berakhir ${n} hari lagi`), intro: 'Selama trial, kamu sudah memakai:',
+    scan: (n) => `${n} struk discan`, voice: (n) => `${n} input suara`, split: (n) => `${n} split bill`, revi: (n) => `${n} pertanyaan ke Revi`, fx: (n) => `${n} transaksi mata uang asing`, trips: (n) => `${n} trip di Travel Mode`,
+    after: 'Setelah trial berakhir, fitur ini kembali ke batas Free. Semua data kamu tetap aman.', cta: 'Lanjut Pro', later: 'Nanti' },
+  en: { title: (n) => (n <= 0 ? 'Your Pro trial ends today' : n === 1 ? 'Your Pro trial ends tomorrow' : `Your Pro trial ends in ${n} days`), intro: 'During your trial you used:',
+    scan: (n) => `${n} receipts scanned`, voice: (n) => `${n} voice entries`, split: (n) => `${n} split bills`, revi: (n) => `${n} questions to Revi`, fx: (n) => `${n} foreign-currency transactions`, trips: (n) => `${n} trips in Travel Mode`,
+    after: 'After the trial these features go back to the Free limits. All your data stays safe.', cta: 'Keep Pro', later: 'Later' },
+};
+function TrialEndCard({ lang, daysLeft, usage, onDismiss }) {
+  const S = TRIAL_END_STR[lang] || TRIAL_END_STR.en;
+  const items = ['scan', 'voice', 'split', 'revi', 'fx', 'trips'].filter(k => (usage[k] || 0) > 0);
+  return (
+    <div className="fc-start fc-trialend" data-testid="trial-end-card">
+      <div className="fc-start-head"><div className="fc-start-title">✦ {S.title(daysLeft)}</div></div>
+      {items.length > 0 && <><div className="fc-start-sub" style={{ marginTop: 8 }}>{S.intro}</div>
+        <ul className="fc-trialend-list">{items.map(k => <li key={k}><Check size={13} strokeWidth={3} /> {S[k](usage[k])}</li>)}</ul></>}
+      <div className="fc-start-sub" style={{ margin: '8px 0 12px' }}>{S.after}</div>
+      <div className="fc-trialend-btns">
+        <button type="button" className="fc-btn-ghost" onClick={onDismiss} data-testid="trial-end-later">{S.later}</button>
+        <button type="button" className="fc-btn-primary" style={{ justifyContent: 'center' }} onClick={() => openUpgrade()}>{S.cta}</button>
+      </div>
+    </div>
+  );
+}
+
 // First-week checklist on Home: account -> 3 transactions -> 1 budget. Shown until all three are done or the user hides it;
 // remembered per user on this device, so a finished checklist never comes back.
 function StartChecklist({ t, storageKey, accounts, transactions, budgets, onAddAccount, onAddTx, onEditBudget }) {
@@ -5697,7 +5904,7 @@ function StartChecklist({ t, storageKey, accounts, transactions, budgets, onAddA
   );
 }
 
-function Dashboard({ startKey, onAddAccount, onAddTx, recurringInHome = true, spaceName, homeMode, onHomeMode, dailyBudget = 0, onOpenDailyBudget, travelNode, t, lang, totals, displayName, budgets, accounts, recurringItems, debts, monthlyRows, onViewAnalytics, onViewTransactions, onMarkPaid, onOpenDebtPay, receivables, onOpenReceivablePay, transactions, monthTx, selectedMonth, onEditBudget, weekStart, budgetResetDay = 1 }) {
+function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome = true, spaceName, homeMode, onHomeMode, dailyBudget = 0, onOpenDailyBudget, travelNode, t, lang, totals, displayName, budgets, accounts, recurringItems, debts, monthlyRows, onViewAnalytics, onViewTransactions, onMarkPaid, onOpenDebtPay, receivables, onOpenReceivablePay, transactions, monthTx, selectedMonth, onEditBudget, weekStart, budgetResetDay = 1 }) {
   const now = nowInTz();
   const today = todayISO();
   const [heroPin, setHeroPin] = useState(() => { try { return localStorage.getItem('rv_hero_pin') === '1' ? 1 : 0; } catch { return 0; } });
@@ -5936,6 +6143,7 @@ function Dashboard({ startKey, onAddAccount, onAddTx, recurringInHome = true, sp
     <div className="fc-dashboard">
       <div className="fc-greeting">{greeting}</div>
       <HomeModeSwitch lang={lang} mode={homeMode || 'daily'} onChange={onHomeMode || (() => {})} proLocked={!APP_PRO} />
+      {homeMode !== 'travel' && topCards}
       {homeMode !== 'travel' && startKey && <StartChecklist t={t} storageKey={startKey} accounts={accounts} transactions={transactions} budgets={budgets} onAddAccount={onAddAccount} onAddTx={onAddTx} onEditBudget={onEditBudget} />}
 
       {homeMode === 'travel' ? travelNode : isEmpty ? (
@@ -9776,6 +9984,7 @@ const RM_STR = {
     unsupported: 'Browser ini belum mendukung notifikasi push.', iosHint: 'Di iPhone, buka lewat Safari lalu tap Bagikan > Tambahkan ke Layar Utama, buka app dari ikon itu, baru aktifkan notifikasi.',
     denied: 'Izin notifikasi ditolak. Aktifkan lewat Pengaturan perangkat untuk app ini.', swFail: 'Layanan notifikasi belum siap. Tutup lalu buka ulang app, lalu coba lagi.',
     help: 'Pengingat dikirim sekali per tagihan/piutang pada jam yang kamu pilih.', tzNote: 'Zona waktu',
+    recap: 'Rekap mingguan', recapHelp: 'Tiap Minggu jam 19.00 kamu dapat ringkasan pengeluaran minggu itu. Dikirim hanya kalau ada catatan di minggu tersebut.',
     habit: 'Pengingat harian', habitHelp: 'Dapat pengingat tiap hari pada jam pilihanmu kalau kamu belum mencatat pemasukan/pengeluaran. Kalau sudah ada catatan hari itu, pengingat tidak dikirim. Bersifat opsional.', habitTime: 'Jam pengingat harian', habitNeedDevice: 'Aktifkan notifikasi di perangkat ini supaya pengingat bisa masuk.',
   },
   en: {
@@ -9786,6 +9995,7 @@ const RM_STR = {
     unsupported: 'This browser does not support push notifications yet.', iosHint: 'On iPhone, open the app in Safari, tap Share > Add to Home Screen, open it from that icon, then enable notifications.',
     denied: 'Notification permission was denied. Enable it in the device settings for this app.', swFail: 'The notification service is not ready. Close and reopen the app, then try again.',
     help: 'A reminder is sent once per bill/receivable at the time you choose.', tzNote: 'Time zone',
+    recap: 'Weekly recap', recapHelp: 'Every Sunday at 7 PM you get a summary of that week\'s spending. Sent only if you logged something that week.',
     habit: 'Daily reminder', habitHelp: 'Get a reminder every day at your chosen time if you have not logged any income/expense yet. If you already logged something that day, nothing is sent. Completely optional.', habitTime: 'Daily reminder time', habitNeedDevice: 'Turn on notifications on this device so the reminder can reach you.',
   },
 };
@@ -9805,6 +10015,7 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
   const [time, setTime] = useState('08:00');
   const [habit, setHabit] = useState(false);
   const [habitTime, setHabitTime] = useState('20:00');
+  const [recap, setRecap] = useState(true);
   const [deviceOn, setDeviceOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ text: '', bad: false });
@@ -9816,7 +10027,7 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
     (async () => {
       const { data, error: loadErr } = await supabase.from('finance_notification_prefs').select('*').eq('user_id', userId).maybeSingle();
       if (loadErr) { console.error('reminders load failed:', loadErr); if (alive) { setLoadFailed(true); setMsg({ text: S.loadFail, bad: true }); } } // never let defaults overwrite saved prefs
-      if (alive && data) { setBills(!!data.bills_enabled); setPiutang(!!data.piutang_enabled); setOffsets(data.offsets || []); setTime(String(data.notify_time || '08:00').slice(0, 5)); setHabit(!!data.habit_enabled); setHabitTime(String(data.habit_time || '20:00').slice(0, 5)); }
+      if (alive && data) { setBills(!!data.bills_enabled); setPiutang(!!data.piutang_enabled); setOffsets(data.offsets || []); setTime(String(data.notify_time || '08:00').slice(0, 5)); setHabit(!!data.habit_enabled); setHabitTime(String(data.habit_time || '20:00').slice(0, 5)); setRecap(data.weekly_recap !== false); }
       try {
         if (rmSupported() && Notification.permission === 'granted') {
           const reg = await rmTimeout(navigator.serviceWorker.getRegistration(), 5000, 'init'); // the PWA service worker (vite-plugin-pwa)
@@ -9833,7 +10044,7 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
 
   const persistPrefs = (o = {}) => supabase.from('finance_notification_prefs').upsert({
     user_id: userId, bills_enabled: bills, piutang_enabled: piutang, offsets: RM_OFFSETS.filter(o => offsets.includes(o)),
-    notify_time: `${time}:00`, habit_enabled: o.habit !== undefined ? o.habit : habit, habit_time: `${habitTime}:00`, tz, lang, updated_at: new Date().toISOString(),
+    notify_time: `${time}:00`, habit_enabled: o.habit !== undefined ? o.habit : habit, habit_time: `${habitTime}:00`, weekly_recap: o.recap !== undefined ? o.recap : recap, tz, lang, updated_at: new Date().toISOString(),
   }, { onConflict: 'user_id' });
   async function save() {
     if (loadFailed) { setMsg({ text: S.loadFail, bad: true }); return; }
@@ -9854,7 +10065,7 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
     try {
       let perm = Notification.permission;
       if (perm === 'default') perm = await rmTimeout(Notification.requestPermission(), 60000, 'izin');
-      if (perm !== 'granted') { if (o.habit) setHabit(false); setMsg({ text: S.denied, bad: true }); setBusy(false); return; }
+      if (perm !== 'granted') { if (o.habit) setHabit(false); if (o.recap) setRecap(false); setMsg({ text: S.denied, bad: true }); setBusy(false); return; }
       step = 'service-worker';
       let reg;
       try {
@@ -9862,7 +10073,7 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
         reg = await navigator.serviceWorker.getRegistration();
         if (!reg) { await navigator.serviceWorker.register('/sw.js'); }
         reg = await rmTimeout(navigator.serviceWorker.ready, 8000, 'service-worker');
-      } catch (e) { console.error('sw register failed:', e); setMsg({ text: `${S.swFail} (${step})`, bad: true }); if (o.habit) setHabit(false); setBusy(false); return; }
+      } catch (e) { console.error('sw register failed:', e); setMsg({ text: `${S.swFail} (${step})`, bad: true }); if (o.habit) setHabit(false); if (o.recap) setRecap(false); setBusy(false); return; }
       step = 'langganan';
       let sub = await rmTimeout(reg.pushManager.getSubscription(), 5000, 'langganan');
       if (!sub) {
@@ -9880,9 +10091,9 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
       setDeviceOn(true);
       if (loadFailed) { setMsg({ text: S.loadFail, bad: true }); setBusy(false); return; } // device is on, but saved prefs were not read: do not overwrite them
       const pe = await rmTimeout(persistPrefs(o), 12000, 'simpan'); // the server only reminds users who have saved preferences
-      if (pe.error) { console.error('save reminders failed:', pe.error); if (o.habit) setHabit(false); setMsg({ text: S.saveFail, bad: true }); }
+      if (pe.error) { console.error('save reminders failed:', pe.error); if (o.habit) setHabit(false); if (o.recap) setRecap(false); setMsg({ text: S.saveFail, bad: true }); }
       else { setMsg({ text: S.enabledMsg, bad: false }); rvSaved(); }
-    } catch (e) { console.error('enable push failed:', step, e); if (o.habit) setHabit(false); setMsg({ text: `${rmIsIos() && !rmSupported() ? S.iosHint : S.saveFail} (${step})`, bad: true }); }
+    } catch (e) { console.error('enable push failed:', step, e); if (o.habit) setHabit(false); if (o.recap) setRecap(false); setMsg({ text: `${rmIsIos() && !rmSupported() ? S.iosHint : S.saveFail} (${step})`, bad: true }); }
     setBusy(false);
   }
 
@@ -9918,6 +10129,13 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
             )}
           </div>
           <div className="fc-sheet-help"><div>{S.habitHelp}</div></div>
+          <div className="fc-sheet-group" data-testid="recap-reminder">
+            <div className="fc-sheet-row">
+              <span className="fc-sheet-lbl">{S.recap}</span>
+              <button type="button" data-testid="recap-toggle" className={`fc-toggle-switch ${recap ? 'fc-toggle-switch-on' : ''}`} onClick={() => { const nv = !recap; setRecap(nv); if (nv && !deviceOn) { setMsg({ text: S.habitNeedDevice, bad: false }); enableDevice({ recap: true }); } }} aria-pressed={recap}><span className="fc-toggle-switch-dot" /></button>
+            </div>
+          </div>
+          <div className="fc-sheet-help"><div>{S.recapHelp}</div></div>
           <div className="fc-sheet-group">
             <div className="fc-sheet-row">
               <span className="fc-sheet-lbl">{S.bills}</span>
@@ -14730,6 +14948,43 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .fc-start-sub { font-size: 12.5px; line-height: 1.4; color: var(--fc-text-dim); }
 .fc-start-chev { flex-shrink: 0; color: var(--fc-text-dim); }
 .fc-start-done { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.fc-trialend { padding-bottom: 14px; }
+.fc-trialend-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--fc-text); }
+.fc-trialend-list li { display: flex; align-items: center; gap: 8px; }
+.fc-trialend-list svg { color: var(--fc-gold-bright); flex-shrink: 0; }
+.fc-trialend-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.fc-trialend-btns button { justify-content: center; padding: 11px 0; border-radius: 14px; font-size: 14px; }
+.fc-recap-card { display: flex; align-items: center; gap: 12px; width: 100%; margin: 14px 0 4px; padding: 14px 16px; border-radius: 22px; border: 1px solid var(--fc-border); background: var(--fc-surface2); color: var(--fc-text); font: inherit; text-align: left; cursor: pointer; }
+.fc-recap-cardi { flex-shrink: 0; width: 36px; height: 36px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--fc-surface); color: var(--fc-gold-bright); border: 1px solid var(--fc-border); }
+.fc-recap-cardt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.fc-recap-cardh { font-size: 14.5px; font-weight: 700; }
+.fc-recap-cards { font-size: 12.5px; color: var(--fc-text-dim); }
+.fc-recap { gap: 14px; max-width: 400px; }
+.fc-recap-range { font-size: 13px; color: var(--fc-text-dim); margin-top: -8px; }
+.fc-recap-hero { display: flex; flex-direction: column; gap: 4px; }
+.fc-recap-lbl { font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--fc-text-dim); }
+.fc-recap-amt { font-size: 32px; font-weight: 700; color: var(--fc-text); letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.fc-recap-vs { font-size: 13px; font-weight: 600; color: var(--fc-text-dim); }
+.fc-recap-vs.good { color: #7c9a72; } .fc-recap-vs.bad { color: #c9645c; } .fc-recap-vs.none { font-weight: 400; }
+.fc-recap-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 96px; padding: 4px 2px 0; }
+.fc-recap-bar { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
+.fc-recap-barfill { flex: 1; width: 100%; max-width: 26px; border-radius: 8px; background: var(--fc-surface2); display: flex; align-items: flex-end; overflow: hidden; }
+.fc-recap-barfill span { display: block; width: 100%; border-radius: 8px; background: var(--fc-text-dim); opacity: 0.55; }
+.fc-recap-barfill span.top { background: var(--fc-gold-bright); opacity: 1; }
+.fc-recap-day { font-size: 11px; color: var(--fc-text-dim); }
+.fc-recap-rows { display: flex; flex-direction: column; background: var(--fc-surface2); border-radius: 16px; padding: 2px 14px; }
+.fc-recap-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--fc-border); font-size: 13.5px; }
+.fc-recap-row:last-child { border-bottom: none; }
+.fc-recap-row > span:first-child { color: var(--fc-text-dim); flex-shrink: 0; }
+.fc-recap-row > span:last-child { text-align: right; min-width: 0; }
+.fc-recap-row em { display: block; font-style: normal; font-size: 11.5px; color: var(--fc-text-dim); }
+.fc-recap-tip { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; border: 1px solid var(--fc-border); font-size: 13.5px; line-height: 1.5; color: var(--fc-text); }
+.fc-recap-tipt { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; color: var(--fc-gold-bright); }
+.fc-recap-blur { filter: blur(5px); user-select: none; pointer-events: none; }
+.fc-recap-tip.locked .fc-btn-primary { margin-top: 4px; padding: 10px 0; border-radius: 14px; }
+.fc-recap-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fc-recap-foot > :only-child { grid-column: 1 / -1; }
+.fc-recap-foot button { justify-content: center; padding: 11px 0; border-radius: 14px; font-size: 14px; }
 .fc-start-donei { flex-shrink: 0; color: var(--fc-gold-bright); }
 .fc-home-empty-title { font-size: 19px; font-weight: 600; color: var(--fc-text); margin-bottom: 6px; }
 .fc-home-empty-body { font-size: 13px; color: var(--fc-text-dim); }

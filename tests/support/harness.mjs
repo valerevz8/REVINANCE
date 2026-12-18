@@ -29,11 +29,11 @@ const errs = []; console.error = (...a) => { errs.push(a.map(String).join(' ').s
 const app = await import('../.build/app.mjs');
 const fake = { DB: app.__DB };
 const React = app.__React;
-globalThis.mount = async (seed, failMap) => {
+globalThis.mount = async (seed, failMap, opts = {}) => {
   fake.DB.tables = JSON.parse(JSON.stringify(seed)); fake.DB.fail = failMap || {}; fake.DB.delays = {};
   const el = document.createElement('div'); document.body.appendChild(el);
   const root = app.__createRoot(el);
-  root.render(React.createElement(app.FinanceApp, { session: { user: { id: fake.DB.uid, email: 't@x.id' } }, theme: 'dark', onThemeChange() {}, subInfo: { status: 'active' } }));
+  root.render(React.createElement(app.FinanceApp, { session: { user: { id: fake.DB.uid, email: 't@x.id' } }, theme: 'dark', onThemeChange() {}, subInfo: opts.subInfo || { status: 'active' } }));
   for (let i = 0; i < 200 && !(w.__rv && w.__rv.loaded); i++) await new Promise((r) => setTimeout(r, 20));
   await new Promise((r) => setTimeout(r, 50));
   return { root, el, rv: () => w.__rv, db: fake.DB };
