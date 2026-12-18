@@ -21,6 +21,8 @@ import { frequentTx, chipAmount } from './lib/quick.js';
 import { splitLinkFor, readSplitHash, decodeSplit } from './lib/splitlink.js';
 import { computeRapor, raporMonthFor, raporCardWindow } from './lib/rapor.js';
 import { drawRaporCard, RAPOR_THEMES, RAPOR_LAYOUTS } from './lib/raporDraw.js';
+import { computeRank, RANKS } from './lib/rank.js';
+import { drawRankCard } from './lib/rankDraw.js';
 import { STMT_PROFILES, csvToRows, detectStmtColumns, guessStmtCategory, stmtRowsToTx } from './lib/statement.js';
 
 const REVELECT_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIoAAADICAYAAAA3F3kDAAAznElEQVR42u29aZhcV3Uu/K69zzlV1fM8aR7sllqSZSPbYGOrZMDYBsxkVWMwGDvBJIEANyS5cEniUpncL9zc3PAFSPhISEjIBYc+TrDD4Bgbu0s2tiVbsixZrXnqQa2ex+oaztl7fT/OqVZ7ACypu1Vtzvs8/diGVqlq13vWetfaawACBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECnA8YoHgcIjiJAAECnD/i8bgAgLveufrGP7x9w1YAiMViMjgZD4GJzaO9XQBA2kWsorzyLgD4VEs/BQcTEOW1NYpS1eGQYQDAlnV1HJxIQJSXYV2dRwrX1aGQZVQBAGItAVECorw2iGBol0u8/9oWECUgyssRa/GshymFFbJkIGIDovwajQJYJEQRAEghGEAgaAOizMA2380QWQwKAzCCQwmI8sstCrMRMsgAIAKBEhDlVwtaCAtAiDmgSkCUXwLX1azBEQBFwWkERHn1QXjCFaZBpvQErDFtYAIERHkFGQhMlmVKrKoNRQAgHpzNbzRRCADxq62FQYBhmAasonDpa/25WCwm/TKE3yhL80YPASkWg2hpidIWAFu2bdFC3KfZV6mv8U2TBkgQwVJsAkBHDAT7bFBk27aaNj58r2jf1i4GOup4v21zAtCB7VkgxIjHIeLxqMEc/6XWctMmmI9+65Plj379Y9WxGCQAIiIACG29btnJ//hKjK9prrwWAPL/PwBEN5ZXfDf+rmu/++VbVwB4VfZWEOGJeNTwyxMosCgFBs8VRMV99213EwlmIKkTiSQAlP7WLc3Nl69ZtKkkElmntFqXdfXKqXSuqv2p3WJiMj0wcKTmbmAwqbUmIiKlmQxDoqKkpBgYAQDEAGEDKpXS79nT0fOvjXXl+Prn3z5cHA6/qJV6dmgy/fTuvd0v/uDJY103JJLutPlpi0nbBlptWwPggCgXy3pEo3Jbe7siIg0kNQB62xV1G667bGV0SVPVOyzTeAtB1bmuQteZIXT1jfUOjqSeHxqdfObM8OSLR87kXgJwGgD5UQ9JITSBkHKcUgDo7wclARcAnj868f3nj774zCW15nWXLK+7uamm7PpFdaU3VJdHcP2Vy3FLdM1ux9WPHjre/dhfte3bSa32ODxzhXvv3WxsSyQVLVDCLDjzGAcE4lGRmPHk3ry+7rIN6xZ9cFFD1a01lcVvioQkevpG0XG8f7zz9NDPj/cM/fRgr/M0gAO/5MkmImJmjsSuW3bg4x+4dtlX/nl77Kl9PQ9EozCSSbgzfhEzEnEEYP3lSyJva6wt/eCqJbWb169uQFlJBIqpc3Ri6vFDJ/se+MYPX3oUQA4A2tpicv9+mxOJhaVnjIVEkHWxGLXatkIiqZtKUX3zW9d8qLGu/PalDZVvbqwts84MjOLJXUdSh08MPHzoxKB9OoUnAAzkv1Mi4Adbt8q/7bepLgm2PfHJr3hwhBACZWHha5wogORZNcssolGIuroYP/DAA4oZ+/Z0pfft6Ur/DXb3r1lbe+jWpYsq71x/SdP6K1qW3PW2qy+9a/2lTftPdg/d/4s9x7/b2mp35QkTa7X1QrEwC8GiUFssJlr9aOOmjfXLL1lZ98n6mrKPr15S22SZBg4cO43n9ncdPtI58J2OnswPAJw4a/LvFe3tCZFMTpPil1gUMDNKWq9fduATrdHF//zQjju+/9ih78ejUSORPGu9XivMjkYh2tuhiKZf22oswbuW1Zfdc+mKundd/6ZVqKspQ+/g+HBv/9j9h0/0fuP+5KmDAOC/vip0DVPQFiUWi0nbtlWrbatbr65fsXJp/WfKIuG7Vy2tqQiFTBw43ovn9nW+dKRz4O+ODrj/CmAyL247OkC2zTqRSGi8/rDVAIQhBcEyRPh1/D4D4GQS2guaIKJRiO3bkeudxIO9k+MPdveNRw+f7P/vG1Y3vuvaK1ZUbWxe9Omq8qK7lzRV/2PH4d6/SiSTnTM/a0CUc9YhcSQSCbW0HJXve9tlny8ttj7bWFNWVloSQVfvMJ7ec7z78ImBvzw2rL8NIE0EbN4MI5mEvgD/L0EshSA4ri49jz+vfcvl52/AiQSS3UfHk2dGUu870jmQ2NSyeGPL6qai5mV1nykvCX/0ktX1/+9Xf7Dnr23bnmyLxWShRkgFR5RpU59I4O6bL/1obWXpl0si1vKKsmJNAnjsmUPYe6T3W3s7U/cC6J9BEDVTdJ4rfH1qMmAQCKYhPYuy5WUS5XW/nG1D+aG1bImDEwn10Mmh4f/qH5384pHOwS9dc/kKq7KsuLy0KJz48m9f++HeoYkvttr2Q4VqXQophU9tsZhMJJPuDZtqV33utsv+Y2lD5b8Wha3ltVUl6dHxlPj3R1/senzn0Vv3dqZ+l4D+aBQGM8gnyIU8hTRtUZilZg0rNDvVkDagEgnoGCCJkO04nUvsOHB688NPduw91T0oBIl0aXF4zapFVQ9uu+vN/xJtqW2wbVvF41GjkDRkQRAlHocggFttW330xtW/vWn14p0VJZEPEAmnurzY3XuoN2I/uvffn9g3cNXpCfw4GoXBmBWCzFCz/nmwl6U1pZhVa2sDihkUjcLom8CO7QdGrn30mcP/tHv/iYgUwjUM6VaVF9/5rs3Nz33yPWvfn0gkXWb23HBAFCAahZFIQDNQcs+7131neUPVt0OWVWVZZra6oth48oXjxsPPHP6zfV2prUToiwFyNgkyU5XCv+sBAMs0zDn4uJxMwvWtS2p3Z+q3n+04/fnHdxw0pDRkOBzKmoaxeN2qxh9+8Y4r/4qIKAFo/xrhN5co8WjUSCbh3nTVknW//4ENTzbWlN7FTE55acQpioRCP93ekX1mb9eHTg7m/jwWg2T2Uulz8mb8ilkwQSkGAdZcfe68dYnFIDt60l/tONb/voe375vKuDpUWV6S04rdlYtq/nDbb13zyBXN1U22DRWPRo3fSKLkRet7r1707ksXVzxVVVZ0uaNct7I8LExJ5o+e2Du059Dpd3aNOG3RKAxfHOo5Pw9iaZgCfoH1XIJtG2rTJpiH+nP/eaxz4MYfPbp7cDzjWvV15TSRyrgNVaXv2Hp987MfumHVtYlk0vV1y28MUaZF6+2bV3521dLaH5UUhSscV6vK0iISguSPnnhpYNfBgRt7J/HkK1Poc/3emBnEgKMRno+/cNcuONEojIP97jMne0dvfOiR5waGJ7KyvraMMlnXrSwvXnL5JY2Pf+wdzR9JJC4eWcRFIIlotW11x9sv+crSpoq/CYdMzQxdXhqGIYV8eHvH4N7jAzeNOXhhnkmCEEBgQGkG+WezZR7+3mQSbjQK48iAs+fUmfFbHnzk+eGxtJKLGirIVaxKiiPWm9Y2fe9Tt67//RlkoTcqUaZJ8tF3rP7a0vryLzALhwEqLw1xxDLosWcPT+w90f/uwan5JwkAmBZMECTAYOh5/SLyZDk26Ow60TXynh8/tmsqowlLGsphSuKQZag1q+q+/nvv3fAnPlnkG5EoFI9GZattq9boym8srqv4jKvhCElGJGRScSSE9uePYfehvtv7xrHzYpAEAAwTlgAZUgpIYcy7W04m4W7aBPPYiPvMqZ7hjz/0yPOSrDA31JSTYRpCCsNdt6r+zz/1/g1/Ot9uaF4OIx6Neppky8r/vbyp8tM5l3NCkGFZBirKitxd+zvlviMDv39mQv100yaYF4EkBAAGmyYDQmuGaYqLIvR37YKzaRPMjjO5Bw4f74v/9PE9RmllqVtWFIY0pHAZziVLa7/8O7eu/x/zSRYxDyQxEsmke9t1K7+wqK7ijxxHO1KQKQWhsjTiHu/sN5/v6PnG0YH0NzdtgrlrF5yLpew1swEwmBmWpIuWu9i1y3NDe09n7nt+74n/2L7zsFlTU6aKQgYZgqTWcC9ZWvP/3H3z2t9LJJLufITOc0qUqE+S91275K4lDWVfAbMjDWGYhkBZSUgPjUyYO17q3LG/Z+oPYjHIXbvm393MhOO4lL/0IaIQcNGG6XAyCR2PQ5ycnLr7kfYXjx/rHjKa6ip0aXGEpCABkNu8vObvPnbTpe9LJOeeLHNGlFgMMplMujde0bB5cV3FP0jDUCSktAwD4ZCpiQi7D/SMHzuT/igRXNuemSC9ODBN73JQaQCgi31hqjsSoOFhjPcNpe96uH2fzkBwZWlEl5ZEQILIMAy9alH19268qunyRDLpzmUGd66IItraWF+1rLZhWWPVv0XCISkFwTAECUEoilj60Ik+efT06B8PjGePbt4MA3OVcT0HSMMQUgoQGKYhL/qFnA2oaBTGiVH3yRNd/V99audBo7KqVJUWWyguCglBQpeXFhVfvrrJbllcVtXWxnquvtO5eFGKR6OCiLj50sp/rqksblRaKylIGpKorMTS4+Mp86Xj/Y8d6Z36+4sV4by2wYcAGEIQHOVahfCWkkmoWAzyTC4d/8Vzh44d7R4y66vLuaw4ROGQYUDDXVxXvnrLlcu+T0TcFovRXORYZp0oUT/Cue365X+0qLb8Jsdlx5BSEohNQ2rTkHjxcG+263TqM+QdRMEU6Uj/PIgIRAUzdIkBoK8PqcGx7B898fR+ItPg8pIIl5ZEOBIxJRM5qxZX33THjWs+32rbKh6d/RzLrBIlHofYnky6b7ui7rKGmvI/ZyKXiKQQXgdneVmROj0wLg91jf5N72Tu4OZoYbicmP9PKyQNISWIBJi5YGp1bNuzKgd60w8ePnHm8RcP9RgVFcVuyJRcFA5xyDKElKa7orH8f0Yvq19/3/akO9vTt2fzxaijI0YMGEtqq/6xsjQSEgQKWVIYQiASkgBruftAz5mDPRN/EQdEMomCquKSDOkVpADCbx1ErK0wLJ7f1jo0NPWl7c8e0DlNImRKkpLIkEIIAmqrSsIbVtV/ixm0rmN2XdCsESUWiwnbttX7r13+B421pVe6mh3DkEIQMQgoK42oY11D4kTP8FcBjLZHIVBotaGG4bGECAxRUB0KNjyrcmTY3XGyc+Anezo6ZWVliUsgCBIQUkil4axoqrr2I2+79FOttq3aYjFRaEQRbW22XtcUXlJfXfJnREIRQRCIQcSWKbWrtLH/aP/A8YHc38OrTiu4inMpp3uQvcKUQoNnVWg4lfnKs7uPsiZJxRGLQ5bBliFZSiGElHpxY/mXN62paYy1tc1aFCRmyZoQEbhldVO8sixSCmYtiYQgkABTZVlEd/eNUnf/6D8AGI1GIVGAleaa2QAzpCAYpihEnqh4HHRswH266/Tg9qMnzxjVVSXKMiVFQibClilIkFpUU1p5VXPjvUTEbW0xKgiixAHRZtv6ikuq1laWhu/UDMWAzLNAEJikNA6eGEh1nkl/y7cmBdlOKRlCaw2vq7AwR8e0t3vfWf9I+hsvvHQKZiiEorDJliVhSsGmFFIxVF1VyW/ddOXy5ljM1rMhbC/4BTpiMSKAVzRUfKmstMjUgAIRiIgZ4JLisDs4mqK+oYmHM0BnLAaBAp0joiVLkPDbCQuTKcmkV0Z5dCD3k4PHz5zsGRg1y0uLtZASQghIIcFMqqIkYq1eUvGnRGBf2F48osQAadu2euvaynU1ZZEPaWYtQCYRSAoiKYiKikLyROcg+kYmvgO8bChN4RHFgek1HxOkoEJtt+UtWyABpEdGU9/bf/g0DMtgUwoyDEHsDQIytGZdVR5pjW5qXNNq2/pCq/kvjCgxLwPRVFf5pYqyiClJKOkdMoQghE3JOVfJzjNjp3pG1OOE6cbwgkK/H0Yq+FMpGNAF3Jedd90DQ6n79+4/5Y5NpqVpCGZmuEpBM5NiVpWlYau5qfrzAHjdBWqVCyGKaLVttXZ5eFlZSeSDDNIkSBIRBAmGBpeWRNyh0RSGR1MPAsj4CbYCbsaWRERgMARTITfwa2ZQVwr7+4bGd/UOTgjTNDRrf+QYEVhDZh3NZSWR1hV1xfWtrba6kLzKeRMlHo0KAFjdUHtHZWkkzAwFgDQzGExSAoYp5InuIfSNpR4EgLpkYXfsC2YiAlgzlHYK+r367gcjo6kfn+geQChkahJEIdNgKQkMkOtqt7o8Un7txsV3+t+ZnG+i0LZkuwIQqqoovtuQAiAW5N2qgQBYlsGuq2XXmZFTfWPqWSLALvxheF4eheBfEALAtkJ1P+xFP5lHDxzt5ayrjZBpQEpBUoi8+xdCCFSUhD8KQGxrb1fzSpRYzEumXbe27rqKkshqzeySF+owCWIAHA6Zengii4mJzOMAMlu3FmbuZCaUArT2NAoTcSETJR859qXx4sDgxKnRyawoiljKMiSHLYNDpsGCiBxXq5Ki0IbrN9ZfSUR8vjUr50cU/xptcUNZa1HYYs3QzAxm+I8jKByycGZwHENj6XbAm4VW4NYE0h9Z7So141KwYImS/9Iz46nMk70Do4hELG2YEoYhiQQRCUHMrEqLQrSivvI2AGjpj9J8EYU+ZNsKjSgqLrLeBWYCszeCEwwCk2kIkCGNrt4R9/Sw8+xMpV7oFoXZu+6RC2AWVf7hGx2ferr79DCkaZBWmrI511O73mMrAaC0OHQrAON83c85EyUW89aTXF9Z/5biSGixq7VC/i0BYAaHLVNNZVzqH548lgOO+/FD4Q+38+kuSABCFLrrmQ4OUlPu7s7TQ5zJKQlidpVmpbUvugS5rtaWYay5qqV2PRHx+eRUzvkP5E1XTVXRzUUhEwTSQoCE8MIygCkUNnk8lcFUKr0HgOvrk4IHQ1F+mBtP07pwiWKf1SkHR0ZTA+msI0KGwcxMWvOMz0WqtNiiZbWlWwAAfsQ6p0TJm66SIut6KQhCkhCCIIgon2iLhC2MjKUwkcrsXij6BAC08npKhaAZb3hbQXPb04UYn5rKHJpM52CaBsBMHgAQSBCTaUiUlYSuB85uZJ1LohAR8eKysqpIyGr2IwQSIAhB7HXYEQCikdFJZHO8fyHkT14tagWUUrwAiDKdT8lk3cNjY5MwDKk1MxOBfQsP7+KNUWRZlwOwWh849+TbOREl5v9+Q2NojSlFpau1Fj5zvTpTgiRiR7OcnMyoTFYd9U3kgiCKgDfPnhlgWljDmqcyTufIeBokCPmaGvZDfQDCVQzDEEuuXVe7BAzE55Io/VFPn1SWWFeGLAlm1uxP1CVPyEJKrz45lc4NDuVwetpNLgz46SAsOEymc6eHx6YwLU3Ymx41Y8a2Mg1ploatNYC/NWSuiLLF/2dxyLxMCgIzcZ4C7DtMaQg9lXEwlc71AJjwfejCIIqU3g0PEcC8IEaQ5936VFr3jI5NgjF9ScX5WezMDDBUxDJQHAmtO598yjkRZduWLRoAQiFzpbevRpOfaPMFDCCERDbnIJ1zegCgtTW2wJZHEVjz2eLqAke+aiOnMTiZysB1lSDhZSs8vvvfD4OkFCgu9izKXIpZEvclNICQacgVijVAM0zbWYvCTs6FYO7zIh57wRhyCZDWGkIKFFJjz6+N6gGkXUzlHM2Oqwnsr64iLwoVgsDExAAMQStmPvRzQhRmoLk6Um1I1GrlXYjkewLyz59heBYllXHOLDQ/r3yz6JVD8oJSKhIYd5VKK6WJmVkQQfgBhk8WYs2QghoBSP+hp1knSn4JoxEO1QoSRf7NzlmmTL+gF4pB+FuRFhAsIf3LYwYWzto3BoAM4GillVIKWnsxmyCifPBGTMRgCCkqAZSc60rn102UvEoOF5ulRCCtPfumNBPzjB8wco6C47ijCy92UL5DJ7BeeIs5XaWhlMZ0rs3TKUQANJjABINE2aKqSOm0IJttouSzq5akGikIBNJaM7TW0JoZINYa0ExQmpHLamfB0WRGeLYQ13QJIUhKAUNK9tMUPHPRJgMsBIWKIlQ900vMetTj2zBT+OWCeV2iPWsCIjBrDa01aCFu7NRewu3sfy2QMA1AGDAtS0rPLnp3PUrp6ajH+2E2pKDicKgYADrmwqJMiybD9JvOZ+SovPGsYGZoZmjNyCm1IHcq59fAMTMvMI6XWoYIEcCuq+G6Co6rSXvFQn7RtWYhCJYpKwGc7c6fC6IYxDKvpKdPlvL5HS+VbxgGTCkXHkvEWbfNmsUCI0pRJGwJBjOzzkc7DHhRHGuGVh77HVeHz+tozumJ016WWLNnS/IZ2bwjZGY2DYGSYjOy0HgipwWgWDB+J+YzuzSEmtLiCJi9pIWQwrsF9/Qk/CQcEQBDysk5JwoRaelf7OQr2vwaSK8OkhmCGK5CzYLMo/hSVtDCSOH3Rz2ilIRFQ3lpCARfPGqdv1fxCOOHy1ozmPUwAJxLM544dxOnHfZdD8OfaeEJQAJ5DSeWZSISXogWRYKIoLSC5oUVHheXhFaXlRZBKc3MTIpBXj7FC5YFCc9SMsNxzj2Z+LoPo67O8y4SPEoALNMgIYgFEQshQER+iKwRClmIWGad9yejC8eikOfEvcTswnA++e+lsiRySUVJBNmcC2aw1sx+xft0UxiRl10PGToLAC3nkAV4/U+Nb6YmMu6E9i7NhBREQvhukJkIIO0qClkGDEM0eR+kbsFED0qBGAxTCgghF0QK/4EHvMa70qLQ2tKIiZzrCmC6bom8skhNmjUEgZTW2a7BzAgAJObCouTZl0rlRh2lXL9acLrIwL+Dgqs1mYZAOGQ2AUBbm71g8ikSYEN6OSKdr04u8BwKe16ksbK8aJXWjFxOiXxwMfMOztOOBK31RO9IZnxajM02URL+ix7omejP5fSofwvvZ92mbxSgXE1SSIRCZiOAYn9p9IK5YKP8bBRR+MlZr+KQUVuEy5pqy4rSWUc5rialGK6roTRDabDSzJq9BHrWcfsAjJ1rFcW5CDb/rhgTzDgjpSdiX/kCrtLEYIRDRnVdCPUzs4cLwv34JWI03a5R+BFPY1Xx9YvqK+C4SjPAys+Oe90EGsyaPM2i4br6NADW994r5sSiAMAPtm6VADSzPilIQBA0fBELP0usPTWoy0qLrKrK8BIAiMUWBlGU/yG0ZrAufDXb3u5F9LU1pW8rLQ4jm3OFN6Kd2fsIfs0Sg9mbHoBMTp0AgG3t7WKuLAr29/cTAGQc9yXvOp78TDeDvWxb/qBVZXkxiiLWOmDhtGvkE27+RIZCJ4rw3fqq+pqKK6QU7LpqugtPa+8mWSsvQ8qetUc65+wFgPa5TLjlX3wyk3sh5ygATP6FE/ltASAicl0X5SURlBSH3rSQQmTtt2gIQTBEYZdCRr3xq7ikPvSu5hW1IaW00n7Nib8WkTRr0sykWYMIMp1TGJvM7fOi0STPGVG2JJPepJ/R9J5UOudKKYx8Z4Afp0MIwY7jikjIQCRkXe6ZyKRaEEyBnK7/1dM1ytsK2u0sbai4va6yGFPpLEk53RKRv/LxpweAhSThuO5U/+iY10JjY+6IkvACdDx3cPBEztUnDCn8u4WzYRgJwHUVSSlQVhpqri1Cw8KJfLyKFNY6X+VWyG4HFUXYuKSh4i2SSDuuFvSqVhPOP8AsieC6+tihrnQfezH1nNXMAgD/YGtMAnAm0rkdUgqAoL14HvkqQlJKE4FVTUVJSX118QZf0C6IlDj7/lwUcHjsBwe8vLbknrUr6gQRFOWvUWb85IfqAGApBCYzuecAqG1btpzz1f45f3l/6wva/uHJJ1xX+S2kLz9UBsF1XF1dWYLyIus6T9BGaQHYEybhme9MNr8ZpuBcD9k2NIDKJQ2Vt9dUlXFqKiv95nq/PNUzFkII9iZcCjAY45PZZ85HyJ4XUZK+TjnYOdA+NJbJSeGPn/GKvPNhMtKZnCgtjqCkOPJ2z6e2F7xOMQxiAkCCYAhRkMTOT/1uaQrffdmlDdVKaeUoJs1eki3nKFZKs9bMSinkHMUA5Hgqq7oHJ5+eqTXnlCgAdDweF5392RPpTO6FkCmIBLSYEa8REZycItMQXF4W2VRfjuXepWFhux8JCaU9jVKgoC1boAGUrFhc/d+WNlVzOpsjEoR8JVv+SdXMcFwFx3UZYBoZTx/ec3T4EDNT4jxKgs/vi/OSNTw0NvVTzfkMiu8b2bsgdLUWphSqqa48XF9e8nYAlA/pClmiTIc9UhRc1BONQiYS0C1LIvdsvKRhiWUYylUsvRoTzxhqpUkpTVprTzcyNMAYS2Uen6FP5ocoHUkvBj95evSh0cmsFkJI5nzyz8vAERHS6SzqqkpQW1n8XgBcVxfjgicKAVJKRExLFag1qVrdWPmFFYtr9PhkRgBgPwXLSmlWmllpza7S7CrFTCwm0w56B6ceAoCOc8yfXBBRbEAxM+05Obp3ZGJqd8gQRF70Mz0tggRxLueISCSEqvLizY0lqLHtCxuKO1eo858wQVD5SUWFNvYib002rSr5syvXL63XmnTWcUkpDYChWXthD02XMJNSmgkkh0enuncc7H+KCPCF8PwQBQDyJqy3b/z7ihmChM43RXtxGsHVTFIIp7GuoqKivPhm3/0UbNW1YUAxAKX02Q9SCOEwILcn4TaUGVe2LK/79KL6CjWeygjt3esg52q4SjP7dczk1cqyEEIBjFTG+U8A6Xs3R897cvh5EyXhK+d9J4btkfFMyjCEwX6zD0/PbyFkMzlqrC/HopqSOwDwli3xwlWKZGg/rCyot4UYwICxbnnF/3f1+uXm5JTLjtbkuArprINszoXr+jfGHlX8zwM5lXVxZjhlX4jbuSCiANBtsZjsGU53D46mfmxKQexX32n/ehsETGVysigc4pqqshuWlIVWJRKJOdvNe6HQUNrvKEWheJ5oFNK2oS5fWvQn11+xYpNhmc54KiO14vw8XD9R6OVPpssLwNqUQoxNpA/9Yn/fU8xMtg11MYgC219/frBz+GvjqSwbfhqQ/CsHX42DWbvLF1eGljQVf9T78NGCJIpS3moN1hqOUhedKTFAJpNwa0vw1qs3LPnTpvpqd3AkJQGvbTffX5V/o34w4TXhKe+hHRib+j4A93yysbNHFEBxPC6ePzTwdO/Q5FNFYVMQsTc9YjpfS5hKZUR1RQlqKovuAhBuTyYLUtSSJqW1l38oAIgHCApA3XXrF91/xZqlcnBsytuY5Tt2v6nLI4g3XMJb+KA0S0HG4NhU+mDn4L/MlAoXhSgA0NqRIC9UHvrLdNaBISRYIz8UAMyMbM4VIdN0lzZULd+4vOy9BHAhilqtXE3+fJSLLFMoFgMxw3jHZTU/ePtbmpdMZZXSmgX8PuJ8ykf77mbGwACAoaQADY9O/cfJM5lTbbGYxAX2Ul/wcdi2Z1WSe/se7ukf3x2yDAlidXaWtWdVMpkcli6qQUN10WcAoBBFresV1cCQEhczObtpEwzbhrpyVfHXb7lu7RZpWU7WcaUQXl8O/P5uTw+ezcTOGJEmRyYy+siZka8CQKt94WvXZuW58a2KOnV6ZFs6kyNLvvxlhSCk01lZFDbVkvrKt15aG35rIpHQMRSWVdGKVH5G3tnoeNt8k8TctQvOmgbrD9755ubfrawodcYn04YhhV/+4NUTsm9BMO124E9YggpbUgyOTj2+79jYLo7HBWZhW/2sEMW2odpiMfnoC6d/1D0wnrQswwC8q2/yfCpBCMplXV69vJ6WNJZ+Ka/WCgH5503B1do3535K/KKQZGWN+PBN11zy16uXNbojE2nDO06QkALSEN6GL6+Za1qv5AkkBNH4VBYne0f/10xpUBBE8Q7bBhGw/8SZL4yMT2nDIFJKQ2vN/kxLnkpnZUVpRK1cUnPLJfWRN9s2VCFZFdcFa+89z3vCLU+SFRW49aZrLv2/6y9dokYn00IKAVdr6Pxljm85DEEsJXE+6vHGjWhlSpI9/eNPPH9k+LF4PC4uJCSeG6LYUD/YGpM7DgzvONk78j3TMCQTK/Y/hFLeQuRs1uVVS+toSUOpZ9NjsULhCTKuq/PTGYQU806SpaV4z7u3rG+7esNKTKRzABEp7feb+1lYV2lo/8kj8q2Ll4pgKQUNjk7x0e6hLxKAjkRi1qzirJ5Gq20zM9MzO45/sevM6EiRZYrppjW/XHIqnZUlRZa6ZEn1zRuWFr/dtm11vlupZhthAySlt13DN/dzrVEoHoWxaxeclVXygx9854YfXrVhRWg8lYMQYrq0Md8znA+Dz1b9sD+/lYkIWhLLYz0j9osnxndujcWkDaiCJAoA3draKrrSOH3geP+fZHKuEEQqPxhQa4arGdms5uZVTVjSUPFlFJBYcb19SFAa85Fwo7ZYTCSScDcsLfrkHbde+cDla5aJkYm0Zn+7eF580Iz7GS98hzf50Y95NUOHLEmnBydSO/f3/HcvC2vPquucdfvqWYiYfGLvmW8e7hz8mWUKkxmu1uw3rTFPZbMUCVtO8/K6azatLPtIoVgVf1UP/BGcc7ldQzAzWm1b3bCuOnHHuzd9a/miGjU0ntbwxq96x6U1K9erViOwt92TwUKApRCayFsKK6VwHVfJQ6dG/mI0g1OtrTTr2+rnxBHbvgva+ULXPZ29I8PhkBSamTVr8saNkphKZcSKRdW8rKH8f62sRHlLS2FU6nsr1giGIebK9Qgi0kQkb72q6bvvfduGeytLS9zxyYwwpJCOq8hxlVBKC1d5QxS99BryW9L9SNLTtQBrU5J1tHt4z9MH+v8yFovJ8y0lmHeieC6IxPGRTOe+I/2/Oz6RlpaU2i/XY2ZGOusKKYW7cc2ixY2N1fclEtDRC9jLOyuux/GDNPYmKs42UWLeBm7NzBUf3rLsJ7dE138sFArlMjlHSEOSUor9Cmn4JgVKMymtpyc7zmzH0Jo5bBnoH5509x468ztE5MBLrvFCIQpsGyoejRrPHBqw9x/v+xsimFIKhxlwFTMzeHwyK2qqyp3mpdWfWre05K3JZNK9mOGyZZkKIL8Fc3aNWwyQDxApZl58903Nj0evXvvOrKOzjqsNIQS08otKidhbMUDTuT8/S6wFkc5n78HMUpLruMp46djAfUf60js3b95szKaAnReiAEAimVRtsZj86c7uP37pWO/TkZBhCYICvCfWcRSl0zlqWdVorGos/3YjUOSHy/Ptgvwn0NHAdGv3rL14FDBskGLmtffcsmb7WzauuGJyKpdjzaZmRs5R5LheyYDwp5Ize+UCXvJPe+KVmWbMjlWGJGv/ib6f/6Kj/8/bYjGZTM5dR6Yx119Aq20zETk/33n8Q2FL7lizoqEp6yiltBZMhHTWkZXlEefy5sY1Y6ns/7Zt+9PRKIxkEu58WxRJcLxbep61cUsxQNqAW2nyhttvWvtfG5qXNI1N5RxTkpnnqGEIaE3k+mWNZxfueNV2Kj9M0VfbRKwjYcM4eKL/zCNPnvyY97/R7LJ7Pi1K3pVuZZbDaXQ/ubf7g0dP9WcilkEgaNdlaA2eTOVkfW2l07ys5lMti4tuTibhXowoaMpBTjO7WmuIWegpzbubUqD5jnet+9nGtUubJjKOY0ohWfsRDBETwKYUbBmCBYglCTakYCJilZ/Hlv9h1hHL5J6BcWzf033HFNDbSrMf5VwMosAGVDQK42RfescLh/puP949iIhlMAjaUYpyjqLJdE60rGzkdSvr/rG+GHVtbZj3SrhcDi4zNNGsPJri3z1NUveR97Q8tHbVooah8YwjiQyltJet1v5kJKWRzjrIOeqVvTmUXwejtCbXVQhbhhqfyhjPvtTz3473pR6PRjFnumTeiQIAySTcTZtg7jk5+tDzHT33nOwZMiKWZPgTgrI5JZmEunLt4qZNaxq/TQSOz3MlXBZwmb1ydlNeUKcgtcVipJlDH44u/+HGNYubB8emHOPs9AdvCB8zudr/UZpyjvfQOK4ipTVNlzX6uwZMQyjHda0nXzj1V88dGvxaPBqdNxc9r1/Erl1wolEYL5wY+6ddB05/ruvMiFEUMrRmb87YxFRWhovCzuVrGm/d3FL9hUQy6Uajc66jZoaTOQV2XC9EPm+jEo1Cttq2uvHyum9euWH5tYOjGUcIYfh/EwtBXhE6zg64yf+7N7dec85RcFw9vV9ASuEYBpnb95z8zvZ9fX8cj0aNRHL+xonMex1XMgk3Go0au46Pfu35A92f7+obMUKWVKy1VkpjYjIra6srnObltX+xbnnRTd7vzwtZAMAVJFzWDEfp8yJKLAaZTJK7YWnRPddsXHm3o5DTWkmC16ClfUYQwF79BfuzTLwEilaalauhtGbNzK7yxtcbkqxn9/X8+PHdvZ/geFz4JJm3G24DFwFJ31Ikk2NfBYBNSv/10vpKnfO622gipWTz8jo4jnv/yFDnW7Zvdw7HwHIufbE/C9XRWjkAQ+C8hv2JBx4gFQKvvHbD8v9TXVmsxiezhmUa5FkFLwef5+DL9ggAEARoQdB+CKxcBQJcyxDWjr3d//Xw8123MTNPT+ScR1y0ytBpy3J07KvPH+j9ncNdAyQECUGkHKUp42i14dJFlVuuXPxDZi5r89bLzt379bSDYobrCUl9HtYkRsxM77iq6dsb1y4unco4bFkm5ZeH5yMXVzOUZlb+fDX41fPKm3/HSntrVKQkJxyS5s79PT95+Pmu9zOzQ9Pr0ecXF7WE2LMsUWP3sZG/333o9G0Hj59Ja60NSxqu62qRczl3xdrFLR+8dvG/EZFgjs9hMs67jCUS2tvqeW5fRiwG+cADD6iWpvCdV29YfkPW0TnhdZJ56TH2HI6fhtdeel6z9tyR39WiWXlD+nQkZDqmFNYze7u///BzXe8noqxPkotSzXvR+2vybuilU5M/3HXo9E17Dnb3ZbIZ0zKFymQdM+dq580blt3y/msWfZcooZnjNIeZW1ZaQZC32vZcWNbSEmdmLt94aeP/rK4o5lQ6K12lKZ3JiUzWEa5WpLUmP8wVWjMxa3K1FspVpJQirbXQWnEkZIhsLmcld5/42n8933UHMytmFriIW8kKohErL1iP9Gae/MX+/rfuPtDz3MhYygxZhqtcLRWE89bLV37kA29d/B2ihOZ4nObovbPWrB1XQ+P1Rz2xGEQikdBXrSz5zMbmRYvGUjlXaQjX9aoG/Nf155V40YyjvMnSWjNrv2mLQE55SVgOjqbcnz177LNPvHjmcxyP53d1X9SuBQMFgmQSbgyQ9nj22MO7em9I59TfrV1ee+eShkrNTFCM3HVXrLqrKGQKSiTuEkR8G8+6wGVDSi/O0P7r2h2/zrJQWxtrIqpet7rxc5FwWA+Np4UhRH7rCBSRV8KYz6S94hWZmS1DcsiS5qGTgwd/tvPYJzoHMr9oi8UkeS24F71hvqBaO/0vXRAh1b6v/+M7O3o+u+dQTy6XzZpSEIGEc/X6ZXfedePKBzVzsQ1Ssxc6MwAoQLtEDHW2zuDX5kyIiK9aWXRPy8qGmlTWUVKQIOFdzzD87Cozsbflgpi97RfM3lDE4rAh09mckXzh5Le//ZP9b+kcyPwiGoXR6o0JKYipCoXYA6yZQbEY5K5jo19/6sXua5958dSzPWeGTTfnGEwis6ll6Xs/+e7mJ2pDvDqZhBuPR40L1C35L8NljQwAfx/fr9cm7e2sABStXdH4u0VFIXYcV3gLuLwmclep6UIo8ivmyZtnosOm5EjYMI92DXX9KHmo9SfPnLqHiMbyPceF9KUU6qgstm3vfuj0mPPCz/acuf6pvV3bntvfpQaHxsOOouyb1i696hOxK5+5YV3tBxOJpEtEfGEXiR7PNOBIISCFdF+vNVlTF37f6qW1y5QmJaQUmr1sa/4HwNmGciJtGkIVRyw5PJGmp/ac+rtv/6Rj077OMbstFpPMTPNxd/NGIcq0bvFdkfv80dHEvqP91zz9YucjLx3pCQ0MT2JFU1XVzdc3//vdN136NWYus22otraYPJ/PpbU3sUgzlJACRL/+ic63xa5ZWfPb1ZUlnHNUvlsP+WJyrTRyjgtXKW1KUsVFpsw6rrHvaF/7g9s7Nv/k2c5PE9FALOal/VGgu7kXwpDgaVd06Ez6+cf39d/87P6ejzz1wvGDew50C0NKXHfFis/86Z1XPnPL5Q23tLbaCoD23dE5fz6lWbNm+Mn2X3l2icR9utpC88rFVZsdxXCUkvSKdVeaWQOsQqaQjquMQycH9j76zPGPfP+xwzcc7808NW1FbBT0eNWFsmCR/YMU8ThER3fq/kde6HvTjv1dn3t8x5ETew70oKGqtOXdW1p++oexjf/SVIrmRCLpAtBtbTEZj5/D59TsejOuKPdr3I4AGGtWlH94+aIaM511nVzOZSfnstJas4ZrSKGLQqZUShuHOwc7fr7j2Ce/8/CBq3YeGbyfmSkOiEK2IgUZHr/erzGR8LOgNtK7jk98Dccn/vmq4am7jnQP/l7z0to1a1bW3vlHH4/e1t0/9vffe2jP11tb7RN+CErbtm2RQFInEq/OSWzbto0AsGmIKSEIrutt2mjf3/+aIrm9nRURGauX17daIQsDY+MCYC0FwZDCkILlyHgaAyOTzxzrHvnWswcH/g1AloiwdStLIloQBFmoRPHCaM+6UDQKmUxi/Lnjo18D8A89fRPv33+872OXLK2+af2quj/44ic3f3Z4IvOvRzsHvklEOwFPdxAR7r13szGTNB0dXr7E1TodsiRMSb8qPJZEpCrCuHZFU+WlUxnHCZnCBBiTU1kMjqVGhsamfnz4+OB39veknsj/nVu3srRt1oXuZt4wRMm7I1/sUiwG8YCN9L7u1P37ulP3J1/sX79u6anbNlza+IEVjRV3XdWy+K6rWpZ2sDS/m8rhP+/95mMHfNd0Nrvq5XGQyWmHmaD5lxMlHo1SIpnE5iuW3LOsqUoe7xmVg6OTU4OjqR09g5NtT7/U/58ATsNX4rctYIK8EYjySv1CsRhES0ucE4nES3s6p17a03ksYQIb37ym8uaVS6reXV1Rcm9ZSeQvEp+49oTD9PPR4Yl/2zdcuX1m9ToRe3f7jla/ItzRSCZRUR4Z3nPk9L/seqn3kac6+p8FcCL/K22xmLRtGzazWsgEeaNDRKMwXmMTZ3F9BFe/c1P9Z+64cdU/3R5d+n9ib1kc8a2EAQCb11V/5+G/buXPf/jKbwLAE1709PoYy0x+ppjeaAdqvEGJopNJaL8wmaJRiPYtcS3uuy/Vl+adP9vVtxPoe7k4zVsUIceFt4RA/3pigGw7Jv72b21KJqGJSOd1UECUBeaWfC2jKZkAAIoBoj8K2oIoOurq2B+7Pg3H1VMgAfE6MrNe2av9G+FWDPxmgW1AIQkkkXzNX3AcxQSGJeEEHnzhJdzm78mRyGlmsMDUTJcUECXAyxMkUo47jkImrVLBaQREeQ14rmhs0hlXmpF1XB2cSUCUXwrHdRytGVnHrw8IfE9AlF8S845ncgphU04EhxEQ5VWoS3oXdAPD6bGJqSyEaUwGpxIQ5VXIT692FCam0jlM+YuPA88TEOVVTgcgjLsYT6VzCJsyFxxJQJTXhndDk5rKurqsqGgcAOrq6jg4mN+8zOyvtCh+FePUVDo3mdOUerlTCixKgJcjPTGVPlMcplEAaLERWJTAorwiMPa6SNMjY1NHBkYmJwAggYAoAAp3B/HFVClC8pH0voHjvRe53zdAgACBdgsQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECFBz+fxajP7BZ49vaAAAAAElFTkSuQmCC";
@@ -2545,6 +2547,17 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   // ---- Boundary normalization (the one place raw original-currency data becomes IDR-base calc input) ----
   const accounts = useMemo(() => accountsRaw.map(normAccount), [accountsRaw, fxTick]); // eslint-disable-line
   const quickList = useMemo(() => frequentTx(transactionsRaw, todayISO()).filter(q => accountsRaw.some(a => a.id === q.accountId)), [transactionsRaw, accountsRaw]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Revi rank-up: compare with the last rank this device showed. First load only records it (no popup for what was already earned).
+  const rankNow = useMemo(() => (loaded ? computeHabit(transactionsRaw, todayISO()) : null), [loaded, transactionsRaw]);
+  const [rankUp, setRankUp] = useState(null);
+  const [rankShare, setRankShare] = useState(null);
+  useEffect(() => {
+    if (!rankNow) return;
+    const k = `rv_rank_seen_${userId}`; let seen = null; try { seen = localStorage.getItem(k); } catch (e) { /* ignore */ }
+    const store = () => { try { localStorage.setItem(k, String(rankNow.index)); } catch (e) { /* ignore */ } };
+    if (seen === null || isNaN(Number(seen))) { store(); return; }
+    if (rankNow.index > Number(seen)) { store(); setRankUp(rankNow); }
+  }, [rankNow, userId]);
   const transactions = useMemo(() => {
     const byId = {}; accountsRaw.forEach(a => { byId[a.id] = a; });
     return transactionsRaw.map(tx => normTx(tx, byId));
@@ -4172,6 +4185,8 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       <style>{CSS}</style>
       {upsellOpen && !isPro && <ProUpsellModal lang={lang} onClose={() => setUpsellOpen(false)} />}
       {installAuto && <InstallGuideModal lang={lang} auto onClose={() => setInstallAuto(false)} />}
+      {rankUp && <RankUpModal lang={lang} stats={rankUp} onClose={() => setRankUp(null)} onShare={() => { setRankShare(rankUp); setRankUp(null); }} />}
+      {rankShare && <RankShareSheet lang={lang} stats={rankShare} name={displayName} onClose={() => setRankShare(null)} />}
       {raporMonth && <RaporSheet t={t} lang={lang} name={displayName} rapor={computeRapor(transactions, raporMonth)} onClose={() => setRaporMonth(null)} />}
       {proLockKind && !isPro && <ProLockModal lang={lang} kind={proLockKind} onClose={() => setProLockKind(null)} />}
       {recapEnd && <WeeklyRecapSheet t={t} lang={lang} isPro={isPro} recap={buildRecap(recapEnd)} onClose={() => setRecapEnd(null)} onOpenReview={() => setTab('review')} onImport={() => setShowImportTop(true)} />}
@@ -4267,7 +4282,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
               <button className={`fc-segmented-btn ${analyticsSubTab === 'habit' ? 'fc-segmented-active' : ''}`} onClick={() => setAnalyticsSubTab('habit')} data-testid="analytics-habit-tab">{(HABIT_STR[lang] || HABIT_STR.en).tab}</button>
               <button className={`fc-segmented-btn ${analyticsSubTab === 'report' ? 'fc-segmented-active' : ''}`} onClick={() => setAnalyticsSubTab('report')}>{t.tabs.report}</button>
             </div>
-            {analyticsSubTab === 'charts' ? <Charts t={t} totals={totals} lang={lang} transactions={transactions} weekStart={weekStart} /> : analyticsSubTab === 'habit' ? <HabitPanel lang={lang} transactions={transactionsRaw} joinedAt={session?.user?.created_at} weekStart={weekStart} /> : <MonthlyReport isPro={isPro} t={t} lang={lang} rows={monthlyRows} transactions={transactions} debts={debts} receivables={receivables} accounts={accounts} investBudgets={investBudgets} savingGoals={savingGoals} selectedMonth={selectedMonth} />}
+            {analyticsSubTab === 'charts' ? <Charts t={t} totals={totals} lang={lang} transactions={transactions} weekStart={weekStart} /> : analyticsSubTab === 'habit' ? <HabitPanel lang={lang} transactions={transactionsRaw} weekStart={weekStart} name={displayName} /> : <MonthlyReport isPro={isPro} t={t} lang={lang} rows={monthlyRows} transactions={transactions} debts={debts} receivables={receivables} accounts={accounts} investBudgets={investBudgets} savingGoals={savingGoals} selectedMonth={selectedMonth} />}
             {analyticsSubTab === 'charts' && <div className="fc-adv-zone">{(isPro
               ? <AdvancedAnalytics t={t} lang={lang} transactions={transactions} monthlyRows={monthlyRows} selectedMonth={selectedMonth} accounts={accounts} debts={debts} weekStart={weekStart} onOpenTransactions={() => setTab('transactions')} />
               : <AdvancedAnalytics teaser t={t} lang={lang} transactions={transactions} monthlyRows={monthlyRows} selectedMonth={selectedMonth} accounts={accounts} debts={debts} weekStart={weekStart} />)}</div>}
@@ -5685,34 +5700,115 @@ function ProLock({ lang, kind, onClose, compact, bare }) {
   );
 }
 
-/* ============================ HABIT (logging streak) ============================
+/* ============================ RANK (logging habit as a game) ============================
    A day counts as "logged" when the user CREATED at least one transaction on that calendar day (user time zone, created_at) — backfilled
-   entries count for the day they were entered, not the day they describe. Nothing is stored: everything is derived from the transactions. */
+   entries count for the day they were entered, not the day they describe. Nothing is stored: rank, streak, naps ("Revi tidur siang")
+   and badges are all derived from the transactions (src/lib/rank.js). Rank names are English in every language. */
 const HABIT_STR = {
-  id: { tab: 'Habit', streakTitle: 'Streak mencatat', streak: 'Streak', best: 'Terbaik', inApp: 'Di Revinance', days: 'hari', day: 'hari', activityTitle: 'Aktivitas mencatat', activeDays: 'Hari aktif', entries: 'Catatan', less: 'Sedikit', more: 'Banyak',
-    keepGoing: 'Catat hari ini supaya streak lanjut.', doneToday: 'Hari ini sudah dicatat.', startNow: 'Mulai streak dengan mencatat hari ini.', remindHint: 'Atur pengingat harian di Pengaturan → Notifikasi.', openReminders: 'Atur pengingat', heroLabel: 'hari streak', ms: { 7: 'minggu pertama', 14: 'dua minggu', 30: 'satu bulan', 100: '100 hari', 365: 'satu tahun' } },
-  en: { tab: 'Habit', streakTitle: 'Logging streak', streak: 'Streak', best: 'Best', inApp: 'In Revinance', days: 'days', day: 'day', activityTitle: 'Logging activity', activeDays: 'Active days', entries: 'Entries', less: 'Less', more: 'More',
-    keepGoing: 'Log something today to keep your streak.', doneToday: 'Today is logged.', startNow: 'Start a streak by logging today.', remindHint: 'Set a daily reminder in Settings → Notifications.', openReminders: 'Set reminder', heroLabel: 'day streak', ms: { 7: 'first week', 14: 'two weeks', 30: 'one month', 100: '100 days', 365: 'one year' } },
+  id: { tab: 'Rank', streak: 'Streak', best: 'Terbaik', days: 'hari', day: 'hari', activityTitle: 'Aktivitas mencatat', activeDays: 'Hari aktif', entries: 'Catatan', less: 'Sedikit', more: 'Banyak',
+    keepGoing: 'Catat hari ini supaya streak lanjut.', doneToday: 'Hari ini sudah dicatat.', startNow: 'Mulai streak dengan mencatat hari ini.', napLegend: 'Revi tidur siang' },
+  en: { tab: 'Rank', streak: 'Streak', best: 'Best', days: 'days', day: 'day', activityTitle: 'Logging activity', activeDays: 'Active days', entries: 'Entries', less: 'Less', more: 'More',
+    keepGoing: 'Log something today to keep your streak.', doneToday: 'Today is logged.', startNow: 'Start a streak by logging today.', napLegend: 'Revi\'s nap' },
 };
-function habitDayOf(ts) { const d = new Date(ts); return isNaN(d.getTime()) ? null : toLocalISO(nowInTz(d)); }
-function computeHabit(txs, today, joinedAt) {
-  const counts = {};
-  (txs || []).forEach((x) => { const d = x.createdAt ? habitDayOf(x.createdAt) : (x.date ? String(x.date).slice(0, 10) : null); if (d) counts[d] = (counts[d] || 0) + 1; });
-  const nums = Object.keys(counts).map(dayNumOf).sort((a, b) => a - b);
-  let best = 0, run = 0, prev = null;
-  nums.forEach((n) => { run = prev !== null && n === prev + 1 ? run + 1 : 1; if (run > best) best = run; prev = n; });
-  const set = new Set(nums); const t = dayNumOf(today);
-  let cur = 0, k = set.has(t) ? t : t - 1; while (set.has(k)) { cur++; k--; }
-  const joinDay = joinedAt ? habitDayOf(joinedAt) : null;
-  const inApp = joinDay ? Math.max(1, t - dayNumOf(joinDay) + 1) : (nums.length ? Math.max(1, t - nums[0] + 1) : 1);
-  return { counts, current: cur, best: Math.max(best, cur), inApp, loggedToday: set.has(t) };
+const RANK_STR = {
+  id: { rankOf: (i, n) => `RANK ${i}/${n}`, kicker: (m) => `RANK REVI · ${m.toUpperCase()}`, daysLogged: (n) => `${n} hari mencatat`, nextLine: (n, name) => `${n} hari lagi ke ${name}`, nextTier: (n, l) => `${n} hari lagi ke ${l}`, topLine: 'Rank tertinggi. Revi bangga sama kamu.',
+    nap: 'Tidur siang', napInfo: 'Setiap 7 hari mencatat berturut-turut, Revi dapat 1 jatah tidur siang (maks. 2). Kalau kamu lupa mencatat, jatah ini otomatis menjaga streak kamu.', napNext: (n) => `Jatah berikutnya ${n} hari lagi.`, napFull: 'Jatah sudah penuh.',
+    badges: 'Badge', journey: 'Perjalanan Revi', fromDays: (n) => (n ? `${n}+ hari` : 'Awal'), you: 'Kamu', shareBtn: 'Bagikan Kartu Rank', title: 'Kartu Rank', color: 'Warna', save: 'Simpan', share: 'Bagikan',
+    statDays: 'hari mencatat', statStreak: 'hari streak', statBadges: 'badge', tagline: 'Catat keuangan bareng Revi',
+    upKicker: 'RANK NAIK!', upTitle: (name) => `Revi sekarang ${name}`, upSub: (n) => `Kamu sudah mencatat ${n} hari. Pertahankan!`, later: 'Lanjut', got: 'Didapat', locked: 'Belum' },
+  en: { rankOf: (i, n) => `RANK ${i}/${n}`, kicker: (m) => `REVI RANK · ${m.toUpperCase()}`, daysLogged: (n) => `${n} ${n === 1 ? 'day' : 'days'} logged`, nextLine: (n, name) => `${n} more ${n === 1 ? 'day' : 'days'} to ${name}`, nextTier: (n, l) => `${n} more ${n === 1 ? 'day' : 'days'} to ${l}`, topLine: 'Top rank. Revi is proud of you.',
+    nap: 'Nap', napInfo: 'For every 7 days logged in a row, Revi earns a nap (max. 2). If you forget to log one day, a nap keeps your streak alive automatically.', napNext: (n) => `Next nap in ${n} ${n === 1 ? 'day' : 'days'}.`, napFull: 'Naps are full.',
+    badges: 'Badges', journey: 'Revi\'s journey', fromDays: (n) => (n ? `${n}+ days` : 'Start'), you: 'You', shareBtn: 'Share Rank Card', title: 'Rank Card', color: 'Colour', save: 'Save', share: 'Share',
+    statDays: 'days logged', statStreak: 'day streak', statBadges: 'badges', tagline: 'Track your money with Revi',
+    upKicker: 'RANK UP!', upTitle: (name) => `Revi is now ${name}`, upSub: (n) => `You have logged ${n} days. Keep it up!`, later: 'Continue', got: 'Earned', locked: 'Locked' },
+};
+const BADGES = {
+  first: { name: 'First Log', Icon: Pencil, id: 'Catatan pertama kamu.', en: 'Your first entry.' },
+  week: { name: 'Perfect Week', Icon: Flame, id: 'Streak 7 hari.', en: 'A 7-day streak.' },
+  nap: { name: 'Well Rested', Icon: Moon, id: 'Revi tidur siang menjaga streak kamu.', en: 'A nap saved your streak.' },
+  early: { name: 'Early Bird', Icon: Sun, id: 'Mencatat sebelum jam 09.00 di 10 hari.', en: 'Logged before 9am on 10 days.' },
+  night: { name: 'Night Owl', Icon: Star, id: 'Mencatat setelah jam 21.00 di 10 hari.', en: 'Logged after 9pm on 10 days.' },
+  century: { name: 'Century', Icon: Trophy, id: '100 catatan.', en: '100 entries.' },
+  month: { name: 'Iron Month', Icon: CalendarHeart, id: 'Streak 30 hari.', en: 'A 30-day streak.' },
+};
+const reviSkin = (i) => `/revi/rank-${i + 1}.webp`; // concept skins; final art drops in under the same names
+function rankEventsOf(txs) {
+  const out = [];
+  (txs || []).forEach((x) => {
+    if (x.createdAt) { const d = new Date(x.createdAt); if (isNaN(d.getTime())) return; const z = nowInTz(d); out.push({ day: toLocalISO(z), hour: z.getHours() }); }
+    else if (x.date) out.push({ day: String(x.date).slice(0, 10), hour: null });
+  });
+  return out;
 }
+function computeHabit(txs, today) { return computeRank(rankEventsOf(txs), today); }
 const habitLevel = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4);
-function HabitPanel({ lang, transactions, joinedAt, weekStart }) {
-  const S = HABIT_STR[lang] || HABIT_STR.en;
+let REVI_IMGS = {}; // decoded skins for the rank card canvas
+function loadImg(src) { return new Promise((res) => { if (typeof Image === 'undefined') { res(null); return; } const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null); img.src = src; }); }
+function reviImg(i) { if (REVI_IMGS[i]) return Promise.resolve(REVI_IMGS[i]); return loadImg(reviSkin(i)).then((img) => { if (img) REVI_IMGS[i] = img; return img; }); }
+function rankMonthLabel(lang) { return nowInTz().toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { month: 'long', year: 'numeric' }); }
+function RankShareSheet({ lang, stats, name, onClose }) {
+  const S = RANK_STR[lang] || RANK_STR.en;
+  const [theme, setTheme] = useState(() => { try { const v = localStorage.getItem('rv_rank_theme'); return RAPOR_THEMES[v] ? v : 'smoke'; } catch { return 'smoke'; } });
+  const [imgs, setImgs] = useState({ revi: REVI_IMGS[stats.index] || null, logo: RAPOR_LOGO_IMG });
+  const [preview, setPreview] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { let off = false; Promise.all([reviImg(stats.index), raporLogo()]).then(([revi, logo]) => { if (!off) setImgs({ revi, logo }); }); return () => { off = true; }; }, [stats.index]);
+  const opts = (scale) => ({ r: stats, S, theme, revi: imgs.revi, logo: imgs.logo, monthLabel: rankMonthLabel(lang), name, scale });
+  useEffect(() => { try { const c = document.createElement('canvas'); drawRankCard(c, opts(0.4)); setPreview(c.toDataURL('image/jpeg', 0.88)); } catch (e) { setPreview(''); } try { localStorage.setItem('rv_rank_theme', theme); } catch (e) { /* ignore */ } }, [theme, imgs, stats, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function share(saveOnly) {
+    if (busy) return; setBusy(true);
+    try {
+      const [revi, logo] = await Promise.all([reviImg(stats.index), raporLogo()]);
+      const c = document.createElement('canvas'); drawRankCard(c, { ...opts(1), revi, logo });
+      const blob = await new Promise((res) => c.toBlob(res, 'image/png')); if (!blob) return;
+      const fname = `revi-rank-${stats.rank.key}.png`; const file = new File([blob], fname, { type: 'image/png' });
+      if (!saveOnly && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: S.title }); } catch (e) { /* cancelled */ } }
+      else { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
+    } finally { setBusy(false); }
+  }
+  return (
+    <div className="fc-modal-backdrop" onClick={onClose} style={{ zIndex: 1460 }}>
+      <div className="fc-modal fc-rapor" data-testid="rank-share-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="fc-modal-header"><span>{S.title} · {stats.label}</span><button type="button" className="fc-icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button></div>
+        <div className="fc-rank-prev">{preview ? <img src={preview} alt={S.title} data-testid="rank-card-img" /> : <span className="fc-rapor-ph"><RvLoader size={22} /></span>}</div>
+        <div className="fc-rapor-swatches" role="radiogroup" aria-label={S.color}>
+          {Object.entries(RAPOR_THEMES).map(([k, th]) => (
+            <button type="button" key={k} role="radio" aria-checked={theme === k} aria-label={th.label[lang] || th.label.en} title={th.label[lang] || th.label.en} data-testid={`rank-theme-${k}`} className={`fc-rapor-sw ${theme === k ? 'on' : ''}`} onClick={() => setTheme(k)} style={{ background: `linear-gradient(135deg, ${th.swatch[0]} 0 55%, ${th.swatch[1]} 55% 100%)` }} />
+          ))}
+        </div>
+        <div className="fc-recap-foot">
+          <button type="button" className="fc-btn-ghost" style={{ justifyContent: 'center' }} onClick={() => share(true)} disabled={busy}><Download size={15} /> {S.save}</button>
+          <button type="button" className="fc-btn-primary" style={{ justifyContent: 'center' }} data-testid="rank-share" onClick={() => share(false)} disabled={busy}>{busy ? <RvLoader size={16} /> : <><Share size={15} /> {S.share}</>}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+function RankUpModal({ lang, stats, onShare, onClose }) {
+  const S = RANK_STR[lang] || RANK_STR.en;
+  return (
+    <div className="fc-modal-backdrop" onClick={onClose} style={{ zIndex: 1600 }}>
+      <div className="fc-rankup" data-testid="rank-up" onClick={(e) => e.stopPropagation()} style={{ '--rk': stats.rank.color }}>
+        <div className="fc-rankup-art"><span className="fc-rankup-halo" /><img src={reviSkin(stats.index)} alt={stats.rank.name} /></div>
+        <div className="fc-rankup-kick">{S.upKicker}</div>
+        <div className="fc-rankup-title" data-testid="rank-up-title">{S.upTitle(stats.label)}</div>
+        <div className="fc-rankup-sub">{S.upSub(stats.loggedDays)}</div>
+        <div className="fc-rankup-btns">
+          <button type="button" className="fc-btn-ghost" style={{ justifyContent: 'center' }} onClick={onClose}>{S.later}</button>
+          <button type="button" className="fc-btn-primary" style={{ justifyContent: 'center' }} data-testid="rank-up-share" onClick={onShare}><Share size={15} /> {S.share}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+function HabitPanel({ lang, transactions, weekStart, name }) {
+  const S = HABIT_STR[lang] || HABIT_STR.en; const R = RANK_STR[lang] || RANK_STR.en;
   const today = todayISO();
-  const stats = useMemo(() => computeHabit(transactions, today, joinedAt), [transactions, today, joinedAt]);
+  const stats = useMemo(() => computeHabit(transactions, today), [transactions, today]);
   const [ym, setYm] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) }));
+  const [napOpen, setNapOpen] = useState(false);
+  const [badge, setBadge] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const isCurMonth = ym.y === Number(today.slice(0, 4)) && ym.m === Number(today.slice(5, 7));
   const move = (d) => setYm((c) => { const n = c.y * 12 + (c.m - 1) + d; return { y: Math.floor(n / 12), m: (n % 12) + 1 }; });
   const monthLabel = new Date(Date.UTC(ym.y, ym.m - 1, 1)).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -5720,32 +5816,56 @@ function HabitPanel({ lang, transactions, joinedAt, weekStart }) {
   const lead = weekStart === 'monday' ? (first.getUTCDay() + 6) % 7 : first.getUTCDay();
   const wk = lang === 'id' ? ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const heads = weekStart === 'monday' ? [...wk.slice(1), wk[0]] : wk;
+  const naps = new Set(stats.napDays);
   const cells = [];
   for (let i = 0; i < lead; i++) cells.push(null);
   let activeDays = 0, entries = 0;
   for (let d = 1; d <= dim; d++) {
     const iso = `${ym.y}-${String(ym.m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; const n = stats.counts[iso] || 0;
     if (n > 0) { activeDays++; entries += n; }
-    cells.push({ d, iso, n, lvl: habitLevel(n), future: iso > today, today: iso === today });
+    cells.push({ d, iso, n, lvl: habitLevel(n), future: iso > today, today: iso === today, nap: naps.has(iso) });
   }
   const unit = (n) => (n === 1 ? S.day : S.days);
   const msg = stats.loggedToday ? S.doneToday : stats.current > 0 ? S.keepGoing : S.startNow;
-  const nextMs = [7, 14, 30, 100, 365].find((m) => m > stats.current) || (Math.ceil((stats.current + 1) / 365) * 365);
-  const segOn = stats.current > 0 ? Math.min(7, Math.ceil((stats.current / nextMs) * 7)) : 0;
+  const tierLine = stats.max ? R.topLine : stats.toNextTier > 0 && stats.tier < 3 ? R.nextTier(stats.toNextTier, `${stats.rank.name} ${['I', 'II', 'III'][stats.tier]}`) : stats.next ? R.nextLine(stats.toNext, stats.next.name) : R.topLine;
+  const b = badge ? stats.badges.find((x) => x.key === badge) : null;
   return (
     <div className="fc-habit" data-testid="habit-panel">
-      <div className="fc-card fc-habit-card fc-habit-c" data-testid="habit-streak-card">
-        <div className="fc-habit-title">{S.streakTitle}</div>
-        <div className="fc-habit-hero">
-          <span className="fc-habit-flame"><Flame size={18} /></span>
-          <div className="fc-habit-num" data-testid="habit-streak"><b>{stats.current}</b>{' '}<span>{unit(stats.current)}</span></div>
-          <div className="fc-habit-numlabel">{S.heroLabel}</div>
-        </div>
-        <div className="fc-habit-seg" data-testid="habit-seg" aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} className={i < segOn ? 'on' : ''} />)}</div>
-        <div className="fc-habit-segl"><span data-testid="habit-msg">{msg}</span><span data-testid="habit-milestone">{stats.current} / {nextMs} · {S.ms[nextMs] || `${nextMs} ${S.days}`}</span></div>
+      <div className="fc-card fc-habit-card fc-rank-card" data-testid="rank-card" style={{ '--rk': stats.rank.color }}>
+        <div className="fc-rank-kick" data-testid="rank-kicker">{R.rankOf(stats.index + 1, RANKS.length)}</div>
+        <div className="fc-rank-art"><span className="fc-rank-halo" /><img src={reviSkin(stats.index)} alt={stats.rank.name} data-testid="rank-skin" /></div>
+        <div className="fc-rank-name" data-testid="rank-name">{stats.rank.name} <em>{stats.tierLabel}</em></div>
+        <div className="fc-rank-sub" data-testid="rank-days">{R.daysLogged(stats.loggedDays)}</div>
+        <div className="fc-rank-bar" aria-hidden="true"><i style={{ width: `${Math.max(4, Math.round(stats.progress * 100))}%` }} /></div>
+        <div className="fc-habit-segl"><span data-testid="rank-tierline">{tierLine}</span>{stats.next && <span data-testid="rank-next">{stats.loggedDays}/{stats.next.min}</span>}</div>
         <div className="fc-habit-chips">
+          <div className="fc-habit-chip"><small><Flame size={13} />{S.streak}</small><b data-testid="habit-streak">{stats.current}<i> {unit(stats.current)}</i></b></div>
           <div className="fc-habit-chip"><small><Trophy size={13} />{S.best}</small><b data-testid="habit-best">{stats.best}<i> {unit(stats.best)}</i></b></div>
-          <div className="fc-habit-chip"><small><CalendarHeart size={13} />{S.inApp}</small><b data-testid="habit-inapp">{stats.inApp}<i> {unit(stats.inApp)}</i></b></div>
+          <button type="button" className="fc-habit-chip fc-rank-napchip" data-testid="rank-nap" aria-expanded={napOpen} onClick={() => setNapOpen((v) => !v)}><small><Moon size={13} />{R.nap}<Info size={11} className="fc-rank-info" /></small><b>{stats.naps}<i> / {stats.napMax}</i></b></button>
+        </div>
+        {napOpen && <div className="fc-rank-note" data-testid="rank-nap-info">{R.napInfo} {stats.nextNapIn ? R.napNext(stats.nextNapIn) : R.napFull}</div>}
+        <div className="fc-rank-msg" data-testid="habit-msg">{msg}</div>
+        <button type="button" className="fc-btn-primary fc-rank-sharebtn" data-testid="rank-share-open" onClick={() => setShareOpen(true)}><Share size={15} /> {R.shareBtn}</button>
+      </div>
+      <div className="fc-card fc-habit-card">
+        <div className="fc-habit-head"><div className="fc-habit-title" style={{ margin: 0 }}>{R.badges}</div><span className="fc-rank-count">{stats.badgeCount}/{stats.badges.length}</span></div>
+        <div className="fc-rank-badges">
+          {stats.badges.map((x) => { const M = BADGES[x.key]; return (
+            <button type="button" key={x.key} data-testid={`badge-${x.key}`} className={`fc-rank-badge ${x.got ? 'got' : ''} ${badge === x.key ? 'on' : ''}`} onClick={() => setBadge(badge === x.key ? null : x.key)}>
+              <span className="fc-rank-bico">{x.got ? <M.Icon size={18} /> : <Lock size={15} />}</span><span className="fc-rank-bname">{M.name}</span>
+            </button>); })}
+        </div>
+        {b && <div className="fc-rank-note" data-testid="badge-info"><b>{BADGES[b.key].name}</b> · {BADGES[b.key][lang] || BADGES[b.key].en} {b.got ? `(${R.got})` : b.need ? `(${b.have}/${b.need})` : `(${R.locked})`}</div>}
+      </div>
+      <div className="fc-card fc-habit-card">
+        <div className="fc-habit-title">{R.journey}</div>
+        <div className="fc-rank-journey" data-testid="rank-journey">
+          {RANKS.map((rk, i) => (
+            <div key={rk.key} className={`fc-rank-step ${i < stats.index ? 'done' : i === stats.index ? 'cur' : 'lock'}`} style={{ '--rk': rk.color }}>
+              <img src={reviSkin(i)} alt={rk.name} loading="lazy" />
+              <b>{rk.name}</b><small>{i === stats.index ? R.you : R.fromDays(rk.min)}</small>
+            </div>
+          ))}
         </div>
       </div>
       <div className="fc-card fc-habit-card">
@@ -5759,13 +5879,15 @@ function HabitPanel({ lang, transactions, joinedAt, weekStart }) {
         </div>
         <div className="fc-habit-grid">
           {heads.map((h) => <div key={h} className="fc-habit-dow">{h}</div>)}
-          {cells.map((c, i) => c ? <div key={c.iso} data-testid={`habit-day-${c.iso}`} data-level={c.lvl} className={`fc-habit-cell fc-habit-l${c.lvl}${c.future ? ' fc-habit-future' : ''}${c.today ? ' fc-habit-today' : ''}`} title={c.n ? `${c.n} ${S.entries.toLowerCase()}` : ''}>{c.d}</div> : <div key={`e${i}`} />)}
+          {cells.map((c, i) => c ? <div key={c.iso} data-testid={`habit-day-${c.iso}`} data-level={c.lvl} className={`fc-habit-cell fc-habit-l${c.lvl}${c.future ? ' fc-habit-future' : ''}${c.today ? ' fc-habit-today' : ''}${c.nap ? ' fc-habit-nap' : ''}`} title={c.nap ? S.napLegend : c.n ? `${c.n} ${S.entries.toLowerCase()}` : ''}>{c.nap ? <Moon size={13} /> : c.d}</div> : <div key={`e${i}`} />)}
         </div>
         <div className="fc-habit-foot">
           <span data-testid="habit-foot">{S.activeDays}: {activeDays} · {S.entries}: {entries}</span>
           <span className="fc-habit-legend">{S.less}{[0, 1, 2, 3, 4].map((l) => <i key={l} className={`fc-habit-sw fc-habit-l${l}`} />)}{S.more}</span>
         </div>
+        {stats.napDays.length > 0 && <div className="fc-rank-naplegend"><Moon size={12} /> {S.napLegend}</div>}
       </div>
+      {shareOpen && <RankShareSheet lang={lang} stats={stats} name={name} onClose={() => setShareOpen(false)} />}
     </div>
   );
 }
@@ -10872,8 +10994,7 @@ let RAPOR_LOGO_IMG = null; // the real Revinance logo, decoded once for every ra
 function raporLogo() {
   if (RAPOR_LOGO_IMG) return Promise.resolve(RAPOR_LOGO_IMG);
   // the official transparent horizontal logo (same-origin, precached); the embedded copy is the offline fallback
-  const load = (src) => new Promise((res) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null); img.src = src; });
-  return load('/rv-logo-horizontal.png').then((img) => img || load(RV_LOGO_FULL)).then((img) => { RAPOR_LOGO_IMG = img; return img; });
+  return loadImg('/rv-logo-horizontal.png').then((img) => img || loadImg(RV_LOGO_FULL)).then((img) => { RAPOR_LOGO_IMG = img; return img; });
 }
 function raporDrawOpts({ r, lang, hide, cat, name, layout, theme, logoImg, scale }) {
   const S = RAPOR_STR[lang] || RAPOR_STR.en;
@@ -14679,6 +14800,65 @@ const CSS = `
 .fc-app[data-theme="light"] .fc-habit-seg i.on { background: linear-gradient(90deg, #C9A45E, #8A6830); }
 .fc-app[data-theme="light"] .fc-habit-chip { background: rgba(37,37,37,0.045); border-color: rgba(37,37,37,0.12); }
 .fc-habit-link { background: none; border: none; padding: 6px 0 0; color: var(--fc-gold-bright); font-size: 13px; text-decoration: underline; cursor: pointer; }
+/* Revi rank */
+.fc-rank-card { text-align: center; position: relative; overflow: hidden; }
+.fc-rank-kick { font-size: 11.5px; letter-spacing: 0.16em; font-weight: 700; color: var(--fc-gold-bright); }
+.fc-rank-art { position: relative; width: 210px; height: 210px; margin: 0 auto; }
+.fc-rank-halo { position: absolute; inset: 14%; border-radius: 50%; background: var(--rk); opacity: 0.24; filter: blur(34px); }
+.fc-rank-art img { position: relative; width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.35)); }
+.fc-rank-name { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; margin-top: 2px; }
+.fc-rank-name em { font-style: normal; font-weight: 300; color: var(--fc-gold-bright); }
+.fc-rank-sub { font-size: 13px; color: var(--fc-text-dim); margin-top: 4px; }
+.fc-rank-bar { height: 8px; border-radius: 4px; background: rgba(248,244,238,0.1); margin: 14px 2px 6px; overflow: hidden; }
+.fc-rank-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--rk), #F3E3C2); }
+.fc-app[data-theme="light"] .fc-rank-bar { background: rgba(37,37,37,0.1); }
+.fc-app[data-theme="light"] .fc-rank-bar i { background: linear-gradient(90deg, #C9A45E, #8A6830); }
+.fc-rank-card .fc-habit-chip { padding: 10px 10px; text-align: left; }
+.fc-rank-card .fc-habit-chip b { font-size: 18px; }
+.fc-rank-napchip { color: inherit; font: inherit; cursor: pointer; }
+.fc-rank-info { opacity: 0.6; margin-left: -2px; }
+.fc-rank-note { font-size: 12.5px; color: var(--fc-text-dim); text-align: left; margin-top: 10px; line-height: 1.45; padding: 10px 12px; border-radius: 16px; background: rgba(197,180,157,0.08); }
+.fc-rank-note b { color: var(--fc-text); font-weight: 600; }
+.fc-rank-msg { font-size: 12.5px; color: var(--fc-text-dim); margin: 12px 0; }
+.fc-rank-sharebtn { width: 100%; justify-content: center; }
+.fc-rank-count { font-size: 12.5px; color: var(--fc-text-dim); }
+.fc-rank-badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.fc-rank-badge { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px; border-radius: 18px; background: rgba(197,180,157,0.06); border: 1px solid transparent; color: var(--fc-text-dim); font: inherit; cursor: pointer; min-width: 0; }
+.fc-rank-badge.got { color: var(--fc-text); }
+.fc-rank-badge.on { border-color: var(--fc-gold-bright); }
+.fc-rank-bico { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(248,244,238,0.06); }
+.fc-app[data-theme="light"] .fc-rank-bico { background: rgba(37,37,37,0.06); }
+.fc-rank-badge.got .fc-rank-bico { background: linear-gradient(145deg, #E3CE9F, #B39255); color: #1a1714; }
+.fc-rank-bname { font-size: 11px; line-height: 1.2; text-align: center; }
+.fc-rank-journey { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.fc-rank-journey::-webkit-scrollbar { display: none; }
+.fc-rank-step { flex: none; width: 86px; text-align: center; border-radius: 18px; padding: 8px 4px 10px; background: rgba(197,180,157,0.06); border: 1px solid transparent; }
+.fc-rank-step img { width: 70px; height: 70px; object-fit: contain; display: block; margin: 0 auto 4px; }
+.fc-rank-step b { display: block; font-size: 12px; font-weight: 700; }
+.fc-rank-step small { font-size: 10.5px; color: var(--fc-text-dim); }
+.fc-rank-step.cur { border-color: var(--fc-gold-bright); background: rgba(197,180,157,0.13); }
+.fc-rank-step.cur b { color: var(--fc-gold-bright); }
+.fc-rank-step.lock img { filter: grayscale(1) brightness(0.35); opacity: 0.75; }
+.fc-app[data-theme="light"] .fc-rank-step.lock img { filter: grayscale(1) brightness(0.55); opacity: 0.5; }
+.fc-rank-step.lock b { opacity: 0.6; }
+.fc-habit-cell.fc-habit-nap { background: rgba(127,155,209,0.16); color: #9DB4E0; border-color: rgba(127,155,209,0.35); }
+.fc-app[data-theme="light"] .fc-habit-cell.fc-habit-nap { color: #45679f; }
+.fc-rank-naplegend { font-size: 11.5px; color: var(--fc-text-dim); margin-top: 8px; display: flex; gap: 6px; align-items: center; }
+.fc-rank-prev { display: flex; justify-content: center; margin: 4px 0 12px; }
+.fc-rank-prev img { width: min(62vw, 250px); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+.fc-rankup { width: min(340px, 88vw); border-radius: 30px; padding: 22px 22px 18px; text-align: center; background: linear-gradient(160deg, #3B3834, #121110 60%, #000); border: 1px solid rgba(217,190,140,0.35); color: #F5F2EC; animation: fc-rankup-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.fc-rankup-art { position: relative; width: 220px; height: 220px; margin: 0 auto; }
+.fc-rankup-halo { position: absolute; inset: 6%; border-radius: 50%; background: var(--rk); opacity: 0.32; filter: blur(40px); animation: fc-rankup-pulse 2.4s ease-in-out infinite; }
+.fc-rankup-art img { position: relative; width: 100%; height: 100%; object-fit: contain; animation: fc-rankup-pop 0.7s 0.1s both cubic-bezier(0.2, 1.4, 0.4, 1); }
+.fc-rankup-kick { font-size: 12px; letter-spacing: 0.22em; font-weight: 800; color: #D9BE8C; margin-top: 6px; }
+.fc-rankup-title { font-size: 24px; font-weight: 800; margin-top: 6px; letter-spacing: -0.01em; }
+.fc-rankup-sub { font-size: 13.5px; color: rgba(245,242,236,0.62); margin-top: 6px; }
+.fc-rankup-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.fc-rankup .fc-btn-ghost { color: #F5F2EC; border-color: rgba(245,242,236,0.25); background: rgba(255,255,255,0.06); }
+@keyframes fc-rankup-in { from { opacity: 0; transform: scale(0.86) translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes fc-rankup-pop { from { opacity: 0; transform: scale(0.5) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes fc-rankup-pulse { 0%, 100% { opacity: 0.22; transform: scale(0.92); } 50% { opacity: 0.4; transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .fc-rankup, .fc-rankup-art img, .fc-rankup-halo { animation: none; } }
 .fc-habit-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .fc-habit-nav { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .fc-habit-nav span { min-width: 78px; text-align: center; }

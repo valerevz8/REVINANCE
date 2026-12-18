@@ -173,3 +173,5 @@ export function drawRaporCard(canvas, o) {
   const th = RAPOR_THEMES[o.theme] || RAPOR_THEMES.smoke;
   (DRAW[o.layout] || summary)(g, { ...o, th });
 }
+// shared with the rank card (rankDraw.js)
+export { rrect, txt, fit, background, logo, F };
