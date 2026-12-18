@@ -10882,7 +10882,7 @@ function raporDrawOpts({ r, lang, hide, cat, name, layout, theme, logoImg, scale
 function RaporSheet({ t, lang, rapor: r, name, onClose }) {
   const S = RAPOR_STR[lang] || RAPOR_STR.en;
   const [hide, setHide] = useState(false);
-  const [theme, setTheme] = useState(() => { try { const v = localStorage.getItem('rv_rapor_theme'); return RAPOR_THEMES[v] ? v : 'espresso'; } catch { return 'espresso'; } });
+  const [theme, setTheme] = useState(() => { try { const v = localStorage.getItem('rv_rapor_theme'); return RAPOR_THEMES[v] ? v : 'smoke'; } catch { return 'smoke'; } });
   const [idx, setIdx] = useState(() => { try { return Math.max(0, RAPOR_LAYOUTS.indexOf(localStorage.getItem('rv_rapor_layout'))); } catch { return 0; } });
   const [previews, setPreviews] = useState({});
   const [logoImg, setLogoImg] = useState(RAPOR_LOGO_IMG);
@@ -11044,7 +11044,7 @@ function SplitSharePage({ data, to, variant = SPLIT_PAGE_VARIANT }) {
   return (
     <>
       <style>{CSS}</style>
-      <div className={`fc-app fc-splitv fc-splitv-v-${variant}`} data-theme="dark" data-testid="split-page" style={{ minHeight: '100vh', padding: '28px 16px 40px' }}>
+      <div className={`fc-app fc-splitv fc-splitv-v-${variant}`} data-theme={variant === 'receipt' && paper === 'light' ? 'light' : 'dark'} data-testid="split-page" style={{ minHeight: '100vh', padding: '28px 16px 40px' }}>
         <div style={{ maxWidth: 460, margin: '0 auto' }}>
           {!data ? <>{logo}<div className="fc-card" style={{ marginTop: 20 }} data-testid="split-invalid">{S.invalid}</div></> : body}
         </div>
@@ -13528,22 +13528,21 @@ function groupReceiptItems(list, amountOf) {
   return out;
 }
 
-const PAPER_STR = { id: { label: 'Gaya struk', light: 'Terang', dark: 'Gelap' }, en: { label: 'Receipt style', light: 'Light', dark: 'Dark' } };
+const PAPER_STR = { id: { label: 'Gaya struk terang / gelap' }, en: { label: 'Light / dark receipt' } };
+// Icon-only switch, the same control as the app's own light/dark toggle.
 function PaperToggle({ lang, value, onChange }) {
   const S = PAPER_STR[lang] || PAPER_STR.en;
   return (
-    <div className="fc-paper-toggle" role="radiogroup" aria-label={S.label} data-testid="paper-toggle">
-      <span>{S.label}</span>
-      <div>
-        <button type="button" role="radio" aria-checked={value === 'light'} className={value === 'light' ? 'on' : ''} data-testid="paper-light" onClick={() => onChange('light')}><Sun size={13} /> {S.light}</button>
-        <button type="button" role="radio" aria-checked={value === 'dark'} className={value === 'dark' ? 'on' : ''} data-testid="paper-dark" onClick={() => onChange('dark')}><Moon size={13} /> {S.dark}</button>
-      </div>
+    <div className="fc-paper-toggle" data-testid="paper-toggle">
+      <button type="button" className="fc-lang-toggle" aria-label={S.label} title={S.label} data-testid={value === 'dark' ? 'paper-dark' : 'paper-light'} onClick={() => onChange(value === 'dark' ? 'light' : 'dark')}>
+        {value === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
+      </button>
     </div>
   );
 }
 // Torn-paper bottom edge for the receipt-style share image (a real SVG, so html2canvas draws it).
 function RcptEdge({ paper }) {
-  const fill = paper === 'dark' ? '#1E1B17' : '#F7F1E5'; const n = 22; const w = 100 / n;
+  const fill = paper === 'dark' ? '#000000' : '#E4DDCC'; const n = 22; const w = 100 / n;
   const pts = ['0,0']; for (let i = 0; i < n; i++) pts.push(`${(i + 0.5) * w},10`, `${(i + 1) * w},0`);
   return <svg className="fc-rcpt-edge" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><polygon points={pts.join(' ')} fill={fill} /></svg>;
 }
@@ -13573,8 +13572,8 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
   const [people, setPeople] = useState([]); // [{id, name}] — people[0] is always "me" (tracker target)
   const [itemAssignments, setItemAssignments] = useState({}); // itemId -> [personId,...] (shared items = multiple ids)
   // Share image + link look like a printed receipt; the user picks light (cream) or dark paper, remembered on this device.
-  const [paper, setPaperState] = useState(() => { try { return localStorage.getItem('rv_split_paper') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
-  const setPaper = (v) => { setPaperState(v); try { localStorage.setItem('rv_split_paper', v); } catch (e) { /* ignore */ } };
+  // Paper follows the app's dark/light mode (dark = charcoal-to-black, light = Soft Dune); the icon flips it for this bill.
+  const [paper, setPaper] = useState(() => { try { return document.querySelector('.fc-app')?.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } });
   const rcptCls = `fc-split-breakdown fc-rcpt fc-rcpt-${paper}`;
   const [newPersonName, setNewPersonName] = useState('');
   const [capturingPersonId, setCapturingPersonId] = useState(null); // drives the off-screen per-person capture card
@@ -14797,8 +14796,8 @@ const CSS = `
 .fc-rapor-tabs { display: flex; justify-content: center; gap: 4px; margin: 6px 0 12px; padding: 4px; border-radius: 999px; background: var(--fc-surface2); border: 1px solid var(--fc-border); }
 .fc-rapor-tabs button { flex: 1; border: none; background: none; color: var(--fc-text-dim); font: inherit; font-size: 13px; font-weight: 600; padding: 7px 6px; border-radius: 999px; cursor: pointer; }
 .fc-rapor-tabs button.on { background: var(--fc-text); color: var(--fc-bg); }
-.fc-rapor-swatches { display: flex; justify-content: center; gap: 14px; margin-bottom: 10px; }
-.fc-rapor-sw { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--fc-border); cursor: pointer; padding: 0; }
+.fc-rapor-swatches { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.fc-rapor-sw { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--fc-border); cursor: pointer; padding: 0; }
 .fc-rapor-sw.on { border-color: var(--fc-text); box-shadow: 0 0 0 3px rgba(197,180,157,.35); }
 .fc-safe-list { display: flex; flex-direction: column; gap: 12px; margin: 8px 0 4px; }
 .fc-safe-item { display: flex; gap: 10px; align-items: flex-start; }
@@ -14811,15 +14810,18 @@ const CSS = `
 .fc-splitv-logo img { height: 22px; width: auto; }
 .fc-splitv-head-c { text-align: center; }
 .fc-splitv-head-c .fc-splitv-logo img { height: 26px; }
-.fc-splitv-v-receipt { background: radial-gradient(120% 60% at 50% 0%, #2A2018 0%, #0A0805 70%) !important; }
-.fc-splitv-paper { position: relative; margin: 8px auto 26px; background: #F7F1E5; color: #2A2118; padding: 26px 22px 30px; border-radius: 6px 6px 0 0; font-family: "SF Mono", Menlo, "Courier New", monospace; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
-.fc-splitv-paperbar { margin: 4px 0 14px; }
-.fc-splitv-paper.dark { background: #1E1B17; color: #F1E8D8; box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(201,169,119,.18); }
-.fc-splitv-paper.dark::after { background: linear-gradient(-45deg, transparent 8px, #1E1B17 0) 0 0 / 16px 12px repeat-x, linear-gradient(45deg, transparent 8px, #1E1B17 0) 0 0 / 16px 12px repeat-x; }
+.fc-splitv-v-receipt[data-theme="dark"] { background: linear-gradient(160deg, #2B2926 0%, #000000 65%) !important; }
+.fc-splitv-v-receipt[data-theme="light"] { background: linear-gradient(180deg, #F8F4EE 0%, #E4DDCC 100%) !important; }
+.fc-splitv-paper { position: relative; margin: 8px auto 26px; background: linear-gradient(180deg, #EFE9DC 0%, #E4DDCC 100%); color: #252525; padding: 26px 22px 30px; border-radius: 6px 6px 0 0; font-family: "SF Mono", Menlo, "Courier New", monospace; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.fc-splitv-paperbar { display: flex; justify-content: flex-end; align-items: center; margin: 0 0 10px; }
+.fc-splitv-paperbar .fc-splitv-logo img { height: 20px; }
+.fc-splitv-v-receipt[data-theme="light"] .fc-splitv-paper { box-shadow: 0 14px 34px rgba(68,58,53,.22); }
+.fc-splitv-paper.dark { background: linear-gradient(160deg, #3B3834 0%, #121110 60%, #000000 100%); color: #F1E8D8; box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(201,169,119,.14); }
+.fc-splitv-paper.dark::after { background: linear-gradient(-45deg, transparent 8px, #000000 0) 0 0 / 16px 12px repeat-x, linear-gradient(45deg, transparent 8px, #000000 0) 0 0 / 16px 12px repeat-x; }
 .fc-splitv-paper.dark .fc-splitv-dash { border-top-color: rgba(241,232,216,.28); }
 .fc-splitv-paper.dark .fc-splitv-paper-row.big span:last-child { color: #D9BE8C; }
 .fc-splitv-paper-row.big span:last-child { color: #7A5A2E; }
-.fc-splitv-paper::after { content: ''; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px; background: linear-gradient(-45deg, transparent 8px, #F7F1E5 0) 0 0 / 16px 12px repeat-x, linear-gradient(45deg, transparent 8px, #F7F1E5 0) 0 0 / 16px 12px repeat-x; }
+.fc-splitv-paper::after { content: ''; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px; background: linear-gradient(-45deg, transparent 8px, #E4DDCC 0) 0 0 / 16px 12px repeat-x, linear-gradient(45deg, transparent 8px, #E4DDCC 0) 0 0 / 16px 12px repeat-x; }
 .fc-splitv-paper-logo { text-align: center; margin-bottom: 14px; }
 .fc-splitv-paper-logo img { height: 24px; }
 .fc-splitv-paper-h { text-align: center; font-weight: 700; font-size: 14px; letter-spacing: .04em; }
@@ -16064,10 +16066,11 @@ select.fc-sheet-ctl { cursor: pointer; }
 .fc-split-brand { display: flex; justify-content: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fc-border-strong, var(--fc-border)); }
 .fc-split-brand-logo { height: 14px; width: auto; opacity: 0.85; }
 .fc-rcpt-wrap { background: transparent; }
+.fc-paper-toggle { display: flex; justify-content: flex-end; }
 .fc-rcpt-edge { display: block; width: 100%; height: 10px; }
 .fc-rcpt { border: none !important; border-radius: 6px 6px 0 0 !important; padding: 20px 18px 18px !important; gap: 7px !important; font-family: "SF Mono", Menlo, "Courier New", monospace; }
-.fc-rcpt-light { background: #F7F1E5 !important; --rc-ink: #2A2118; --rc-dim: rgba(42,33,24,0.58); --rc-rule: rgba(42,33,24,0.35); --rc-acc: #7A5A2E; }
-.fc-rcpt-dark { background: #1E1B17 !important; --rc-ink: #F1E8D8; --rc-dim: rgba(241,232,216,0.55); --rc-rule: rgba(241,232,216,0.28); --rc-acc: #D9BE8C; }
+.fc-rcpt-light { background: linear-gradient(180deg, #EFE9DC 0%, #E4DDCC 100%) !important; --rc-ink: #252525; --rc-dim: rgba(37,37,37,0.58); --rc-rule: rgba(68,58,53,0.30); --rc-acc: #7A5A2E; }
+.fc-rcpt-dark { background: linear-gradient(160deg, #3B3834 0%, #121110 60%, #000000 100%) !important; --rc-ink: #F1E8D8; --rc-dim: rgba(241,232,216,0.55); --rc-rule: rgba(241,232,216,0.26); --rc-acc: #D9BE8C; }
 .fc-rcpt .fc-split-brand { margin: 14px 0 0; padding: 14px 0 2px; border-top: 2px dashed var(--rc-rule); } /* logo at the foot, like the original card */
 .fc-rcpt .fc-split-brand-logo { height: 17px; opacity: 1; }
 .fc-rcpt .fc-receipt-meta { color: var(--rc-dim); opacity: 1; font-size: 10.5px; }
@@ -16078,10 +16081,6 @@ select.fc-sheet-ctl { cursor: pointer; }
 .fc-rcpt .fc-split-final-row { color: var(--rc-ink); border-top: 2px dashed var(--rc-rule); font-size: 13px; letter-spacing: .02em; }
 .fc-rcpt .fc-split-final-row span:first-child { text-transform: uppercase; }
 .fc-rcpt .fc-split-final-row span:last-child { font-family: inherit; font-size: 17px; font-weight: 800; color: var(--rc-acc); }
-.fc-paper-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--fc-text-dim); }
-.fc-paper-toggle > div { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--fc-surface2); border: 1px solid var(--fc-border); }
-.fc-paper-toggle button { display: inline-flex; align-items: center; gap: 5px; border: none; background: none; color: var(--fc-text-dim); font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
-.fc-paper-toggle button.on { background: var(--fc-text); color: var(--fc-bg); }
 .fc-field input:focus, .fc-field select:focus { outline: 1.5px solid var(--fc-gold-bright); }
 .fc-field-note { font-size: 12px; color: var(--fc-text-dim); }
 .fc-field-warning { font-size: 11.5px; color: var(--fc-alert-text); font-weight: 600; margin-top: 2px; line-height: 1.4; }
