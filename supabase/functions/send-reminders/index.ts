@@ -146,7 +146,10 @@ serve(async (req) => {
                   if (spent <= 0) text = lang3 === "id" ? "Minggu ini tidak ada pengeluaran yang tercatat. Lihat rekapnya." : "No spending logged this week. See your recap.";
                   else if (pct === null || pct === 0) text = lang3 === "id" ? `Kamu habis ${amt} minggu ini. Lihat rekapnya.` : `You spent ${amt} this week. See your recap.`;
                   else if (pct < 0) text = lang3 === "id" ? `Kamu habis ${amt} minggu ini, ${Math.abs(pct)}% lebih hemat dari minggu lalu.` : `You spent ${amt} this week, ${Math.abs(pct)}% less than last week.`;
-                  else text = lang3 === "id" ? `Kamu habis ${amt} minggu ini, ${pct}% lebih banyak dari minggu lalu.` : `You spent ${amt} this week, ${pct}% more than last week.`;
+                  else if (pct >= 100) { // a big jump reads better as a multiple than as "11058%"
+                    const x = spent / prevSpent; const xs = (x < 10 ? Math.round(x * 10) / 10 : Math.round(x)).toLocaleString(lang3 === "id" ? "id-ID" : "en-US");
+                    text = lang3 === "id" ? `Kamu habis ${amt} minggu ini, ${xs}x lipat minggu lalu.` : `You spent ${amt} this week, ${xs}× last week.`;
+                  } else text = lang3 === "id" ? `Kamu habis ${amt} minggu ini, ${pct}% lebih banyak dari minggu lalu.` : `You spent ${amt} this week, ${pct}% more than last week.`;
                   const title = lang3 === "id" ? "Rekap Mingguan" : "Weekly recap";
                   const { data: subs3 } = await db.from("finance_push_subscriptions").select("*").eq("user_id", pr.user_id);
                   const payload = JSON.stringify({ title, body: text, url: `/?recap=${day3}`, tag: "rv-recap" });

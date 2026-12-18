@@ -5725,7 +5725,7 @@ function HomeModeSwitch({ lang, mode, onChange, proLocked }) {
 const RECAP_STR = {
   id: {
     title: 'Rekap Mingguan', ready: 'Rekap minggu kamu sudah siap', spent: 'Pengeluaran', txs: (n) => `${n} transaksi`,
-    vsLess: (p) => `${p}% lebih hemat dari minggu lalu`, vsMore: (p) => `${p}% lebih boros dari minggu lalu`, vsSame: 'Sama seperti minggu lalu', vsNone: 'Perbandingan muncul setelah ada data minggu lalu yang lengkap.',
+    vsLess: (p) => `${p}% lebih hemat dari minggu lalu`, vsMore: (p) => `${p}% lebih banyak dari minggu lalu`, vsTimes: (x) => `${x}x lipat minggu lalu`, vsSame: 'Sama seperti minggu lalu', vsNone: 'Perbandingan muncul setelah ada data minggu lalu yang lengkap.',
     topCat: 'Kategori terbesar', share: (p) => `${p}% dari pengeluaran`, noSpend: 'Hari tanpa belanja', noSpendVal: (n) => `${n} dari 7 hari`, busiest: 'Hari paling boros', income: 'Pemasukan',
     budget: 'Budget', budgetOver: (n) => `${n} kategori lewat batas`, budgetNear: (n) => `${n} kategori hampir habis`, budgetOk: 'Semua masih aman', budgetNone: 'Belum ada budget',
     tipTitle: 'Tips Revi', tipLocked: 'Tips dari angka kamu sendiri khusus Pro.', tipPreview: 'Kategori kamu naik dari minggu lalu. Coba tentukan batas mingguan untuk kategori ini.',
@@ -5741,7 +5741,7 @@ const RECAP_STR = {
   },
   en: {
     title: 'Weekly Recap', ready: 'Your weekly recap is ready', spent: 'Spending', txs: (n) => `${n} transaction${n === 1 ? '' : 's'}`,
-    vsLess: (p) => `${p}% less than last week`, vsMore: (p) => `${p}% more than last week`, vsSame: 'Same as last week', vsNone: 'A comparison appears once last week is fully recorded.',
+    vsLess: (p) => `${p}% less than last week`, vsMore: (p) => `${p}% more than last week`, vsTimes: (x) => `${x}× last week`, vsSame: 'Same as last week', vsNone: 'A comparison appears once last week is fully recorded.',
     topCat: 'Top category', share: (p) => `${p}% of spending`, noSpend: 'No-spend days', noSpendVal: (n) => `${n} of 7 days`, busiest: 'Biggest day', income: 'Income',
     budget: 'Budgets', budgetOver: (n) => `${n} over the limit`, budgetNear: (n) => `${n} almost used up`, budgetOk: 'All within limits', budgetNone: 'No budgets yet',
     tipTitle: 'Revi tip', tipLocked: 'Tips from your own numbers are a Pro feature.', tipPreview: 'One of your categories went up versus last week. Try a weekly limit for it.',
@@ -5776,7 +5776,9 @@ function WeeklyRecapSheet({ t, lang, recap: r, isPro, onClose, onOpenReview }) {
   const loc = lang === 'id' ? 'id-ID' : 'en-US';
   const max = Math.max(1, ...r.days.map(d => d.spent));
   const pctAbs = r.pct == null ? null : Math.round(Math.abs(r.pct));
-  const vs = r.pct == null ? R.vsNone : pctAbs === 0 ? R.vsSame : r.pct < 0 ? R.vsLess(pctAbs) : R.vsMore(pctAbs);
+  // a jump of +100% or more reads better as a multiple ("3x lipat") than as "11058%"
+  const times = r.pct != null && r.pct >= 100 && r.prevSpent > 0 ? r.spent / r.prevSpent : null;
+  const vs = r.pct == null ? R.vsNone : pctAbs === 0 ? R.vsSame : r.pct < 0 ? R.vsLess(pctAbs) : times ? R.vsTimes((times < 10 ? Math.round(times * 10) / 10 : Math.round(times)).toLocaleString(loc)) : R.vsMore(pctAbs);
   const tip = recapTipText(r.tip, R, cat, lang);
   return (
     <div className="fc-modal-backdrop" style={{ zIndex: 1300 }} onClick={onClose} data-testid="recap-sheet">
