@@ -724,6 +724,8 @@ function rvSavedKind(kind, isUpdate, ok = true) {
 }
 const toastStyle = (txt) => { const n = String(txt || '').length; return { fontSize: Math.max(10.5, Math.min(13, 13 - Math.max(0, n - 30) * 0.1)) + 'px' }; };
 // Every "Upgrade to Pro" button routes to the in-app checkout (Account sheet) through this event; the root listens and opens it.
+// A Pro feature tapped on Free opens its lock sheet (title, why, Upgrade) instead of doing nothing; the root listens.
+function openProLock(kind) { try { window.dispatchEvent(new CustomEvent('rv-pro-lock', { detail: { kind } })); } catch (e) { /* ignore */ } }
 function openUpgrade(plan, ref) {
   const period = plan === 'monthly' || plan === 'yearly' ? plan : null;
   const code = typeof ref === 'string' ? ref.trim() : '';
@@ -2056,10 +2058,10 @@ function CcyAmountInput({ value, onChange, currency, required, placeholder }) {
 function CurrencySelect({ value, onChange, disabled, style }) {
   const S = proStr(typeof APP_LANG === 'string' ? APP_LANG : 'en');
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} aria-label="Currency" style={style}>
+    <select value={value} onChange={(e) => { const c = e.target.value; if (!APP_PRO && !FREE_CCY.includes(c) && c !== value) { openProLock('Ccy'); return; } onChange(c); }} disabled={disabled} aria-label="Currency" style={style}>
       {CURRENCY_CODES.map(c => {
-        const locked = !APP_PRO && !FREE_CCY.includes(c) && c !== value; // a legacy value stays selectable so nothing is silently rewritten
-        return <option key={c} value={c} disabled={locked}>{CURRENCY_META[c].flag} {c} {CURRENCY_META[c].symbol}{locked ? ` ${S.ccyProShort}` : ''}</option>;
+        const locked = !APP_PRO && !FREE_CCY.includes(c) && c !== value; // a legacy value stays selectable so nothing is silently rewritten; a locked pick opens the Pro sheet
+        return <option key={c} value={c}>{CURRENCY_META[c].flag} {c} {CURRENCY_META[c].symbol}{locked ? ` ${S.ccyProShort}` : ''}</option>;
       })}
     </select>
   );
@@ -2515,7 +2517,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) supabase.rpc('rv_set_timezone', { p_tz: tz }).then(() => {}, () => {}); } catch (e) { /* ignore */ }
   }, []);
   async function changeCurrency(c) {
-    if (!isPro && !FREE_CCY.includes(c)) return; // options are disabled for Free; this is just a guard
+    if (!isPro && !FREE_CCY.includes(c)) { openProLock('Ccy'); return; } // Free: show why, keep the current currency
     const prevCcy = APP_CCY;
     APP_CCY = isCcy(c) ? c : 'IDR';
     setAppCcy(APP_CCY);
@@ -3069,6 +3071,8 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     setTrialToast(msg); const tm = setTimeout(() => setTrialToast(null), 7000); return () => clearTimeout(tm);
   }, [subInfo?.trialNotice]); // eslint-disable-line react-hooks/exhaustive-deps
   const [upsellOpen, setUpsellOpen] = useState(false);
+  const [proLockKind, setProLockKind] = useState(null); // a Pro feature tapped on Free -> its lock sheet (never a silent no-op)
+  const pickHomeMode = (m) => { if (m === 'travel' && !isPro) { setProLockKind('Travel'); return; } setHomeMode(m); };
   // ---- Weekly recap: opened from the Home card (Sunday 15:00 - Monday), from the Sunday push (?recap=YYYY-MM-DD) or a push tap while open.
   const [recapEnd, setRecapEnd] = useState(null);
   const [recapSeen, setRecapSeen] = useState(() => { try { return localStorage.getItem(`rv_recap_seen_${userId}`) || ''; } catch { return ''; } });
@@ -3118,6 +3122,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     return () => window.removeEventListener('rv-open-checkout', h);
   }, []);
   useEffect(() => { const h = () => { if (!isPro) setUpsellOpen(true); }; window.addEventListener('rv-quota-out', h); return () => window.removeEventListener('rv-quota-out', h); }, [isPro]);
+  useEffect(() => { const h = (e) => { if (!isPro) setProLockKind((e && e.detail && e.detail.kind) || 'Travel'); }; window.addEventListener('rv-pro-lock', h); return () => window.removeEventListener('rv-pro-lock', h); }, [isPro]);
   function flashFundsBlocked() { setWarnToast(((FUNDS_STR[lang] || FUNDS_STR.en)).blocked); setTimeout(() => setWarnToast(null), 3500); }
   async function lookupAccountCurrency(accountId) {
     if (!accountId) return null;
@@ -3806,6 +3811,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
         applied++;
       } catch (e) { console.error('applyReviActions failed:', e); failed++; }
     }
+    if (skippedPro > 0) openProLock('Travel'); // Revi suggested a trip: Free sees why it was not created
     return { applied, failed, skippedPro };
   }
   async function saveEmergency(payload) {
@@ -4117,6 +4123,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     <div className="fc-app" data-theme={theme}>
       <style>{CSS}</style>
       {upsellOpen && !isPro && <ProUpsellModal lang={lang} onClose={() => setUpsellOpen(false)} />}
+      {proLockKind && !isPro && <ProLockModal lang={lang} kind={proLockKind} onClose={() => setProLockKind(null)} />}
       {recapEnd && <WeeklyRecapSheet t={t} lang={lang} isPro={isPro} recap={buildRecap(recapEnd)} onClose={() => setRecapEnd(null)} onOpenReview={() => setTab('review')} />}
       {whatsNew && <WhatsNewModal lang={lang} mode={whatsNew} onClose={closeWhatsNew} />}
       <div className="fc-toast-stack">
@@ -4156,7 +4163,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
             onViewTransactions={() => setTab('transactions')} onMarkPaid={markUpcomingPaid} onOpenDebtPay={openDebtPayPrompt}
             receivables={receivables} onOpenReceivablePay={(item) => setPayReceivablePrompt(receivables.find(r => r.id === item.receivableId) || null)}
             transactions={transactions} monthTx={monthTx} selectedMonth={selectedMonth} onEditBudget={() => setShowBudgetModal(true)} weekStart={weekStart} budgetResetDay={budgetResetDay}
-            homeMode={homeMode} onHomeMode={setHomeMode} dailyBudget={dailyBudget} onOpenDailyBudget={() => setShowDailyBudgetModal(true)} recurringInHome={recurringInHome}
+            homeMode={homeMode} onHomeMode={pickHomeMode} dailyBudget={dailyBudget} onOpenDailyBudget={() => setShowDailyBudgetModal(true)} recurringInHome={recurringInHome}
             travelNode={!isPro ? <ProLock lang={lang} kind="Travel" /> : <TravelHome t={t} lang={lang} trips={trips} accounts={accounts} transactions={transactions} trip={currentTrip} tripView={tripView} onTripView={setTripView} onSelectTrip={setSelectedTripId}
               onSaveTrip={saveTrip} onDeleteTrip={deleteTrip} onSetStatus={setTripStatus} onAttach={setTxTrip} onDetach={(id) => setTxTrip([id], null)}
               onAddExpense={(trip) => { setEditingTx({ type: 'expense', currency: trip.currency, tripId: trip.id, accountId: trip.accountId || '' }); setShowTxModal(true); }}
@@ -5597,10 +5604,10 @@ function AdvancedAnalytics({ t, lang, transactions, monthlyRows, selectedMonth, 
 }
 
 // Shared Pro lock card (same look as the existing Portfolio / Account Insights upgrade cards). `kind` picks the copy: Travel | Pdf | Adv | Ccy | Portfolio.
-function ProLock({ lang, kind, onClose, compact }) {
+function ProLock({ lang, kind, onClose, compact, bare }) {
   const S = proStr(lang);
   return (
-    <div className="fc-card" data-testid={`pro-lock-${kind}`} style={{ textAlign: 'center', padding: compact ? 14 : 20 }}>
+    <div className={bare ? undefined : 'fc-card'} data-testid={`pro-lock-${kind}`} style={{ textAlign: 'center', padding: bare ? '6px 2px 2px' : compact ? 14 : 20 }}>
       <div style={{ fontWeight: 700, marginBottom: 6, display: 'inline-flex', alignItems: 'center', gap: 7 }}><Lock size={15} className="fc-lock-ico" aria-hidden="true" />{S[`lock${kind}`]}</div>
       <div className="fc-field-note" style={{ marginBottom: 14 }}>{S[`lock${kind}Desc`]}</div>
       <button type="button" className="fc-btn-primary" style={{ width: '100%', justifyContent: 'center', marginBottom: onClose ? 8 : 0 }} onClick={() => openUpgrade()}>{S.upgrade}</button>
@@ -10521,8 +10528,8 @@ function ProUpsellCard({ lang, onClose }) {
 }
 function ProLockModal({ lang, kind, onClose }) {
   return (
-    <div className="fc-modal-backdrop" style={{ zIndex: 1400 }} onClick={onClose} data-testid={`pro-lock-modal-${kind}`}>
-      <div className="fc-modal" role="dialog" onClick={(e) => e.stopPropagation()}><ProLock lang={lang} kind={kind} onClose={onClose} /></div>
+    <div className="fc-modal-backdrop" style={{ zIndex: 1600 }} onClick={onClose} data-testid={`pro-lock-modal-${kind}`}>
+      <div className="fc-modal" role="dialog" onClick={(e) => e.stopPropagation()}><ProLock lang={lang} kind={kind} onClose={onClose} bare /></div>
     </div>
   );
 }
@@ -11007,7 +11014,7 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
           <div className="fc-settings-block">
             <SettingsPick label={t.settingsCurrency} value={(isPro || FREE_CCY.includes(appCcy)) ? appCcy : 'IDR'} onChange={(e) => onChangeCurrency(e.target.value)}
               display={(() => { const c = (isPro || FREE_CCY.includes(appCcy)) ? appCcy : 'IDR'; return `${CURRENCY_META[c].flag} ${c}`; })()}>
-              {CURRENCY_CODES.map(c => <option key={c} value={c} disabled={!isPro && !FREE_CCY.includes(c)}>{CURRENCY_META[c].flag} {c} · {CURRENCY_META[c].name} ({CURRENCY_META[c].symbol}){!isPro && !FREE_CCY.includes(c) ? ` ${proStr(lang).ccyProShort}` : ''}</option>)}
+              {CURRENCY_CODES.map(c => <option key={c} value={c}>{CURRENCY_META[c].flag} {c} · {CURRENCY_META[c].name} ({CURRENCY_META[c].symbol}){!isPro && !FREE_CCY.includes(c) ? ` ${proStr(lang).ccyProShort}` : ''}</option>)}
             </SettingsPick>
             <div className="fc-settings-row" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
               <div style={{ fontSize: 11.5, opacity: 0.65, lineHeight: 1.4 }}>{t.displayCurrencyNote}</div>
