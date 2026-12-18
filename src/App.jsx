@@ -184,6 +184,7 @@ const T = {
     insightFaster: 'Pengeluaran kamu {pct}% lebih cepat dari biasanya bulan ini.',
     insightFasterX2: 'Pengeluaran kamu lebih dari 2× lipat dari biasanya bulan ini.',
     insightSlower: 'Kamu belanja {pct}% lebih hemat dari biasanya bulan ini.',
+    startTitle: 'Mulai dalam 3 langkah', startHide: 'Sembunyikan', startAccount: 'Tambah akun pertama', startAccountSub: 'Rekening bank, e-wallet, atau uang tunai.', startTx: 'Catat 3 transaksi', startTxSub: '{n} dari 3 tercatat. Bisa manual, scan struk, atau suara.', startBudget: 'Atur 1 budget', startBudgetSub: 'Supaya kamu tahu kapan harus rem.', startDoneTitle: 'Semua langkah selesai', startDoneSub: 'Revinance sekarang menghitung untukmu. Cek Home tiap hari ya.',
     homeEmptyTitle: 'Cerita keuangan kamu dimulai di sini.', homeEmptyBody: 'Tambah transaksi pertama kamu lewat tombol di tengah bawah.',
     moreDetail: 'Detail lainnya',
     voiceAdd: 'Tambah Suara', voiceHint: 'Ucapin transaksi kamu, contoh: "kopi 35 ribu"', voiceTapToStart: 'Tap untuk mulai',
@@ -399,6 +400,7 @@ const T = {
     insightFaster: "You're spending {pct}% faster than usual this month.",
     insightFasterX2: "You're spending more than 2× your usual pace this month.",
     insightSlower: "You've spent {pct}% less than usual this month.",
+    startTitle: 'Get started in 3 steps', startHide: 'Hide', startAccount: 'Add your first account', startAccountSub: 'Bank account, e-wallet or cash.', startTx: 'Log 3 transactions', startTxSub: '{n} of 3 logged. Type it, scan a receipt or just say it.', startBudget: 'Set 1 budget', startBudgetSub: 'So you know when to slow down.', startDoneTitle: 'All steps done', startDoneSub: 'Revinance is doing the math for you now. Check Home every day.',
     homeEmptyTitle: 'Your money story starts here.', homeEmptyBody: 'Add your first transaction with the center button below.',
     moreDetail: 'More detail',
     voiceAdd: 'Voice Add', voiceHint: 'Say your transaction, e.g. "coffee 35k"', voiceTapToStart: 'Tap to start',
@@ -4096,7 +4098,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
 
       <div className="fc-body fc-body-with-nav">
         {tab === 'dashboard' && (
-          <Dashboard spaceName={spaceName} t={t} lang={lang} totals={totals} displayName={displayName} budgets={budgets} accounts={accounts}
+          <Dashboard startKey={`rv_start_done_${userId}`} onAddAccount={() => setShowAccountModal(true)} onAddTx={() => setShowFabMenu(true)} spaceName={spaceName} t={t} lang={lang} totals={totals} displayName={displayName} budgets={budgets} accounts={accounts}
             recurringItems={recurringItems} debts={debts} monthlyRows={monthlyRows} onViewAnalytics={() => setTab('charts')}
             onViewTransactions={() => setTab('transactions')} onMarkPaid={markUpcomingPaid} onOpenDebtPay={openDebtPayPrompt}
             receivables={receivables} onOpenReceivablePay={(item) => setPayReceivablePrompt(receivables.find(r => r.id === item.receivableId) || null)}
@@ -5648,7 +5650,54 @@ function HomeModeSwitch({ lang, mode, onChange, proLocked }) {
   );
 }
 
-function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, dailyBudget = 0, onOpenDailyBudget, travelNode, t, lang, totals, displayName, budgets, accounts, recurringItems, debts, monthlyRows, onViewAnalytics, onViewTransactions, onMarkPaid, onOpenDebtPay, receivables, onOpenReceivablePay, transactions, monthTx, selectedMonth, onEditBudget, weekStart, budgetResetDay = 1 }) {
+// First-week checklist on Home: account -> 3 transactions -> 1 budget. Shown until all three are done or the user hides it;
+// remembered per user on this device, so a finished checklist never comes back.
+function StartChecklist({ t, storageKey, accounts, transactions, budgets, onAddAccount, onAddTx, onEditBudget }) {
+  const [hidden, setHidden] = useState(() => { try { return !!localStorage.getItem(storageKey); } catch { return false; } });
+  const [celebrate, setCelebrate] = useState(false);
+  const nTx = (transactions || []).length;
+  const steps = [
+    { key: 'acc', done: (accounts || []).length > 0, title: t.startAccount, sub: t.startAccountSub, go: onAddAccount },
+    { key: 'tx', done: nTx >= 3, title: t.startTx, sub: t.startTxSub.replace('{n}', Math.min(3, nTx)), go: onAddTx },
+    { key: 'bud', done: Object.keys(budgets || {}).some(c => Number(budgets[c]) > 0), title: t.startBudget, sub: t.startBudgetSub, go: onEditBudget },
+  ];
+  const doneN = steps.filter(x => x.done).length;
+  const hide = () => { setHidden(true); try { localStorage.setItem(storageKey, '1'); } catch (e) { /* ignore */ } };
+  // the moment the last step is done: say so once, then remember it
+  useEffect(() => {
+    if (hidden || doneN < 3) return undefined;
+    setCelebrate(true); try { localStorage.setItem(storageKey, '1'); } catch (e) { /* ignore */ }
+    const tm = setTimeout(() => setHidden(true), 6000);
+    return () => clearTimeout(tm);
+  }, [doneN, hidden, storageKey]);
+  if (hidden || (doneN === 3 && !celebrate)) return null;
+  if (doneN === 3) return (
+    <div className="fc-start fc-start-done" data-testid="start-checklist-done" role="status">
+      <CheckCircle2 size={22} className="fc-start-donei" />
+      <div><div className="fc-start-title">{t.startDoneTitle}</div><div className="fc-start-sub">{t.startDoneSub}</div></div>
+    </div>
+  );
+  const next = steps.find(x => !x.done);
+  return (
+    <div className="fc-start" data-testid="start-checklist">
+      <div className="fc-start-head">
+        <div className="fc-start-title">{t.startTitle}</div>
+        <div className="fc-start-count">{doneN}/3</div>
+        <button type="button" className="fc-start-hide" onClick={hide} data-testid="start-hide">{t.startHide}</button>
+      </div>
+      <div className="fc-start-bar"><span style={{ width: `${(doneN / 3) * 100}%` }} /></div>
+      {steps.map(st => (
+        <button type="button" key={st.key} className={`fc-start-row${st.done ? ' done' : ''}${next && next.key === st.key ? ' next' : ''}`} disabled={st.done} onClick={st.go} data-testid={`start-${st.key}`}>
+          <span className="fc-start-dot">{st.done ? <Check size={13} strokeWidth={3} /> : null}</span>
+          <span className="fc-start-txt"><span className="fc-start-rowt">{st.title}</span>{!st.done && <span className="fc-start-sub">{st.sub}</span>}</span>
+          {!st.done && <ChevronRight size={16} className="fc-start-chev" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Dashboard({ startKey, onAddAccount, onAddTx, recurringInHome = true, spaceName, homeMode, onHomeMode, dailyBudget = 0, onOpenDailyBudget, travelNode, t, lang, totals, displayName, budgets, accounts, recurringItems, debts, monthlyRows, onViewAnalytics, onViewTransactions, onMarkPaid, onOpenDebtPay, receivables, onOpenReceivablePay, transactions, monthTx, selectedMonth, onEditBudget, weekStart, budgetResetDay = 1 }) {
   const now = nowInTz();
   const today = todayISO();
   const [heroPin, setHeroPin] = useState(() => { try { return localStorage.getItem('rv_hero_pin') === '1' ? 1 : 0; } catch { return 0; } });
@@ -5887,6 +5936,7 @@ function Dashboard({ recurringInHome = true, spaceName, homeMode, onHomeMode, da
     <div className="fc-dashboard">
       <div className="fc-greeting">{greeting}</div>
       <HomeModeSwitch lang={lang} mode={homeMode || 'daily'} onChange={onHomeMode || (() => {})} proLocked={!APP_PRO} />
+      {homeMode !== 'travel' && startKey && <StartChecklist t={t} storageKey={startKey} accounts={accounts} transactions={transactions} budgets={budgets} onAddAccount={onAddAccount} onAddTx={onAddTx} onEditBudget={onEditBudget} />}
 
       {homeMode === 'travel' ? travelNode : isEmpty ? (
         <div className="fc-home-empty">
@@ -14661,6 +14711,26 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .fc-current-balance-row { font-size: 12.5px; color: var(--fc-text-dim); }
 .fc-current-balance-row b { color: var(--fc-text); font-weight: 600; }
 .fc-home-empty { padding: 18px 0 6px; }
+.fc-start { margin: 14px 0 4px; padding: 16px 16px 6px; border-radius: 22px; background: var(--fc-surface2); border: 1px solid var(--fc-border); }
+.fc-start-head { display: flex; align-items: baseline; gap: 10px; }
+.fc-start-title { font-size: 16px; font-weight: 700; color: var(--fc-text); }
+.fc-start-count { font-size: 13px; font-weight: 600; color: var(--fc-text-dim); font-variant-numeric: tabular-nums; }
+.fc-start-hide { margin-left: auto; background: none; border: none; color: var(--fc-text-dim); font: inherit; font-size: 13px; padding: 4px 0; cursor: pointer; }
+.fc-start-bar { height: 4px; border-radius: 4px; background: var(--fc-border); margin: 12px 0 4px; overflow: hidden; }
+.fc-start-bar span { display: block; height: 100%; border-radius: 4px; background: var(--fc-gold-bright); transition: width 0.4s var(--fc-ease); }
+.fc-start-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; background: none; border: none; border-bottom: 1px solid var(--fc-border); color: var(--fc-text); font: inherit; text-align: left; cursor: pointer; }
+.fc-start-row:last-child { border-bottom: none; }
+.fc-start-row:disabled { cursor: default; }
+.fc-start-dot { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--fc-text-dim); display: inline-flex; align-items: center; justify-content: center; }
+.fc-start-row.next .fc-start-dot { border-color: var(--fc-gold-bright); }
+.fc-start-row.done .fc-start-dot { background: var(--fc-gold-bright); border-color: var(--fc-gold-bright); color: var(--fc-bg); }
+.fc-start-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.fc-start-rowt { font-size: 14.5px; font-weight: 600; }
+.fc-start-row.done .fc-start-rowt { color: var(--fc-text-dim); text-decoration: line-through; text-decoration-color: var(--fc-text-dim); }
+.fc-start-sub { font-size: 12.5px; line-height: 1.4; color: var(--fc-text-dim); }
+.fc-start-chev { flex-shrink: 0; color: var(--fc-text-dim); }
+.fc-start-done { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.fc-start-donei { flex-shrink: 0; color: var(--fc-gold-bright); }
 .fc-home-empty-title { font-size: 19px; font-weight: 600; color: var(--fc-text); margin-bottom: 6px; }
 .fc-home-empty-body { font-size: 13px; color: var(--fc-text-dim); }
 
