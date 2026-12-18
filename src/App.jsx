@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, ComposedChart, Line, Legend, Area, ReferenceLine } from 'recharts';
-import { ShoppingCart, Palette, Sigma, Upload, Paperclip, LayoutGrid, RotateCcw, ArrowUp, Clock, Info, ArrowLeftRight, ArrowDown, Lock, Plus, Trash2, TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, PieChart as PieIcon, Table as TableIcon, Globe, X, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, AlertCircle, CheckCircle2, LogOut, Eye, EyeOff, Sun, Moon, Pencil, Share2, FileText, Download, Utensils, Home, Car, Film, Receipt, HeartPulse, Dumbbell, ShoppingBag, MoreHorizontal, Banknote, Laptop, Video, Landmark, Repeat, Mail, Mic, Plane, GraduationCap, Users, PawPrint, Briefcase, Coins, BarChart3, Zap, Bitcoin, LineChart as LineChartIcon, Maximize2, Minimize2, Camera, ImagePlus, HeartHandshake, Coffee, RefreshCw, Fingerprint, ChevronUp, ChevronDown, Link2, Megaphone, Package, Bike, Gift, Store, Star, Flame, Trophy, CalendarHeart, Pin, History, Building2, ScanLine, ShieldCheck, BellRing, FileSpreadsheet, Check } from 'lucide-react';
+import { ShoppingCart, Palette, Sigma, Upload, Paperclip, LayoutGrid, RotateCcw, ArrowUp, Clock, Info, ArrowLeftRight, ArrowDown, Lock, Plus, Trash2, TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, PieChart as PieIcon, Table as TableIcon, Globe, X, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, AlertCircle, CheckCircle2, LogOut, Eye, EyeOff, Sun, Moon, Pencil, Share2, FileText, Download, Utensils, Home, Car, Film, Receipt, HeartPulse, Dumbbell, ShoppingBag, MoreHorizontal, Banknote, Laptop, Video, Landmark, Repeat, Mail, Mic, Plane, GraduationCap, Users, PawPrint, Briefcase, Coins, BarChart3, Zap, Bitcoin, LineChart as LineChartIcon, Maximize2, Minimize2, Camera, ImagePlus, HeartHandshake, Coffee, RefreshCw, Fingerprint, ChevronUp, ChevronDown, Link2, Megaphone, Package, Bike, Gift, Store, Star, Flame, Trophy, CalendarHeart, Pin, History, Building2, ScanLine, ShieldCheck, BellRing, FileSpreadsheet, Check, ChevronsUpDown } from 'lucide-react';
 import html2canvas from 'html2canvas';
 // jsPDF + autoTable are loaded on demand (only when a PDF report is generated) so the main bundle stays well under the PWA precache limit.
 let jsPDF = null;
@@ -9685,6 +9685,19 @@ const RECHOME_STR = {
   id: { label: 'Recurring di Warning Home', hint: 'Tagihan bulanan (listrik, langganan, dll) tampil sebagai pengingat di Home. Cicilan & utang selalu tampil.' },
   en: { label: 'Recurring in Home Warnings', hint: 'Monthly bills (electricity, subscriptions, etc.) show as alerts on Home. Debts & instalments always show.' },
 };
+// Settings row with a picker: the label stays on one line on the left, the current choice sits in a compact capsule on the right
+// (short text + up/down chevron, ellipsis if long). Tapping anywhere on the row opens the native picker (iOS wheel / Android list),
+// because the real <select> lies invisibly over the whole row; the long option texts only appear inside the picker.
+function SettingsPick({ label, value, display, onChange, children, testId, ariaLabel, inline }) {
+  return (
+    <label className={`fc-settings-row fc-pick-row${inline ? ' fc-pick-inline' : ''}`}>
+      <span className="fc-pick-lbl">{label}</span>
+      <span className="fc-pick-val"><span className="fc-pick-text">{display}</span><ChevronsUpDown size={13} className="fc-pick-chev" aria-hidden="true" /></span>
+      <select className="fc-pick-select" value={value} onChange={onChange} data-testid={testId} aria-label={ariaLabel || label}>{children}</select>
+    </label>
+  );
+}
+
 function SettingsRow({ label, onClick, comingSoon, actionLabel, actionIcon, t }) {
   return (
     <button type="button" className="fc-settings-row" onClick={comingSoon ? undefined : onClick} disabled={comingSoon}>
@@ -10697,14 +10710,11 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
                   </div>
                 </div>
                 {on && isPro && (
-                  <div className="fc-settings-row" style={{ cursor: 'default' }}>
-                    <span>{TS.country}</span>
-                    <select value={travelCcy} data-testid="travel-country" onChange={(e) => onTravelCcy(e.target.value)} aria-label={TS.country}
-                      style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--fc-border)', borderRadius: 13, padding: '6px 8px', fontSize: 13, maxWidth: 210 }}>
-                      <option value="">{TS.pick}</option>
-                      {TRAVEL_COUNTRIES.map(c => <option key={c.ccy} value={c.ccy}>{CURRENCY_META[c.ccy].flag} {lang === 'id' ? c.id : c.en} · {c.ccy}</option>)}
-                    </select>
-                  </div>
+                  <SettingsPick label={TS.country} value={travelCcy} testId="travel-country" onChange={(e) => onTravelCcy(e.target.value)}
+                    display={(() => { const c = TRAVEL_COUNTRIES.find(x => x.ccy === travelCcy); return c ? `${CURRENCY_META[c.ccy].flag} ${lang === 'id' ? c.id : c.en}` : TS.pick; })()}>
+                    <option value="">{TS.pick}</option>
+                    {TRAVEL_COUNTRIES.map(c => <option key={c.ccy} value={c.ccy}>{CURRENCY_META[c.ccy].flag} {lang === 'id' ? c.id : c.en} · {c.ccy}</option>)}
+                  </SettingsPick>
                 )}
                 <div className="fc-field-note" style={{ margin: '4px 2px 12px' }} data-testid="travel-note">{on && isPro && !travelCcy ? TS.needCountry : isPro ? TS.note : TS.noteLocked}</div>
               </>); })()}
@@ -10712,13 +10722,10 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
 
           <div className="fc-settings-group-title">{t.settingsPreferences}</div>
           <div className="fc-settings-block">
-            <div className="fc-settings-row" style={{ cursor: 'default' }}>
-              <span>{t.settingsCurrency}</span>
-              <select value={(isPro || FREE_CCY.includes(appCcy)) ? appCcy : 'IDR'} onChange={(e) => onChangeCurrency(e.target.value)} aria-label={t.settingsCurrency}
-                style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--fc-border)', borderRadius: 13, padding: '6px 8px', fontSize: 13, maxWidth: 210 }}>
-                {CURRENCY_CODES.map(c => <option key={c} value={c} disabled={!isPro && !FREE_CCY.includes(c)}>{CURRENCY_META[c].flag} {c} · {CURRENCY_META[c].name} ({CURRENCY_META[c].symbol}){!isPro && !FREE_CCY.includes(c) ? ` ${proStr(lang).ccyProShort}` : ''}</option>)}
-              </select>
-            </div>
+            <SettingsPick label={t.settingsCurrency} value={(isPro || FREE_CCY.includes(appCcy)) ? appCcy : 'IDR'} onChange={(e) => onChangeCurrency(e.target.value)}
+              display={(() => { const c = (isPro || FREE_CCY.includes(appCcy)) ? appCcy : 'IDR'; return `${CURRENCY_META[c].flag} ${c}`; })()}>
+              {CURRENCY_CODES.map(c => <option key={c} value={c} disabled={!isPro && !FREE_CCY.includes(c)}>{CURRENCY_META[c].flag} {c} · {CURRENCY_META[c].name} ({CURRENCY_META[c].symbol}){!isPro && !FREE_CCY.includes(c) ? ` ${proStr(lang).ccyProShort}` : ''}</option>)}
+            </SettingsPick>
             <div className="fc-settings-row" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
               <div style={{ fontSize: 11.5, opacity: 0.65, lineHeight: 1.4 }}>{t.displayCurrencyNote}</div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -10730,14 +10737,11 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
               {fxFailed && <div style={{ fontSize: 11.5, color: '#c98f4f' }}>{t.fxUnavailable}</div>}
             </div>
             <div className="fc-settings-row" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span>{lang === 'id' ? 'Zona waktu' : 'Time zone'}</span>
-                <select value={appTz} onChange={(e) => onChangeTimezone(e.target.value)} aria-label={lang === 'id' ? 'Zona waktu' : 'Time zone'}
-                  style={{ background: 'transparent', color: 'inherit', border: '1px solid var(--fc-border)', borderRadius: 13, padding: '6px 8px', fontSize: 13, maxWidth: 210 }}>
-                  <option value="">{lang === 'id' ? 'Otomatis (perangkat)' : 'Auto (device)'}</option>
-                  {TZ_OPTIONS.map(z => <option key={z} value={z}>{tzOffsetLabel(z)} · {TZ_NAMES[z]}</option>)}
-                </select>
-              </div>
+              <SettingsPick inline label={lang === 'id' ? 'Zona waktu' : 'Time zone'} value={appTz} onChange={(e) => onChangeTimezone(e.target.value)}
+                display={appTz && TZ_NAMES[appTz] ? TZ_NAMES[appTz] : (lang === 'id' ? 'Otomatis' : 'Automatic')}>
+                <option value="">{lang === 'id' ? 'Otomatis (perangkat)' : 'Auto (device)'}</option>
+                {TZ_OPTIONS.map(z => <option key={z} value={z}>{tzOffsetLabel(z)} · {TZ_NAMES[z]}</option>)}
+              </SettingsPick>
               <div style={{ fontSize: 11.5, opacity: 0.65, lineHeight: 1.4 }}>{lang === 'id' ? 'Menentukan pergantian hari untuk pencatatan (termasuk scan, split bill & voice).' : 'Sets when the day rolls over for new entries (including scan, split bill & voice).'}</div>
             </div>
             <div className="fc-settings-row" style={{ cursor: 'default' }}>
@@ -10764,12 +10768,10 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
 
           <div className="fc-settings-group-title">{t.settingsBudgetGroup}</div>
           <div className="fc-settings-block">
-            <div className="fc-settings-row" style={{ cursor: 'default' }}>
-              <span>{t.settingsBudgetReset}</span>
-              <select value={budgetResetDay} data-testid="budget-reset-day" onChange={(e) => onChangeBudgetResetDay(e.target.value)} aria-label={t.settingsBudgetReset} className="fc-reset-select">
-                {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d === 1 ? t.budgetResetFirst : d}</option>)}
-              </select>
-            </div>
+            <SettingsPick label={t.settingsBudgetReset} value={budgetResetDay} testId="budget-reset-day" onChange={(e) => onChangeBudgetResetDay(e.target.value)}
+              display={Number(budgetResetDay) === 1 ? t.budgetResetFirst : String(budgetResetDay)}>
+              {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d === 1 ? t.budgetResetFirst : d}</option>)}
+            </SettingsPick>
             <div className="fc-field-note" style={{ margin: '4px 2px 12px' }}>{t.budgetResetNote}</div>
           </div>
 
@@ -14025,13 +14027,20 @@ const CSS = `
 .fc-settings-scroll { overflow-y: auto; padding: 4px 22px 22px; }
 .fc-settings-group-title { font-size: 11px; letter-spacing: 0.8px; color: var(--fc-text-dim); margin: 18px 0 8px; }
 .fc-settings-block { background: var(--fc-surface2); border-radius: 18px; padding: 4px 14px; display: flex; flex-direction: column; }
-.fc-settings-row { display: flex; align-items: center; justify-content: space-between; background: none; border: none; border-bottom: 1px solid var(--fc-border); color: var(--fc-text); padding: 13px 0; font-size: 13.5px; cursor: pointer; text-align: left; text-decoration: none; }
-.fc-settings-block select.fc-reset-select { width: auto; min-width: 0; height: auto; background: var(--fc-surface); border: 1px solid var(--fc-border); color: var(--fc-gold-bright); padding: 7px 12px; border-radius: 26px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; cursor: pointer; flex-shrink: 0; }
+.fc-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: none; border: none; border-bottom: 1px solid var(--fc-border); color: var(--fc-text); padding: 13px 0; font-size: 13.5px; cursor: pointer; text-align: left; text-decoration: none; }
 .fc-settings-row-bio { gap: 18px; padding-top: 14px; padding-bottom: 14px; }
 .fc-settings-bio-text { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; text-align: left; }
 .fc-settings-sub { font-size: 11.5px; line-height: 1.45; color: var(--fc-text-dim); font-weight: 400; }
 .fc-settings-row-bio .fc-lang-toggle { flex-shrink: 0; }
 .fc-settings-row:last-child { border-bottom: none; }
+.fc-pick-row { position: relative; cursor: pointer; }
+.fc-pick-lbl { flex-shrink: 0; white-space: nowrap; }
+.fc-pick-val { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 62%; padding: 7px 12px; border: 1px solid var(--fc-border); border-radius: 999px; background: var(--fc-surface); color: var(--fc-text); font-size: 13px; font-weight: 600; line-height: 1.2; }
+.fc-pick-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-pick-chev { flex-shrink: 0; color: var(--fc-text-dim); }
+.fc-pick-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; -webkit-appearance: none; appearance: none; border: none; }
+.fc-settings-row.fc-pick-inline { padding: 0; border-bottom: none; }
+.fc-pick-row:focus-within .fc-pick-val { border-color: var(--fc-gold-bright); }
 .fc-settings-row:disabled { cursor: default; color: var(--fc-text-dim); }
 .fc-settings-soon { font-size: 10.5px; color: var(--fc-text-dim); background: var(--fc-surface); padding: 2px 8px; border-radius: 13px; }
 .fc-settings-block .fc-field { padding: 10px 0; margin: 0; border-bottom: 1px solid var(--fc-border); }
@@ -15277,11 +15286,13 @@ select.fc-sheet-ctl { cursor: pointer; }
   color: var(--fc-text); font-size: 16px; padding: 16px 18px; font-family: inherit; outline: none;
 }
 .fc-wizard-input:focus, .fc-wizard-select:focus { border-color: var(--fc-gold); }
-.fc-wizard-row { display: flex; gap: 12px; margin-top: 4px; }
+/* language and currency stacked, each full width: the currency names are long and were cut off at half width on phones */
+.fc-wizard-row { display: flex; flex-direction: column; gap: 0; margin-top: 4px; }
 .fc-wizard-actions { display: flex; gap: 10px; padding-top: 24px; }
-.fc-wizard-cta { flex: 1; padding: 16px; font-size: 15px; border-radius: 20px; }
+.fc-wizard-cta { flex: 1; justify-content: center; padding: 16px; font-size: 15px; border-radius: 20px; }
 .fc-wizard-cta:disabled { opacity: 0.4; cursor: not-allowed; }
-.fc-wizard-back { padding: 16px 20px; border-radius: 20px; }
+.fc-wizard-back { padding: 16px 20px; border-radius: 20px; font-size: 15px; }
+.fc-wizard-row > div { flex: 0 0 auto !important; }
 .fc-onboard-modal { display: flex; flex-direction: column; }
 .fc-onboard-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 2px; -webkit-overflow-scrolling: touch; }
 .fc-onboard-section { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--fc-border); font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--fc-text-dim); }
