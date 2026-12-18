@@ -22,8 +22,17 @@ eq('chip amount id', [chipAmount(25000, 'IDR', 'id'), chipAmount(1250000, 'IDR',
 eq('chip amount en / other ccy', [chipAmount(25000, 'IDR', 'en'), chipAmount(4.5, 'USD', 'en')], ['25k', 'USD 4.5']);
 
 // --- split link
-const split = { lang: 'id', paper: 'dark', by: 'Vaza', date: '2026-12-18', currency: 'IDR', total: 150000, people: [{ name: 'Vaza', amount: 50000, items: [{ name: 'Nasi goreng', shared: 1 }] }, { name: 'Budi Ä', amount: 100000, items: [{ name: 'Es teh', shared: 2 }] }] };
-eq('round trip', decodeSplit(encodeSplit(split)), split);
+const split = { lang: 'id', paper: 'dark', by: 'Vaza', date: '2026-12-18', currency: 'IDR', total: 78100, subtotal: 71000, merchant: 'SAI RAMEN', receiptDate: '2026-12-13', receiptTime: '14:58',
+  people: [{ name: 'Vaza', amount: 33550, subtotal: 30500 }, { name: 'Budi Ä', amount: 44550, subtotal: 40500 }],
+  items: [{ name: 'Katsu Ramen', price: 61000, who: [0, 1] }, { name: 'Japanese Tea', price: 10000, who: [1] }] };
+const dd = decodeSplit(encodeSplit(split));
+eq('v2 keeps receipt detail', [dd.merchant, dd.receiptDate, dd.receiptTime, dd.subtotal, dd.total, Math.round(dd.ratio * 1000) / 1000], ['SAI RAMEN', '2026-12-13', '14:58', 71000, 78100, 1.1]);
+eq('v2 items per person with portions', dd.people[1].items.map(i => [i.name, i.price, i.shared, i.portion]), [['Katsu Ramen', 61000, 2, 30500], ['Japanese Tea', 10000, 1, 10000]]);
+eq('v2 people subtotals', dd.people.map(p => [p.name, p.amount, p.subtotal]), [['Vaza', 33550, 30500], ['Budi Ä', 44550, 40500]]);
+eq('who outside people is dropped', decodeSplit(encodeSplit({ ...split, items: [{ name: 'X', price: 1, who: [0, 7, -1] }] })).items[0].who, [0]);
+const v1 = Buffer.from(JSON.stringify({ v: 1, l: 'id', k: 'l', b: 'Vaza', d: '2026-12-01', c: 'IDR', t: 150000, p: [{ n: 'Budi', a: 100000, i: [['Es teh', 2]] }] })).toString('base64url');
+const d1 = decodeSplit(v1);
+eq('old v1 links still open', [d1.version, d1.people[0].name, d1.people[0].items[0].shared, d1.total], [1, 'Budi', 2, 150000]);
 const link = splitLinkFor('https://app.revinance.app', split, 'Budi Ä');
 const h = readSplitHash(link.slice(link.indexOf('#')));
 eq('hash parse with recipient', [!!h, h && h.to], [true, 'Budi Ä']);
@@ -43,4 +52,4 @@ eq('rapor totals', [r.spent, r.income, r.saved, Math.round(r.savedPct)], [500000
 eq('rapor top categories', r.top.map(c => [c.key, Math.round(c.share)]), [['food', 80], ['transport', 20]]);
 eq('rapor days', [r.noSpendDays, r.loggedDays, r.days, r.txCount], [28, 3, 30, 4]);
 eq('no income -> no % saved', computeRapor([{ date: '2026-11-02', type: 'expense', category: 'food', amount: 1 }], '2026-11').savedPct, null);
-eq('paper defaults to light for old links', decodeSplit(encodeSplit({ ...split, paper: undefined })).paper, 'light');
+eq('paper defaults to light', decodeSplit(encodeSplit({ ...split, paper: undefined })).paper, 'light');

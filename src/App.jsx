@@ -10964,13 +10964,16 @@ function RaporHomeCard({ lang, monthKey, onOpen, onDismiss }) {
    Opened by a friend from a link: no login, nothing loaded from the server. Shows their share (when the link names them) and the
    whole breakdown, then invites them to try Revinance. */
 const SPLITVIEW_STR = {
-  id: { from: (n) => (n ? `Split bill dari ${n}` : 'Split bill'), yours: 'Bagianmu', items: 'Yang kamu pesan', shared: (n) => `dibagi ${n}`, all: 'Rincian semua orang', total: 'Total tagihan',
+  id: { yourOrder: 'Pesananmu', subYou: 'Subtotal item kamu', billSub: 'Subtotal bon', billTotal: 'Total bon (+ pajak/service)', mult: 'Pengali', how: 'Cara hitungnya', howLine: (a, x, b) => `${a} × ${x} = ${b}`, howWhy: (t, s, x) => `Pengali ${x} = total bon ${t} ÷ subtotal bon ${s}. Pajak dan service dibagi sesuai porsi pesanan masing-masing.`, allItems: 'Semua item di bon', you: 'kamu', perHead: (p, n) => `${p} ÷ ${n}`, check: 'Cek: jumlah semua bagian = total bon',
+    from: (n) => (n ? `Split bill dari ${n}` : 'Split bill'), yours: 'Bagianmu', items: 'Yang kamu pesan', shared: (n) => `dibagi ${n}`, all: 'Rincian semua orang', total: 'Total tagihan',
     invalid: 'Link split bill ini tidak bisa dibuka. Minta link baru ke temanmu.', cta: 'Catat keuanganmu juga di Revinance', ctaSub: 'Gratis. Scan struk, split bill, dan rekap mingguan otomatis.', open: 'Coba Revinance' },
-  en: { from: (n) => (n ? `Split bill from ${n}` : 'Split bill'), yours: 'Your share', items: 'What you had', shared: (n) => `split ${n} ways`, all: 'Everyone\'s share', total: 'Bill total',
+  en: { yourOrder: 'Your order', subYou: 'Your items subtotal', billSub: 'Receipt subtotal', billTotal: 'Receipt total (+ tax/service)', mult: 'Multiplier', how: 'How it adds up', howLine: (a, x, b) => `${a} × ${x} = ${b}`, howWhy: (t, s, x) => `Multiplier ${x} = receipt total ${t} ÷ receipt subtotal ${s}. Tax and service are shared in proportion to what each person ordered.`, allItems: 'Everything on the receipt', you: 'you', perHead: (p, n) => `${p} ÷ ${n}`, check: 'Check: all shares add up to the receipt total',
+    from: (n) => (n ? `Split bill from ${n}` : 'Split bill'), yours: 'Your share', items: 'What you had', shared: (n) => `split ${n} ways`, all: 'Everyone\'s share', total: 'Bill total',
     invalid: 'This split bill link cannot be opened. Ask your friend for a new one.', cta: 'Track your money with Revinance too', ctaSub: 'Free. Receipt scan, split bill and an automatic weekly recap.', open: 'Try Revinance' },
 };
 const SPLIT_PAGE_VARIANT = 'receipt'; // 'classic' | 'receipt' | 'gold' (receipt chosen; the others stay available)
-function SplitSharePage({ data, to, variant = SPLIT_PAGE_VARIANT }) {
+const SPLIT_DETAIL = 'a'; // detail layout of the receipt page: 'a' struk detail | 'b' cara hitung | 'c' bon lengkap
+function SplitSharePage({ data, to, variant = SPLIT_PAGE_VARIANT, detail = SPLIT_DETAIL }) {
   const lang = data && data.lang === 'en' ? 'en' : 'id'; // the sender's language (the friends are theirs)
   const S = SPLITVIEW_STR[lang];
   const [paper, setPaper] = useState(data && data.paper === 'dark' ? 'dark' : 'light'); // sender's choice, the friend can flip it
@@ -10991,23 +10994,64 @@ function SplitSharePage({ data, to, variant = SPLIT_PAGE_VARIANT }) {
   );
   let body = null;
   if (data && variant === 'receipt') {
+    const rich = data.version === 2 && data.subtotal > 0;
+    const recDate = data.receiptDate ? new Date(`${data.receiptDate}T12:00:00Z`).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+    const meta = [data.merchant, recDate, data.receiptTime].filter(Boolean).join(' · ');
+    const x = (data.ratio || 1).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    const Row = ({ l, v, cls = '', sub }) => <div className={`fc-splitv-paper-row ${cls}`}><span>{l}{sub && <small>{sub}</small>}</span><span>{v}</span></div>;
+    const myItems = me && me.items.map((it, i) => <Row key={i} l={it.name} v={rich ? m(it.portion) : (it.shared > 1 ? S.shared(it.shared) : '')} sub={rich && it.shared > 1 ? `${S.perHead(m(it.price), it.shared)}` : ''} />);
+    const totals = rich && (<>
+      <Row l={S.billSub} v={m(data.subtotal)} cls="dim" />
+      <Row l={S.billTotal} v={m(data.total)} cls="dim" />
+      <Row l={S.mult} v={`×${x}`} cls="dim" />
+    </>);
+    const everyone = (<>
+      <div className="fc-splitv-paper-k">{S.all.toUpperCase()}</div>
+      {data.people.map((p, i) => <Row key={i} l={p.name} v={m(p.amount)} cls={me && p === me ? 'hl' : ''} sub={rich && p.subtotal ? `${m(p.subtotal)} × ${x}` : ''} />)}
+      <div className="fc-splitv-dash" />
+      <div className="fc-splitv-paper-row big"><span>{S.total.toUpperCase()}</span><span data-testid="split-total">{m(data.total)}</span></div>
+    </>);
+    let inner;
+    if (rich && detail === 'c') { // the whole bill, every item with who had it
+      inner = (<>
+        <div className="fc-splitv-paper-k">{S.allItems.toUpperCase()}</div>
+        {data.items.map((it, i) => { const mine = me && it.who.includes(data.people.indexOf(me)); return (
+          <div key={i} className={`fc-splitv-paper-row ${mine ? 'hl' : ''}`}><span>{it.name}<small>{it.who.map(w => (me && data.people[w] === me ? S.you : data.people[w].name)).join(', ') || '—'}{it.who.length > 1 ? ` · ${S.perHead(m(it.price), it.who.length)}` : ''}</small></span><span>{m(it.price)}</span></div>); })}
+        <div className="fc-splitv-dash" />
+        {totals}
+        <div className="fc-splitv-dash" />
+        {everyone}
+        {me && <><div className="fc-splitv-dash" /><div data-testid="split-me" className="fc-splitv-mebox"><div className="fc-splitv-paper-k">{S.yours.toUpperCase()} · {me.name.toUpperCase()}</div><Row l={S.subYou} v={m(me.subtotal)} /><Row l={S.mult} v={`×${x}`} cls="dim" /><div className="fc-splitv-paper-row big"><span>{S.yours.toUpperCase()}</span><span>{m(me.amount)}</span></div></div></>}
+      </>);
+    } else {
+      inner = (<>
+        {me && (<div data-testid="split-me">
+          <div className="fc-splitv-paper-k">{(rich ? S.yourOrder : S.yours).toUpperCase()} · {me.name.toUpperCase()}</div>
+          {myItems}
+          {rich && <><div className="fc-splitv-dash" /><Row l={S.subYou} v={m(me.subtotal)} />{totals}</>}
+          {rich && detail === 'b' && (
+            <div className="fc-splitv-how" data-testid="split-how">
+              <div className="fc-splitv-paper-k">{S.how.toUpperCase()}</div>
+              <div className="fc-splitv-how-eq">{S.howLine(m(me.subtotal), x, m(me.amount))}</div>
+              <div className="fc-splitv-how-why">{S.howWhy(m(data.total), m(data.subtotal), x)}</div>
+            </div>
+          )}
+          <div className="fc-splitv-dash" />
+          <div className="fc-splitv-paper-row big"><span>{S.yours.toUpperCase()}</span><span>{m(me.amount)}</span></div>
+          <div className="fc-splitv-dash" />
+        </div>)}
+        {everyone}
+      </>);
+    }
     body = (<>
       <div className="fc-splitv-paperbar"><PaperToggle lang={lang} value={paper} onChange={setPaper} /></div>
       <div className={`fc-splitv-paper ${paper === 'dark' ? 'dark' : ''}`} data-testid="split-paper">
         <div className="fc-splitv-paper-logo"><img src={RV_LOGO_FULL} alt="Revinance" /></div>
         <div className="fc-splitv-paper-h">{S.from(data.by).toUpperCase()}</div>
-        {dateTxt && <div className="fc-splitv-paper-d">{dateTxt}</div>}
+        {meta ? <div className="fc-splitv-paper-d">{meta}</div> : dateTxt && <div className="fc-splitv-paper-d">{dateTxt}</div>}
         <div className="fc-splitv-dash" />
-        {me && (<div data-testid="split-me">
-          <div className="fc-splitv-paper-k">{S.yours.toUpperCase()} · {me.name.toUpperCase()}</div>
-          {me.items.map((it, i) => <div key={i} className="fc-splitv-paper-row"><span>{it.name}</span><span>{it.shared > 1 ? S.shared(it.shared) : ''}</span></div>)}
-          <div className="fc-splitv-paper-row big"><span>{S.yours.toUpperCase()}</span><span>{m(me.amount)}</span></div>
-          <div className="fc-splitv-dash" />
-        </div>)}
-        <div className="fc-splitv-paper-k">{S.all.toUpperCase()}</div>
-        {data.people.map((p, i) => <div key={i} className={`fc-splitv-paper-row ${me && p === me ? 'hl' : ''}`}><span>{p.name}</span><span>{m(p.amount)}</span></div>)}
-        <div className="fc-splitv-dash" />
-        <div className="fc-splitv-paper-row big"><span>{S.total.toUpperCase()}</span><span data-testid="split-total">{m(data.total)}</span></div>
+        {inner}
+        <PaperEdge paper={paper} />
       </div>
       {cta}
     </>);
@@ -13540,11 +13584,17 @@ function PaperToggle({ lang, value, onChange }) {
     </div>
   );
 }
+// Torn edge drawn as SVG with a thin outline, so it stays visible on any background (dark paper on black, dune on vanilla).
+function zigzagPoints(n) { const w = 100 / n; const pts = ['0,0']; for (let i = 0; i < n; i++) pts.push(`${(i + 0.5) * w},10`, `${(i + 1) * w},0`); return pts.join(' '); }
+const EDGE_STROKE = { dark: 'rgba(217,190,140,0.55)', light: 'rgba(68,58,53,0.35)' };
+function PaperEdge({ paper }) {
+  const pts = zigzagPoints(24);
+  return <svg className="fc-splitv-edge" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><polygon points={pts} fill={paper === 'dark' ? '#000000' : '#E4DDCC'} /><polyline points={pts} fill="none" stroke={EDGE_STROKE[paper === 'dark' ? 'dark' : 'light']} strokeWidth="1.2" vectorEffect="non-scaling-stroke" /></svg>;
+}
 // Torn-paper bottom edge for the receipt-style share image (a real SVG, so html2canvas draws it).
 function RcptEdge({ paper }) {
-  const fill = paper === 'dark' ? '#000000' : '#E4DDCC'; const n = 22; const w = 100 / n;
-  const pts = ['0,0']; for (let i = 0; i < n; i++) pts.push(`${(i + 0.5) * w},10`, `${(i + 1) * w},0`);
-  return <svg className="fc-rcpt-edge" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><polygon points={pts.join(' ')} fill={fill} /></svg>;
+  const fill = paper === 'dark' ? '#000000' : '#E4DDCC'; const pts = zigzagPoints(22);
+  return <svg className="fc-rcpt-edge" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><polygon points={pts} fill={fill} /><polyline points={pts} fill="none" stroke={EDGE_STROKE[paper === 'dark' ? 'dark' : 'light']} strokeWidth="1.2" vectorEffect="non-scaling-stroke" /></svg>;
 }
 function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
   const C = CAM_STR[lang] || CAM_STR.en;
@@ -13596,9 +13646,11 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
   const money = (v) => fmtMoney(v, rcCcy);
   // Split link: the breakdown travels inside the link (#split=...), so the friend sees it without an account and nothing is stored.
   function splitPayload() {
-    return { lang, paper, by: String(displayName || '').trim(), date: todayISO(), currency: rcCcy, total: multiGrandTotal,
-      people: people.map(p => ({ name: String(p.name || '').trim() || '?', amount: multiShareById[p.id] || 0,
-        items: multiItems.filter(it => (itemAssignments[it.id] || []).includes(p.id)).map(it => ({ name: it.name, shared: (itemAssignments[it.id] || []).length })) })) };
+    const idx = Object.fromEntries(people.map((p, i) => [p.id, i]));
+    return { lang, paper, by: String(displayName || '').trim(), date: todayISO(), currency: rcCcy, total: multiGrandTotal, subtotal: multiSubtotal,
+      merchant: (readData && readData.merchant) || '', receiptDate: (readData && readData.receiptDate) || '', receiptTime: (readData && readData.receiptTime) || '',
+      people: people.map(p => ({ name: String(p.name || '').trim() || '?', amount: multiShareById[p.id] || 0, subtotal: personRaw[p.id] || 0 })),
+      items: multiItems.map(it => ({ name: it.name, price: Number(it.price) || 0, who: (itemAssignments[it.id] || []).map(id => idx[id]).filter(i => i != null) })) };
   }
   async function sendSplitLink(person) {
     const url = splitLinkFor(window.location.origin, splitPayload(), person ? person.name : '');
@@ -14817,11 +14869,9 @@ const CSS = `
 .fc-splitv-paperbar .fc-splitv-logo img { height: 20px; }
 .fc-splitv-v-receipt[data-theme="light"] .fc-splitv-paper { box-shadow: 0 14px 34px rgba(68,58,53,.22); }
 .fc-splitv-paper.dark { background: linear-gradient(160deg, #3B3834 0%, #121110 60%, #000000 100%); color: #F1E8D8; box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(201,169,119,.14); }
-.fc-splitv-paper.dark::after { background: linear-gradient(-45deg, transparent 8px, #000000 0) 0 0 / 16px 12px repeat-x, linear-gradient(45deg, transparent 8px, #000000 0) 0 0 / 16px 12px repeat-x; }
 .fc-splitv-paper.dark .fc-splitv-dash { border-top-color: rgba(241,232,216,.28); }
 .fc-splitv-paper.dark .fc-splitv-paper-row.big span:last-child { color: #D9BE8C; }
 .fc-splitv-paper-row.big span:last-child { color: #7A5A2E; }
-.fc-splitv-paper::after { content: ''; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px; background: linear-gradient(-45deg, transparent 8px, #E4DDCC 0) 0 0 / 16px 12px repeat-x, linear-gradient(45deg, transparent 8px, #E4DDCC 0) 0 0 / 16px 12px repeat-x; }
 .fc-splitv-paper-logo { text-align: center; margin-bottom: 14px; }
 .fc-splitv-paper-logo img { height: 24px; }
 .fc-splitv-paper-h { text-align: center; font-weight: 700; font-size: 14px; letter-spacing: .04em; }
@@ -14830,6 +14880,13 @@ const CSS = `
 .fc-splitv-paper-k { font-size: 11.5px; font-weight: 700; opacity: .6; margin-bottom: 6px; letter-spacing: .04em; }
 .fc-splitv-paper-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0; }
 .fc-splitv-paper-row span:last-child { text-align: right; opacity: .8; }
+.fc-splitv-paper-row small { display: block; font-size: 11px; opacity: .6; margin-top: 1px; }
+.fc-splitv-paper-row.dim { opacity: .62; font-size: 12.5px; }
+.fc-splitv-edge { position: absolute; left: 0; bottom: -11px; width: 100%; height: 12px; display: block; }
+.fc-splitv-how { margin: 10px 0 2px; padding: 10px 12px; border-radius: 10px; border: 1.5px dashed currentColor; border-color: rgba(127,110,90,.45); }
+.fc-splitv-how-eq { font-weight: 800; font-size: 15px; margin: 2px 0 6px; }
+.fc-splitv-how-why { font-size: 11.5px; line-height: 1.5; opacity: .7; }
+.fc-splitv-mebox { padding: 2px 0; }
 .fc-splitv-paper-row.big { font-weight: 800; font-size: 16px; margin-top: 4px; }
 .fc-splitv-paper-row.big span:last-child { opacity: 1; }
 .fc-splitv-paper-row.hl { font-weight: 800; }

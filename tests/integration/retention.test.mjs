@@ -49,14 +49,15 @@ m.root.unmount();
 
 // --- split bill public page: no login, highlights the recipient
 const { encodeSplit } = await import('../../src/lib/splitlink.js');
-const code = encodeSplit({ by: 'Vaza', date: '2026-12-18', currency: 'IDR', total: 150000, people: [{ name: 'Vaza', amount: 50000, items: [{ name: 'Nasi goreng', shared: 1 }] }, { name: 'Budi', amount: 100000, items: [{ name: 'Steak', shared: 1 }, { name: 'Es teh', shared: 2 }] }] });
+const code = encodeSplit({ lang: 'id', by: 'Vaza', date: '2026-12-18', currency: 'IDR', total: 150000, subtotal: 125000, merchant: 'WARUNG', people: [{ name: 'Vaza', amount: 50000, subtotal: 41667 }, { name: 'Budi', amount: 100000, subtotal: 83333 }], items: [{ name: 'Nasi goreng', price: 35000, who: [0] }, { name: 'Steak', price: 80000, who: [1] }, { name: 'Es teh', price: 10000, who: [0, 1] }] });
 const app = await import('../.build/app.mjs');
 window.history.replaceState({}, '', `/#split=${code}&to=Budi`);
 const el = document.createElement('div'); document.body.appendChild(el);
 const root = app.__createRoot(el); root.render(app.__React.createElement(app.__App)); await tick(100);
 eq('public split page renders without login', !!el.querySelector('[data-testid="split-page"]'), true);
 eq('recipient share shown', el.querySelector('[data-testid="split-me"]').textContent.replace(/\s/g, '').includes('Rp100.000'), true);
-eq('their items + shared note', /Steak.*Es teh.*dibagi 2/.test(el.querySelector('[data-testid="split-me"]').textContent), true);
+eq('their items with price, shared item shows the division', /Steak.*Rp80\.000.*Es teh.*Rp10\.000 ÷ 2.*Rp5\.000/.test(el.querySelector('[data-testid="split-me"]').textContent), true);
+eq('receipt totals and multiplier shown', /Subtotal bon.*Rp125\.000.*Total bon.*Rp150\.000.*Pengali.*×1,200/.test(el.querySelector('[data-testid="split-paper"]').textContent), true);
 eq('total', el.querySelector('[data-testid="split-total"]').textContent.replace(/\s/g, ''), 'Rp150.000');
 root.unmount();
 window.history.replaceState({}, '', '/#split=broken!!');
