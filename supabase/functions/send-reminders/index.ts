@@ -6,7 +6,7 @@
 //      (N from the user's chosen D-7 / D-3 / D-1 / D offsets), and - once the user's chosen local time
 //      has passed - sends ONE Web Push per kind. A log row per (item, due date, offset) guarantees each
 //      reminder is sent at most once.
-//  (3) WEEKLY RECAP (prefs.weekly_recap, on unless the user turned it off): on Sunday from 19:00 local time, ONE push with the week's
+//  (3) WEEKLY RECAP (prefs.weekly_recap, on unless the user turned it off): on Sunday from the user's chosen local time (prefs.recap_time, default 19:00), ONE push with the week's
 //      spending (Mon-Sun, converted into the user's display currency with the stored USD rates) and, only when last week lies inside the
 //      user's real history, the change versus last week. Tapping it opens the app at /?recap=<Sunday>. Sent only if the week has a transaction.
 //
@@ -112,13 +112,13 @@ serve(async (req) => {
         } catch (e) { console.error(`HABIT_FAILED user=${pr.user_id} ${String(e)}`); }
       }
 
-      // ---------- (3) WEEKLY RECAP: Sunday 19:00 local ----------
+      // ---------- (3) WEEKLY RECAP: Sunday, at the user's chosen local time ----------
       if (pr.weekly_recap !== false) {
         try {
           const tz3 = pr.tz || "Asia/Jakarta";
           const { date: day3, hm: hm3 } = localParts(tz3, now);
           const isSunday = new Date(`${day3}T00:00:00Z`).getUTCDay() === 0;
-          if (isSunday && (ignoreTime || hm3 >= "19:00")) {
+          if (isSunday && (ignoreTime || hm3 >= String(pr.recap_time || "19:00").slice(0, 5))) {
             const rkey = `recap:${day3}`;
             const { data: already3 } = await db.from("finance_notification_log").select("key").eq("user_id", pr.user_id).eq("key", rkey).maybeSingle();
             if (!already3) {

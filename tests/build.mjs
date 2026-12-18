@@ -22,7 +22,7 @@ src = src.replace(SUPA, "from './fakesupa.js'");
 
 const ANCHOR = '  async function saveTransaction(';
 need(src.includes(ANCHOR), `"${ANCHOR.trim()}"`);
-const HOOK = "  if (typeof window !== 'undefined') window.__rv = { addTransaction, updateTransaction, deleteTransaction, saveTransaction, addTransfer, deleteTransfer, confirmDebtMarkPaid, importStatementRows, withdrawGoal, addGoalContribution, saveScanItem, updateAccount, updateRecurring, saveBudgets, transactions, debtsRaw, accountsRaw, recurringRaw, budgetsRaw, totals, loaded };\n";
+const HOOK = "  if (typeof window !== 'undefined') window.__rv = { addTransaction, updateTransaction, deleteTransaction, saveTransaction, addTransfer, deleteTransfer, confirmDebtMarkPaid, importStatementRows, withdrawGoal, addGoalContribution, saveScanItem, updateAccount, updateRecurring, saveBudgets, transactions, debtsRaw, accountsRaw, recurringRaw, budgetsRaw, totals, loaded, openReminders: () => setShowRemindersModal(true) };\n";
 src = src.replace(ANCHOR, HOOK + ANCHOR);
 
 src += `

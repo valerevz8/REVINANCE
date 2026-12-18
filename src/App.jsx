@@ -9984,7 +9984,7 @@ const RM_STR = {
     unsupported: 'Browser ini belum mendukung notifikasi push.', iosHint: 'Di iPhone, buka lewat Safari lalu tap Bagikan > Tambahkan ke Layar Utama, buka app dari ikon itu, baru aktifkan notifikasi.',
     denied: 'Izin notifikasi ditolak. Aktifkan lewat Pengaturan perangkat untuk app ini.', swFail: 'Layanan notifikasi belum siap. Tutup lalu buka ulang app, lalu coba lagi.',
     help: 'Pengingat dikirim sekali per tagihan/piutang pada jam yang kamu pilih.', tzNote: 'Zona waktu',
-    recap: 'Rekap mingguan', recapHelp: 'Tiap Minggu jam 19.00 kamu dapat ringkasan pengeluaran minggu itu. Dikirim hanya kalau ada catatan di minggu tersebut.',
+    recap: 'Rekap mingguan', recapHelp: 'Tiap hari Minggu pada jam pilihanmu, kamu dapat ringkasan pengeluaran minggu itu. Dikirim hanya kalau ada catatan di minggu tersebut.', recapTime: 'Jam rekap mingguan',
     habit: 'Pengingat harian', habitHelp: 'Dapat pengingat tiap hari pada jam pilihanmu kalau kamu belum mencatat pemasukan/pengeluaran. Kalau sudah ada catatan hari itu, pengingat tidak dikirim. Bersifat opsional.', habitTime: 'Jam pengingat harian', habitNeedDevice: 'Aktifkan notifikasi di perangkat ini supaya pengingat bisa masuk.',
   },
   en: {
@@ -9995,7 +9995,7 @@ const RM_STR = {
     unsupported: 'This browser does not support push notifications yet.', iosHint: 'On iPhone, open the app in Safari, tap Share > Add to Home Screen, open it from that icon, then enable notifications.',
     denied: 'Notification permission was denied. Enable it in the device settings for this app.', swFail: 'The notification service is not ready. Close and reopen the app, then try again.',
     help: 'A reminder is sent once per bill/receivable at the time you choose.', tzNote: 'Time zone',
-    recap: 'Weekly recap', recapHelp: 'Every Sunday at 7 PM you get a summary of that week\'s spending. Sent only if you logged something that week.',
+    recap: 'Weekly recap', recapHelp: 'Every Sunday at your chosen time you get a summary of that week\'s spending. Sent only if you logged something that week.', recapTime: 'Weekly recap time',
     habit: 'Daily reminder', habitHelp: 'Get a reminder every day at your chosen time if you have not logged any income/expense yet. If you already logged something that day, nothing is sent. Completely optional.', habitTime: 'Daily reminder time', habitNeedDevice: 'Turn on notifications on this device so the reminder can reach you.',
   },
 };
@@ -10016,6 +10016,7 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
   const [habit, setHabit] = useState(false);
   const [habitTime, setHabitTime] = useState('20:00');
   const [recap, setRecap] = useState(true);
+  const [recapTime, setRecapTime] = useState('19:00');
   const [deviceOn, setDeviceOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ text: '', bad: false });
@@ -10027,7 +10028,7 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
     (async () => {
       const { data, error: loadErr } = await supabase.from('finance_notification_prefs').select('*').eq('user_id', userId).maybeSingle();
       if (loadErr) { console.error('reminders load failed:', loadErr); if (alive) { setLoadFailed(true); setMsg({ text: S.loadFail, bad: true }); } } // never let defaults overwrite saved prefs
-      if (alive && data) { setBills(!!data.bills_enabled); setPiutang(!!data.piutang_enabled); setOffsets(data.offsets || []); setTime(String(data.notify_time || '08:00').slice(0, 5)); setHabit(!!data.habit_enabled); setHabitTime(String(data.habit_time || '20:00').slice(0, 5)); setRecap(data.weekly_recap !== false); }
+      if (alive && data) { setBills(!!data.bills_enabled); setPiutang(!!data.piutang_enabled); setOffsets(data.offsets || []); setTime(String(data.notify_time || '08:00').slice(0, 5)); setHabit(!!data.habit_enabled); setHabitTime(String(data.habit_time || '20:00').slice(0, 5)); setRecap(data.weekly_recap !== false); setRecapTime(String(data.recap_time || '19:00').slice(0, 5)); }
       try {
         if (rmSupported() && Notification.permission === 'granted') {
           const reg = await rmTimeout(navigator.serviceWorker.getRegistration(), 5000, 'init'); // the PWA service worker (vite-plugin-pwa)
@@ -10044,7 +10045,7 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
 
   const persistPrefs = (o = {}) => supabase.from('finance_notification_prefs').upsert({
     user_id: userId, bills_enabled: bills, piutang_enabled: piutang, offsets: RM_OFFSETS.filter(o => offsets.includes(o)),
-    notify_time: `${time}:00`, habit_enabled: o.habit !== undefined ? o.habit : habit, habit_time: `${habitTime}:00`, weekly_recap: o.recap !== undefined ? o.recap : recap, tz, lang, updated_at: new Date().toISOString(),
+    notify_time: `${time}:00`, habit_enabled: o.habit !== undefined ? o.habit : habit, habit_time: `${habitTime}:00`, weekly_recap: o.recap !== undefined ? o.recap : recap, recap_time: `${recapTime || '19:00'}:00`, tz, lang, updated_at: new Date().toISOString(),
   }, { onConflict: 'user_id' });
   async function save() {
     if (loadFailed) { setMsg({ text: S.loadFail, bad: true }); return; }
@@ -10134,6 +10135,15 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
               <span className="fc-sheet-lbl">{S.recap}</span>
               <button type="button" data-testid="recap-toggle" className={`fc-toggle-switch ${recap ? 'fc-toggle-switch-on' : ''}`} onClick={() => { const nv = !recap; setRecap(nv); if (nv && !deviceOn) { setMsg({ text: S.habitNeedDevice, bad: false }); enableDevice({ recap: true }); } }} aria-pressed={recap}><span className="fc-toggle-switch-dot" /></button>
             </div>
+            {recap && (
+              <div className="fc-sheet-row">
+                <span className="fc-sheet-lbl">{S.time}</span>
+                <span className="fc-sheet-datewrap">
+                  <span className="fc-sheet-dateval" data-testid="recap-time-val">{recapTime || S.pickTime}</span>
+                  <input className="fc-sheet-datehidden" type="time" data-testid="recap-time" value={recapTime} onChange={(e) => setRecapTime(e.target.value)} aria-label={S.recapTime} />
+                </span>
+              </div>
+            )}
           </div>
           <div className="fc-sheet-help"><div>{S.recapHelp}</div></div>
           <div className="fc-sheet-group">
