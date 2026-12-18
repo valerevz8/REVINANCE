@@ -42,3 +42,13 @@ eq('scan knows 24 codes', S.CCY_CODES.length, 24);
 for (const [t, exp] of [['Total NT$ 350', 'TWD'], ['QR 45.00', 'QAR'], ['E£ 120', 'EGP'], ['C$ 12.50', 'CAD'], ['HK$ 80', 'HKD'], ['SAR 50', 'SAR'], ['Rp 35.000', 'IDR']])
   eq(`scan "${t}"`, s(t), exp);
 eq('scan amount TWD', S.parseAmount('1,250', 'TWD'), 1250);
+
+// ---- notification relative dates (Revi Snap screenshots of the lock screen) ----
+const R = (x) => S.relativeNotificationDate(x, '2026-12-19'); // a Saturday
+eq('relative: yesterday / kemarin', [R('Yesterday, 7.55 PM'), R('Kemarin 19.55')], ['2026-12-18', '2026-12-18']);
+eq('relative: weekday = last one in the past week', [R('Thu 9.54 PM'), R('Kamis'), R('Sat 10.00'), R('Jumat')], ['2026-12-17', '2026-12-17', '2026-12-12', '2026-12-18']);
+eq('relative: now / minutes / days ago', [R('now'), R('5m ago'), R('2 jam lalu'), R('3 hari lalu')], ['2026-12-19', '2026-12-19', '2026-12-19', '2026-12-16']);
+eq('relative: plain time or nothing = unknown', [R('7.55 PM'), R(null), R('')], [null, null, null]);
+const nItems = S.normalizeScanItems({ items: [{ kind: 'notification', type: 'expense', amount: 24000, currency: 'IDR', category: 'food', dateText: 'Yesterday, 7.55 PM', date: null }, { kind: 'notification', type: 'expense', amount: 16000, currency: 'IDR', category: 'other_expense', dateText: 'Thu 9.54 PM', date: '2026-12-19' }, { kind: 'notification', type: 'expense', amount: 5000, currency: 'IDR', dateText: '7.55 PM', date: null }] }, { today: '2026-12-19', defCcy: 'IDR', text: 'x', hasImage: false, nImages: 0 });
+eq('scan items get their own notification day (relative text beats the model guessing today)', nItems.map((i) => [i.date, i.dateRead]), [['2026-12-18', true], ['2026-12-17', true], ['2026-12-19', false]]);
+eq('client day up to a month back is accepted', [S.resolveToday('2026-12-01', Date.parse('2026-12-19T03:00:00Z')), S.resolveToday('2026-10-01', Date.parse('2026-12-19T03:00:00Z'))], ['2026-12-01', '2026-12-19']);

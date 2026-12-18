@@ -22,6 +22,7 @@ import { splitLinkFor, readSplitHash, decodeSplit } from './lib/splitlink.js';
 import { computeRapor, raporMonthFor, raporCardWindow } from './lib/rapor.js';
 import { drawRaporCard, RAPOR_THEMES, RAPOR_LAYOUTS } from './lib/raporDraw.js';
 import { computeRank, RANKS } from './lib/rank.js';
+import { captureAmounts, captureCount } from './lib/capture.js';
 import { drawRankCard } from './lib/rankDraw.js';
 import { playRankUpChime } from './lib/chime.js';
 import { STMT_PROFILES, csvToRows, detectStmtColumns, guessStmtCategory, stmtRowsToTx } from './lib/statement.js';
@@ -857,6 +858,7 @@ const PRO_STR = {
     checkFail: 'Tidak bisa memeriksa kredit AI saat ini. Coba lagi sebentar.', needPro: 'Fitur ini khusus Pro.',
     ccyPro: 'Mata uang ini khusus Pro. Upgrade untuk memakai semua mata uang.', ccyProShort: '🔒',
     lockAcc: 'Insight Akun khusus Pro', lockAccDesc: 'Lihat bagaimana saldo, pemasukan, dan pengeluaranmu berubah dari waktu ke waktu.',
+    lockCapture: 'Revi Snap khusus Pro', lockCaptureDesc: 'Ketuk 2x belakang iPhone untuk menangkap notifikasi transaksi, lalu Revi membacanya dengan AI (1 kredit per pembacaan). Tersedia di Pro.',
     lockTravel: 'Travel Mode khusus Pro', lockTravelDesc: 'Rencanakan perjalanan, atur anggaran, dan pantau pengeluaran per trip dengan Pro. Data trip yang sudah ada tetap aman.',
     lockPdf: 'Unduh PDF khusus Pro', lockPdfDesc: 'Laporan PDF bulanan dan periode tersedia di Pro. Ringkasan di layar tetap gratis.',
     lockPortfolio: 'Portofolio Investasi khusus Pro', lockPortfolioDesc: 'Pantau semua investasi kamu di satu tempat: nilai sekarang, untung/rugi, dan performa dengan Pro. Transaksi yang sudah ada tetap aman.',
@@ -904,6 +906,7 @@ const PRO_STR = {
     checkFail: "Couldn't check your AI credits right now. Please try again shortly.", needPro: 'This feature is Pro only.',
     ccyPro: 'This currency is Pro only. Upgrade to use all currencies.', ccyProShort: '🔒',
     lockAcc: 'Account Insights is Pro', lockAccDesc: 'See how your balance, income, and spending change over time.',
+    lockCapture: 'Revi Snap is Pro', lockCaptureDesc: 'Double-tap the back of your iPhone to catch payment notifications, then Revi reads them with AI (1 credit per read). Available on Pro.',
     lockTravel: 'Travel Mode is Pro', lockTravelDesc: 'Plan trips, set budgets and track per-trip spending with Pro. Trips you already saved stay safe.',
     lockPdf: 'PDF downloads are Pro', lockPdfDesc: 'Monthly and period PDF reports are part of Pro. On-screen summaries stay free.',
     lockPortfolio: 'Investment Portfolio is Pro', lockPortfolioDesc: 'Track all your investments in one place: current value, gain/loss and performance with Pro. Your existing records stay safe.',
@@ -4227,7 +4230,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
         {tab === 'dashboard' && (
           <Dashboard topCards={(() => {
               const out = [];
-              if (captures.length) out.push(<CaptureHomeCard key="capture" lang={lang} count={captures.length} onOpen={() => setShowCaptures(true)} />);
+              if (captures.length) out.push(<CaptureHomeCard key="capture" lang={lang} count={captures.reduce((n, c) => n + captureCount(c.text), 0)} onOpen={() => setShowCaptures(true)} />);
               if (trialEnding && !trialEndHidden && trialUsage) out.push(<TrialEndCard key="trial" lang={lang} daysLeft={trialDaysLeft}
                 usage={{ ...trialUsage, fx: transactionsRaw.filter(x => x.currency && !['IDR', 'USD'].includes(x.currency)).length, trips: trips.length }}
                 onDismiss={() => { setTrialEndHidden(true); try { localStorage.setItem(`rv_trialend_${userId}`, todayISO()); } catch (e) { /* ignore */ } }} />);
@@ -4463,7 +4466,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
           onSaveAll={async (items) => { const failed = []; for (let i = 0; i < items.length; i++) { const r = await saveScanItem(items[i]); if (r && r.error) failed.push(i); } if (failed.length === 0) setShowQuickAddModal(false); if (failed.length) flashTxToast(false, t.txToastFail); else flashTxToast(true, items.length > 1 ? t.txToastOkN.replace('{n}', items.length) : t.txToastOk); return failed; }}
           onParsed={(prefill) => { setEditingTx(withTrip(prefill)); setShowQuickAddModal(false); setShowTxModal(true); }} />
       )}
-      {showCaptures && captures.length > 0 && <CaptureInbox lang={lang} items={captures} onClose={() => setShowCaptures(false)} onRemove={dropCapture} onProcess={(c) => { setShowCaptures(false); setCaptureRun(c); }} />}
+      {showCaptures && captures.length > 0 && <CaptureInbox lang={lang} items={captures} onClose={() => setShowCaptures(false)} onRemove={dropCapture} onProcess={(c) => { setShowCaptures(false); if (!isPro) { openProLock('Capture'); return; } setCaptureRun(c); }} />}
       {captureRun && (
         <QuickAddModal t={t} lang={lang} userId={userId} accounts={accounts} debts={debts} existingTx={transactionsRaw} initialText={captureRun.text} captureDate={toLocalISO(nowInTz(new Date(captureRun.created_at)))} onConsumed={() => dropCapture(captureRun.id)} onClose={() => setCaptureRun(null)}
           onSaveAll={async (items) => { const failed = []; for (let i = 0; i < items.length; i++) { const r = await saveScanItem(items[i]); if (r && r.error) failed.push(i); } if (failed.length === 0) setCaptureRun(null); if (failed.length) flashTxToast(false, t.txToastFail); else flashTxToast(true, items.length > 1 ? t.txToastOkN.replace('{n}', items.length) : t.txToastOk); return failed; }}
@@ -11022,12 +11025,12 @@ const CAPTURE_STR = {
     steps: 'Cara pasang (sekali saja)', stepList: ['Ketuk "Buat link pribadi" di bawah, lalu "Salin".', 'Ketuk "Pasang Shortcut", lalu "Add Shortcut".', 'Buka app Shortcuts, ketuk ••• di "Revi Snap". Ketuk alamat biru di baris "Get contents of", hapus semua, lalu tempel link tadi.', 'Buka Settings iPhone → Accessibility → Touch → Back Tap → Double Tap, lalu pilih "Revi Snap".', 'Saat notifikasi transaksi muncul, ketuk 2x belakang iPhone. Pertama kali, pilih "Allow". Lalu konfirmasi di Revinance.'],
     newKey: 'Buat link pribadi', rotate: 'Buat link baru', copy: 'Salin', copied: 'Tersalin', keyOnce: 'Link ini hanya ditampilkan sekali. Tempel di Shortcut dan jangan dibagikan ke orang lain. Link lama otomatis tidak berlaku.', hasKey: (d) => (d ? `Link aktif · terakhir dipakai ${d}` : 'Link aktif · belum pernah dipakai'), noKey: 'Belum ada link pribadi.',
     install: 'Pasang Shortcut', soon: 'Link Shortcut segera tersedia.', revoke: 'Hapus link', privacy: 'Shortcut hanya mengirim teks yang terlihat di layar saat kamu mengetuk. Teks disimpan maksimal 30 hari dan dihapus setelah kamu proses.', android: 'Android belum didukung.', fail: 'Gagal. Coba lagi.',
-    banner: (n) => `Revi menangkap ${n} notifikasi`, bannerSub: 'Ketuk untuk konfirmasi jadi transaksi.', inbox: 'Menunggu konfirmasi', process: 'Proses', remove: 'Hapus', noAmt: 'Nominal belum terbaca', close: 'Tutup' },
+    banner: (n) => `Revi menangkap ${n} transaksi`, nTx: (n) => `${n} transaksi`, total: 'total', bannerSub: 'Ketuk untuk konfirmasi jadi transaksi.', inbox: 'Menunggu konfirmasi', process: 'Proses', remove: 'Hapus', noAmt: 'Nominal belum terbaca', close: 'Tutup' },
   en: { row: 'Log from notifications (iPhone)', title: 'Log from notifications', intro: 'Got a BCA, Gojek, GoPay or other notification? Double-tap the back of your iPhone. Revi reads the screen and queues it, then you confirm it in Revinance.',
     steps: 'Setup (once)', stepList: ['Tap "Create personal link" below, then "Copy".', 'Tap "Install Shortcut", then "Add Shortcut".', 'Open the Shortcuts app and tap ••• on "Revi Snap". Tap the blue address in "Get contents of", delete it all and paste your link.', 'Open iPhone Settings → Accessibility → Touch → Back Tap → Double Tap and choose "Revi Snap".', 'When a payment notification appears, double-tap the back of your iPhone. The first time, tap "Allow". Then confirm in Revinance.'],
     newKey: 'Create personal link', rotate: 'New link', copy: 'Copy', copied: 'Copied', keyOnce: 'This link is shown only once. Paste it into the Shortcut and never share it. Any older link stops working.', hasKey: (d) => (d ? `Link active · last used ${d}` : 'Link active · not used yet'), noKey: 'No personal link yet.',
     install: 'Install Shortcut', soon: 'Shortcut link coming soon.', revoke: 'Delete link', privacy: 'The Shortcut only sends the text on screen when you tap. It is kept at most 30 days and deleted once you process it.', android: 'Android is not supported yet.', fail: 'Failed. Please try again.',
-    banner: (n) => `Revi caught ${n} ${n === 1 ? 'notification' : 'notifications'}`, bannerSub: 'Tap to confirm them as transactions.', inbox: 'Waiting for you', process: 'Process', remove: 'Delete', noAmt: 'Amount not read yet', close: 'Close' },
+    banner: (n) => `Revi caught ${n} ${n === 1 ? 'transaction' : 'transactions'}`, nTx: (n) => `${n} transactions`, total: 'total', bannerSub: 'Tap to confirm them as transactions.', inbox: 'Waiting for you', process: 'Process', remove: 'Delete', noAmt: 'Amount not read yet', close: 'Close' },
 };
 function CaptureSetupModal({ lang, onClose }) {
   const S = CAPTURE_STR[lang] || CAPTURE_STR.en;
@@ -11087,7 +11090,7 @@ function CaptureInbox({ lang, items, onProcess, onRemove, onClose }) {
         <div className="fc-cap-list">
           {items.map((c) => (
             <div key={c.id} className="fc-cap-item" data-testid="capture-item">
-              <div className="fc-cap-item-top"><b>{Number(c.amount) > 0 ? fmtIDR(Number(c.amount)) : S.noAmt}</b><small>{when(c.created_at)}</small></div>
+              <div className="fc-cap-item-top"><b>{(() => { const a = captureAmounts(c.text); if (a.length > 1) return `${S.nTx(a.length)} · ${S.total} ${fmtIDR(a.reduce((x, y) => x + y, 0))}`; if (a.length === 1) return fmtIDR(a[0]); return Number(c.amount) > 0 ? fmtIDR(Number(c.amount)) : S.noAmt; })()}</b><small>{when(c.created_at)}</small></div>
               <div className="fc-cap-item-text">{String(c.text).replace(/\s+/g, ' ').slice(0, 140)}</div>
               <div className="fc-cap-item-acts">
                 <button type="button" className="fc-btn-ghost" onClick={() => onRemove(c.id)} data-testid="capture-remove">{S.remove}</button>
@@ -11706,7 +11709,7 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
             <SettingsRow t={t} label={(IMPORT_STR[lang] || IMPORT_STR.en).row} onClick={() => setShowImport(true)} actionLabel={(IMPORT_STR[lang] || IMPORT_STR.en).action} actionIcon={<Upload size={13} />} />
             <RestoreRow t={t} lang={lang} onExport={onExportData} />
             <SettingsRow t={t} label={(SAFE_STR[lang] || SAFE_STR.en).row} onClick={() => setShowSafety(true)} />
-            <SettingsRow t={t} label={(CAPTURE_STR[lang] || CAPTURE_STR.en).row} onClick={() => setShowCapture(true)} />
+            <SettingsRow t={t} label={(CAPTURE_STR[lang] || CAPTURE_STR.en).row} onClick={() => (isPro ? setShowCapture(true) : openProLock('Capture'))} />
           </div>
 
           <div className="fc-settings-group-title">{(INSTALL_STR[lang] || INSTALL_STR.en).group}</div>

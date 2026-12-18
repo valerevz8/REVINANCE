@@ -1,4 +1,4 @@
-import { chooseReceiptDate } from "./receipt_date.ts";
+import { chooseReceiptDate, parseReceiptDate } from "./receipt_date.ts";
 // Pure helpers for parse-transaction (no Deno / network): prompt, per-item normalisation, caps. Unit-tested outside Deno.
 export const CATEGORY_LIST = [
   "food", "hangout", "rent", "transport", "entertainment", "bills", "utilities", "health", "gym",
@@ -69,7 +69,8 @@ export function sameHolder(a: unknown, b: unknown): boolean {
 export function resolveToday(clientToday: unknown, now = Date.now()): string {
   if (typeof clientToday === "string" && /^\d{4}-\d{2}-\d{2}$/.test(clientToday)) {
     const t = Date.parse(clientToday + "T00:00:00Z");
-    if (Number.isFinite(t) && Math.abs(t - now) < 2 * 86400000) return clientToday;
+    // a day up to 31 days back is allowed: a notification captured earlier (Revi Snap) is read against the day it was captured
+    if (Number.isFinite(t) && t - now < 2 * 86400000 && now - t < 32 * 86400000) return clientToday;
   }
   return new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
 }
@@ -151,7 +152,7 @@ Field rules:
 - "source": the bank or e-wallet THE MONEY MOVED THROUGH, i.e. the user's own account: for a notification, the app that posted it (the app name in the banner header, e.g. "BCA mobile" -> "BCA", "m-BCA" -> "BCA", "Livin' by Mandiri" -> "Mandiri", "BRImo" -> "BRI", "GoPay" -> "GoPay"); for a transfer/top-up receipt, the bank or wallet on the "Dari" / "From" / "Sumber dana" side (e.g. "PermataBank 0098-XXXX" -> "Permata"); for a store receipt, the payment method printed on it (e.g. "QRIS GoPay" -> "GoPay", "Debit BCA" -> "BCA") or null when cash / not shown. Use only the short brand name. NEVER use the destination, the merchant or the recipient here. null when truly not visible.
 - Transfer / top-up receipts only (kind "transfer"; null / false for everything else): "destination" = the short brand name of the bank or e-wallet that RECEIVED the money, from the "Ke" / "To" / "Tujuan" side (e.g. "Isi Ulang DANA" or "Dana Cust" -> "DANA", "GoPay" -> "GoPay", "Bank Mandiri 123" -> "Mandiri"); "topUp" = true when the receipt is an e-wallet top-up ("Isi Ulang", "Top Up"); "fee" = the fee printed on it ("Biaya Transaksi", "Admin"), digits only, null if none (the fee is ALREADY INCLUDED in "amount"); "senderName" = the account holder name printed on the "Dari" / "From" side; "recipientName" = the account holder name printed on the "Ke" / "To" side. Copy names as printed.
 - "merchant": the real shop / restaurant / service / recipient the money went to or came from (short, no address), or null when none is named. For a transfer or top-up it is what was paid (e.g. "Isi Ulang DANA", "Transfer ke Budi", "Token Listrik"). NEVER put the banking app, the bank or the wallet itself in "merchant" or "note" ("BCA mobile", "m-BCA", "BRImo", "Livin'", "Permata Mobile", "Financial Diary", "Notifikasi", "Transaksi" are NOT merchants). A spending-summary notification such as "Pengeluaran sebesar IDR 25,000.00 di kategori Makanan" names a CATEGORY, not a merchant: merchant = null and note = null, and the category is taken from that label (Makanan -> food, Transportasi -> transport, Belanja -> shopping, Hiburan -> entertainment, Tagihan -> bills, Kesehatan -> health, Pendidikan -> education, Keluarga -> family, Lainnya -> other_expense; "Pemasukan"/"Pendapatan" = income).
-- "dateText": the transaction date EXACTLY as printed on THAT item, copied character by character (e.g. "29/05/2026", "Sabtu, 24 Okt 2026", "30 Okt 2025 19:08:33") or null if none is printed. Notification banners usually print only a relative time ("now", "5m ago", "2 jam lalu"): that is NOT a date -> null. "date": "YYYY-MM-DD" parsed from dateText (Indonesian receipts are day/month/year; a 2-digit year means 20YY) or null — NEVER use today's date as a guess; for a printed receipt look in the header, near the time, near the cashier/table/order number and in the footer before answering null.
+- "dateText": the transaction date EXACTLY as printed on THAT item, copied character by character (e.g. "29/05/2026", "Sabtu, 24 Okt 2026", "30 Okt 2025 19:08:33") or null if none is printed. Notification banners usually print a RELATIVE day/time instead ("now", "5m ago", "2 jam lalu", "Yesterday, 7.55 PM", "Kemarin 19.55", "Thu 9.54 PM", "Kamis"): copy that relative text EXACTLY into dateText too (each notification has its own, usually next to the app name) and set "date" to null for it — the app converts it. "date": "YYYY-MM-DD" parsed from dateText (Indonesian receipts are day/month/year; a 2-digit year means 20YY) or null — NEVER use today's date as a guess; for a printed receipt look in the header, near the time, near the cashier/table/order number and in the footer before answering null.
 - "note": the merchant name (same as merchant) or a short description; null when there is no merchant.
 - Transfer / top-up / bill-payment receipts: "amount" is the TOTAL debited from the sender = the transferred amount PLUS any fee ("Biaya Transaksi", "Admin") printed on the receipt. A top-up of an e-wallet or a transfer out is type "expense" with category "other_expense" unless the receipt clearly says otherwise (PLN/listrik/pulsa/internet = utilities, BPJS/tagihan = bills).
 
@@ -203,6 +204,24 @@ export function parseAmount(v: unknown, currency: string): number | null {
 }
 
 // Accepts the model's parsed JSON (new {items:[...]} shape or the old single-object shape) and returns clean items.
+// Notification banners show a relative day instead of a date ("Yesterday, 7.55 PM", "Kemarin", "Thu 9.54 PM", "2 hari lalu", "5m ago").
+// Resolved against `today` (the day the screen was captured): yesterday = -1, a weekday name = the last such day within the past week.
+const WEEKDAYS: Record<string, number> = { sun: 0, sunday: 0, minggu: 0, ahad: 0, mon: 1, monday: 1, senin: 1, tue: 2, tues: 2, tuesday: 2, selasa: 2, wed: 3, wednesday: 3, rabu: 3,
+  thu: 4, thur: 4, thurs: 4, thursday: 4, kamis: 4, fri: 5, friday: 5, jumat: 5, sat: 6, saturday: 6, sabtu: 6 };
+export function relativeNotificationDate(raw: unknown, today: string): string | null {
+  if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return null;
+  const s = raw.toLowerCase().replace(/'/g, "");
+  const t = Date.parse(today + "T00:00:00Z");
+  const back = (n: number) => new Date(t - n * 86400000).toISOString().slice(0, 10);
+  if (/\b(yesterday|kemarin)\b/.test(s)) return back(1);
+  let m = s.match(/\b(\d{1,2})\s*(d|days?|hari)\s*(ago|lalu|yang lalu)\b/);
+  if (m && +m[1] >= 1 && +m[1] <= 31) return back(+m[1]);
+  if (/\b(today|hari ini|now|sekarang|baru saja|just now)\b/.test(s) || /\b\d+\s*(m|min|mins|minutes?|menit|h|hr|hrs|hours?|jam)\s*(ago|lalu|yang lalu)\b/.test(s)) return today;
+  m = s.match(/\b(sunday|sun|monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thur|thu|friday|fri|saturday|sat|minggu|ahad|senin|selasa|rabu|kamis|jumat|sabtu)\b/);
+  if (m && WEEKDAYS[m[1]] !== undefined) { const diff = (new Date(t).getUTCDay() - WEEKDAYS[m[1]] + 7) % 7; return back(diff === 0 ? 7 : diff); }
+  return null;
+}
+
 export function normalizeScanItems(parsed: any, o: { today: string; defCcy: string; text?: string; hasImage: boolean; nImages: number; holder?: string }): ScanItem[] {
   let raw: any[] = [];
   if (parsed && Array.isArray(parsed.items)) raw = parsed.items;
@@ -243,7 +262,8 @@ export function normalizeScanItems(parsed: any, o: { today: string; defCcy: stri
       const byWords = incomeCategoryFor(`${note} ${o.text || ""}`);
       incomeCategory = byWords || (INCOME_LIST.includes(it.incomeCategory) ? it.incomeCategory : "other_income");
     }
-    const readDate = chooseReceiptDate(it.date, it.dateText, o.today);
+    // printed date first; then a notification's relative day ("Yesterday") before the model's own ISO guess (it tends to answer today)
+    const readDate = parseReceiptDate(it.dateText, o.today) || (kind === "notification" ? relativeNotificationDate(it.dateText, o.today) : null) || chooseReceiptDate(it.date, it.dateText, o.today);
     const date = readDate || o.today;
     const dateRead = !!readDate;
     let currency = normCcy(it.currency);

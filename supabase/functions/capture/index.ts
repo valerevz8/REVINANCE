@@ -13,6 +13,7 @@ const MAX_PER_DAY = 60;
 const M = {
   id: {
     ok: (a: string) => `✓ ${a} ditangkap. Buka Revinance untuk konfirmasi.`,
+    okN: (n: number, a: string) => `✓ ${n} transaksi ditangkap (total ${a}). Buka Revinance untuk konfirmasi.`,
     okNoAmt: "✓ Ditangkap. Nominal belum kebaca, cek di Revinance ya.",
     badKey: "Link Revi Snap tidak valid. Buat link baru di Revinance: Pengaturan → Catat dari notifikasi, lalu pasang ulang Shortcut-nya.",
     empty: "Tidak ada teks yang terbaca. Coba lagi saat notifikasinya masih terlihat.",
@@ -21,6 +22,7 @@ const M = {
   },
   en: {
     ok: (a: string) => `✓ ${a} captured. Open Revinance to confirm.`,
+    okN: (n: number, a: string) => `✓ ${n} transactions captured (total ${a}). Open Revinance to confirm.`,
     okNoAmt: "✓ Captured. The amount could not be read, check it in Revinance.",
     badKey: "Invalid Revi Snap link. Create a new link in Revinance: Settings → Log from notifications, then reinstall the Shortcut.",
     empty: "No text was read. Try again while the notification is still on screen.",
@@ -29,12 +31,13 @@ const M = {
   },
 };
 
-// First "Rp 45.000" / "IDR 45,000.00" / "Rp45000" on screen (the notification banner is at the top, so it comes first).
-export function firstAmount(text: string): number | null {
-  const m = text.match(/(?:Rp|IDR)\s*\.?\s*([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]+)(?:[.,][0-9]{1,2}(?![0-9]))?/i);
-  if (!m) return null;
-  const n = Number(m[1].replace(/[.,]/g, ""));
-  return Number.isFinite(n) && n > 0 && n < 1e12 ? n : null;
+// Every "Rp 45.000" / "IDR 24,000.00" / "Rp45000" on screen, in reading order (one per notification in a stack). Same rule as src/lib/capture.js.
+export function amountsIn(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(/(?:Rp|IDR)\s*\.?\s*([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]+)(?:[.,][0-9]{1,2}(?![0-9]))?/gi)) {
+    const n = Number(m[1].replace(/[.,]/g, "")); if (Number.isFinite(n) && n > 0 && n < 1e12) out.push(n);
+  }
+  return out;
 }
 const rp = (n: number) => "Rp" + Math.round(n).toLocaleString("id-ID");
 async function sha256hex(s: string) {
@@ -61,10 +64,12 @@ serve(async (req) => {
   const since = new Date(Date.now() - 86400000).toISOString();
   const { count } = await db.from("finance_captures").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("created_at", since);
   if ((count || 0) >= MAX_PER_DAY) return reply(L.limit, 429);
-  const amount = firstAmount(text);
+  const amounts = amountsIn(text);
+  const amount = amounts.length ? amounts[0] : null;
   const { error } = await db.from("finance_captures").insert({ user_id: uid, text, amount });
   if (error) return reply(L.fail, 500);
   await db.from("finance_capture_tokens").update({ last_used_at: new Date().toISOString() }).eq("user_id", uid);
   await db.from("finance_captures").delete().eq("user_id", uid).lt("created_at", new Date(Date.now() - 30 * 86400000).toISOString()); // never kept past 30 days
+  if (amounts.length > 1) return reply(L.okN(amounts.length, rp(amounts.reduce((a, b) => a + b, 0))));
   return reply(amount ? L.ok(rp(amount)) : L.okNoAmt);
 });
