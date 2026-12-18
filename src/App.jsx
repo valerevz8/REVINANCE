@@ -8380,8 +8380,9 @@ function MonthlyReport({ isPro, t, lang, rows, transactions, debts, receivables,
       {pdfError && <p className="fc-wizard-error">{lang === 'id' ? 'Gagal membuat PDF. Coba lagi.' : 'Could not generate the PDF. Please try again.'}</p>}
       {rows.length === 0 ? (
         <div className="fc-empty">{t.noReportData}</div>
-      ) : (
-        <div className="fc-table-wrap">
+      ) : (<>
+        <div className="fc-table-hint" aria-hidden="true">{lang === 'id' ? 'Geser tabel ke kiri untuk lihat hutang, investasi, dan arus bersih →' : 'Swipe the table for debt, investment and net flow →'}</div>
+        <div className="fc-table-wrap fc-table-wrap-report">
           <table className="fc-table">
             <thead>
               <tr>
@@ -8409,7 +8410,7 @@ function MonthlyReport({ isPro, t, lang, rows, transactions, debts, receivables,
             </tbody>
           </table>
         </div>
-      )}
+      </>)}
     </div>
   );
 }
@@ -14893,6 +14894,8 @@ const CSS = `
 .fc-splitv-edge { position: absolute; left: -1px; bottom: -9px; width: calc(100% + 2px); height: 9px; display: block; }
 .fc-splitv-paper { border: 1px solid rgba(160,124,68,0.75); border-bottom: none; }
 .fc-splitv-paper.dark { border-color: rgba(184,149,94,0.55); }
+.fc-splitv-paper .fc-splitv-dash { border-top-color: rgba(160,124,68,0.55); }
+.fc-splitv-paper.dark .fc-splitv-dash { border-top-color: rgba(184,149,94,0.45); }
 .fc-splitv-how { margin: 10px 0 2px; padding: 10px 12px; border-radius: 10px; border: 1.5px dashed currentColor; border-color: rgba(127,110,90,.45); }
 .fc-splitv-how-eq { font-weight: 800; font-size: 15px; margin: 2px 0 6px; }
 .fc-splitv-how-why { font-size: 11.5px; line-height: 1.5; opacity: .7; }
@@ -15392,6 +15395,8 @@ tr.fc-row-new { animation: fcRowNew 1.4s var(--fc-ease); }
 .fc-icon-btn:hover { color: #7A2020; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .fc-table-wrap { overflow-x:auto; }
+.fc-table-hint { display: none; font-size: 11.5px; color: var(--fc-text-dim); margin: 0 0 6px; }
+@media (max-width: 600px) { .fc-table-hint { display: block; } .fc-table-wrap-report { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); } }
 .fc-table { width:100%; border-collapse: collapse; font-size: 13px; }
 .fc-table th { text-align:left; color: var(--fc-text-dim); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; padding: 8px 10px; border-bottom: 1px solid var(--fc-border); }
 .fc-table td { padding: 10px; border-bottom: 1px solid var(--fc-border); color: var(--fc-text); }
@@ -16138,14 +16143,14 @@ select.fc-sheet-ctl { cursor: pointer; }
 .fc-rcpt { border: 1px solid var(--rc-gold) !important; border-bottom: none !important; border-radius: 6px 6px 0 0 !important; padding: 20px 18px 18px !important; gap: 7px !important; font-family: "SF Mono", Menlo, "Courier New", monospace; }
 .fc-rcpt-light { background: linear-gradient(180deg, #EFE9DC 0%, #E4DDCC 100%) !important; --rc-ink: #252525; --rc-dim: rgba(37,37,37,0.58); --rc-rule: rgba(68,58,53,0.30); --rc-acc: #7A5A2E; --rc-gold: rgba(160,124,68,0.75); }
 .fc-rcpt-dark { background: linear-gradient(160deg, #3B3834 0%, #121110 60%, #000000 100%) !important; --rc-ink: #F1E8D8; --rc-dim: rgba(241,232,216,0.55); --rc-rule: rgba(241,232,216,0.26); --rc-acc: #D9BE8C; --rc-gold: rgba(184,149,94,0.55); }
-.fc-rcpt .fc-split-brand { margin: 14px 0 0; padding: 14px 0 2px; border-top: 2px dashed var(--rc-rule); } /* logo at the foot, like the original card */
+.fc-rcpt .fc-split-brand { margin: 14px 0 0; padding: 14px 0 2px; border-top: 2px dashed var(--rc-gold); } /* logo at the foot, like the original card */
 .fc-rcpt .fc-split-brand-logo { height: 17px; opacity: 1; }
 .fc-rcpt .fc-receipt-meta { color: var(--rc-dim); opacity: 1; font-size: 10.5px; }
-.fc-rcpt .fc-split-items { border-bottom: 2px dashed var(--rc-rule); }
+.fc-rcpt .fc-split-items { border-bottom: 2px dashed var(--rc-gold); }
 .fc-rcpt .fc-split-item-row, .fc-rcpt .fc-split-row { color: var(--rc-ink); font-size: 12.5px; }
 .fc-rcpt .fc-split-item-row span:first-child { text-transform: uppercase; }
 .fc-rcpt .fc-split-row-dim { color: var(--rc-dim); font-size: 11.5px; }
-.fc-rcpt .fc-split-final-row { color: var(--rc-ink); border-top: 2px dashed var(--rc-rule); font-size: 13px; letter-spacing: .02em; }
+.fc-rcpt .fc-split-final-row { color: var(--rc-ink); border-top: 2px dashed var(--rc-gold); font-size: 13px; letter-spacing: .02em; }
 .fc-rcpt .fc-split-final-row span:first-child { text-transform: uppercase; }
 .fc-rcpt .fc-split-final-row span:last-child { font-family: inherit; font-size: 17px; font-weight: 800; color: var(--rc-acc); }
 .fc-field input:focus, .fc-field select:focus { outline: 1.5px solid var(--fc-gold-bright); }
