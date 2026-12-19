@@ -23,6 +23,9 @@ const items = () => [...m.el.querySelectorAll('[data-testid="capture-item"]')];
 eq('inbox heads come from the AI read', items().map((x) => x.querySelector('.fc-cap-item-top b').textContent), ['Rp28.000', '2 transaksi · total Rp40.000', 'Belum dibaca Revi']);
 eq('inbox shows what was read, not the raw screen', items().map((x) => x.querySelector('.fc-cap-item-text').textContent), ['Paket Geprek Hemat', 'Makanan Rp24.000 · Transfer Rekening Rp16.000', 'myBCA Transaksi Rp 45.000 di GOJEK berhasil']);
 items()[1].querySelector('[data-testid="capture-remove"]').click(); await tick(100);
+eq('delete asks first; cancel keeps it', [!!q(m.el, 'del-ask') || !!document.querySelector('[data-testid="del-ask"]'), (document.querySelector('[data-testid="del-cancel"]').click(), await tick(100), items().length)], [true, 3]);
+items()[1].querySelector('[data-testid="capture-remove"]').click(); await tick(100);
+document.querySelector('[data-testid="del-confirm"]').click(); await tick(150);
 eq('delete removes it everywhere', [items().length, FAKE.DB.tables.finance_captures.map((x) => x.id)], [2, ['c1', 'c2']]);
 // already read: confirm form opens straight from the stored answer, the AI is not called (no second credit)
 items()[0].querySelector('[data-testid="capture-process"]').click(); await tick(400);

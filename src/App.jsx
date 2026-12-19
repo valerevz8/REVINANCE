@@ -1452,6 +1452,30 @@ function EmergencyCard({ lang, goal, avgIdr, onSetup, onContribute, deposits, on
     </div>
   );
 }
+const DEL_STR = {
+  id: {
+    generic: ['Hapus ini?', 'Data yang dihapus tidak bisa dikembalikan.'],
+    tx: ['Hapus transaksi ini?', 'Saldo akunnya dikembalikan seperti sebelum transaksi ini. Tidak bisa dibatalkan.'],
+    debt: ['Hapus utang/tagihan ini?', 'Catatan utang, sisa tagihan dan jadwal cicilannya hilang dan tidak bisa dikembalikan. Transaksi yang sudah tercatat tetap ada. Kalau sudah lunas, cukup catat pembayarannya.'],
+    receivable: ['Hapus piutang ini?', 'Catatan piutang ini hilang dan tidak bisa dikembalikan.'],
+    account: ['Hapus akun ini?', 'Akun ini hilang dan tidak bisa dikembalikan.'],
+    recurring: ['Hapus transaksi berulang ini?', 'Jadwal dan pengingatnya berhenti. Transaksi yang sudah tercatat tetap ada.'],
+    avatar: ['Hapus foto profil?', 'Foto ini dihapus. Kamu bisa pasang foto baru kapan saja.'],
+    capture: ['Hapus tangkapan ini?', 'Transaksi ini belum dicatat. Kalau dihapus, kamu perlu snap ulang.'],
+    daily: ['Hapus jatah harian?', 'Batas belanja harian dimatikan.'],
+  },
+  en: {
+    generic: ['Delete this?', 'Deleted data cannot be brought back.'],
+    tx: ['Delete this transaction?', 'The account balance goes back to what it was before it. This cannot be undone.'],
+    debt: ['Delete this debt / bill?', 'The debt, its remaining bill and its instalment schedule are removed for good. Recorded transactions stay. If it is paid off, just record the payment.'],
+    receivable: ['Delete this receivable?', 'This receivable is removed for good.'],
+    account: ['Delete this account?', 'This account is removed for good.'],
+    recurring: ['Delete this recurring transaction?', 'Its schedule and reminders stop. Recorded transactions stay.'],
+    avatar: ['Remove profile photo?', 'The photo is removed. You can add a new one any time.'],
+    capture: ['Delete this capture?', 'This transaction is not recorded yet. If you delete it, you will need to snap it again.'],
+    daily: ['Remove the daily allowance?', 'The daily spending limit is turned off.'],
+  },
+};
 const DUP_STR = {
   id: {
     f: { amount: 'nominal', date: 'tanggal', time: 'jam', image: 'foto', name: 'nama' },
@@ -3558,6 +3582,13 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   }
   // Same transaction already recorded (amount + date + time / photo / name exactly the same): ask before saving it twice.
   const [dupAsk, setDupAsk] = useState(null); // { tx, factors, resolve }
+  // Every delete in the app asks first: one mistaken tap must never wipe data that cannot be brought back.
+  const [delAsk, setDelAsk] = useState(null); // { title, body, resolve }
+  const guardDelete = (kind, fn, cancelValue) => async (...args) => {
+    const D = (DEL_STR[lang] || DEL_STR.en)[kind] || (DEL_STR[lang] || DEL_STR.en).generic;
+    const ok = await new Promise((resolve) => setDelAsk({ title: D[0], body: D[1], resolve }));
+    return ok ? fn(...args) : cancelValue;
+  };
   const askDup = (hit) => new Promise((resolve) => setDupAsk({ ...hit, resolve }));
   async function saveTransaction(payload) {
     if (!payload.id) {
@@ -4348,7 +4379,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
               )}
             </div>
             {txSubTab === 'transactions' ? (
-              <Transactions t={t} lang={lang} monthTx={monthTx} debts={debts} onDelete={deleteTransaction}
+              <Transactions t={t} lang={lang} monthTx={monthTx} debts={debts} onDelete={guardDelete('tx', deleteTransaction)}
                 onEdit={(tx) => { setEditingTx(tx); setShowTxModal(true); }}
                 onManageRecurring={() => setShowRecurringListModal(true)}
                 onViewReceipt={(path) => setViewingReceiptPath(path)}
@@ -4357,14 +4388,14 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
               <>
                 {debtsSubTab === 'hutang' ? (
                   <Debts t={t} lang={lang} debts={debts} recurringItems={recurringItems} totalDebtRemaining={totalDebtRemaining}
-                    onAdd={(type) => { setEditingDebt(null); setNewDebtType(type); setShowDebtModal(true); }} onDelete={deleteDebt}
+                    onAdd={(type) => { setEditingDebt(null); setNewDebtType(type); setShowDebtModal(true); }} onDelete={guardDelete('debt', deleteDebt)}
                     onEdit={(d) => { setEditingDebt(debtsRaw.find(x => x.id === d.id) || d); setShowDebtModal(true); }}
                     onPay={(id) => { setDebtPayTargetId(id); setShowTxModal(true); }} />
                 ) : (
                   <Receivables t={t} lang={lang} receivables={receivables} accounts={accounts}
                     onAdd={() => { setEditingReceivable(null); setShowReceivableModal(true); }}
                     onEdit={(r) => { setEditingReceivable(receivablesRaw.find(x => x.id === r.id) || r); setShowReceivableModal(true); }}
-                    onDelete={deleteReceivable} onMarkPaid={(r) => setPayReceivablePrompt(r)} />
+                    onDelete={guardDelete('receivable', deleteReceivable)} onMarkPaid={(r) => setPayReceivablePrompt(r)} />
                 )}
               </>
             )}
@@ -4408,7 +4439,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
           <Review section={reviewSubTab} t={t} lang={lang} transactions={transactions} monthTx={monthTx} totals={totals} health={health} selectedMonth={selectedMonth}
             debts={debts} budgets={budgets} investPlan={investPlan} investBudgets={investBudgets} totalDebtRemaining={totalDebtRemaining} monthLabel={monthLabel}
             accounts={accounts} onAddAccount={() => { setEditingAccount(null); setShowAccountModal(true); }}
-            onEditAccount={(a) => { setEditingAccount(a); setShowAccountModal(true); }} onDeleteAccount={deleteAccount}
+            onEditAccount={(a) => { setEditingAccount(a); setShowAccountModal(true); }} onDeleteAccount={guardDelete('account', deleteAccount)}
             onViewAccountDetail={(a) => setViewingAccount(a)} onReconcileAccount={(a) => setReconcileAcc(a)} onTransfer={() => setShowTransfer(true)} onStyleAccount={updateAccountStyle} onMoveAccount={reorderAccount}
             onEditInvestPlan={() => setShowInvestPlanModal(true)} onDeleteInvestCat={(cat) => setConfirmDeleteInvestCat(cat)}
             onEditInvestCat={(cat) => setEditingInvestCat({ cat, cell: investBudgetsRaw[cat] || { amount: 0, currency: APP_CCY } })}
@@ -4428,7 +4459,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       <BottomNav t={t} tab={tab} setTab={setTab} showFabMenu={showFabMenu} onToggleFab={() => setShowFabMenu(s => !s)} />
 
       {showAccountPanel && (
-        <AccountPanel t={t} displayName={displayName} spaceName={spaceName} subInfo={subInfo} avatarUrl={avatarUrl} onUploadAvatar={saveAvatar} onRemoveAvatar={removeAvatar}
+        <AccountPanel t={t} displayName={displayName} spaceName={spaceName} subInfo={subInfo} avatarUrl={avatarUrl} onUploadAvatar={saveAvatar} onRemoveAvatar={guardDelete('avatar', removeAvatar, true)}
           onClose={() => setShowAccountPanel(false)}
           onOpenSettings={() => { setShowAccountPanel(false); setShowSettingsPanel(true); }}
           onLogout={() => appSignOut(userId)} />
@@ -4449,7 +4480,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       {showDailyBudgetModal && (
         <DailyBudgetModal lang={lang} current={dailyBudgetRaw} alertOn={dailyBudgetAlert} onClose={() => { setShowDailyBudgetModal(false); backToSettings(); }}
           onSave={(v, c, a) => { changeDailyBudget(v, c, a); setShowDailyBudgetModal(false); backToSettings(); }}
-          onRemove={() => { changeDailyBudget(0, dailyBudgetRaw.currency, dailyBudgetAlert); setShowDailyBudgetModal(false); backToSettings(); }} />
+          onRemove={guardDelete('daily', () => { changeDailyBudget(0, dailyBudgetRaw.currency, dailyBudgetAlert); setShowDailyBudgetModal(false); backToSettings(); })} />
       )}
       {showSavingsTargetModal && (
         <SavingsTargetModal t={t} current={savingsTargetRaw}
@@ -4543,7 +4574,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
           onSaveAll={async (items) => { const failed = []; for (let i = 0; i < items.length; i++) { const r = await saveScanItem(items[i]); if (r && r.error) failed.push(i); } if (failed.length === 0) setShowQuickAddModal(false); if (failed.length) flashTxToast(false, t.txToastFail); else flashTxToast(true, items.length > 1 ? t.txToastOkN.replace('{n}', items.length) : t.txToastOk); return failed; }}
           onParsed={(prefill) => { setEditingTx(withTrip(prefill)); setShowQuickAddModal(false); setShowTxModal(true); }} />
       )}
-      {showCaptures && captures.length > 0 && <CaptureInbox lang={lang} items={captures} onClose={() => setShowCaptures(false)} onRemove={dropCapture} onProcess={(c) => { setShowCaptures(false); if (!isPro) { openProLock('Capture'); return; } setCaptureRun(c); }} />}
+      {showCaptures && captures.length > 0 && <CaptureInbox lang={lang} items={captures} onClose={() => setShowCaptures(false)} onRemove={guardDelete('capture', dropCapture)} onProcess={(c) => { setShowCaptures(false); if (!isPro) { openProLock('Capture'); return; } setCaptureRun(c); }} />}
       {captureRun && (
         <QuickAddModal t={t} lang={lang} userId={userId} accounts={accounts} debts={debts} existingTx={transactionsRaw} initialText={captureRun.text} initialData={(captureRead(captureRun) || {}).data} captureDate={toLocalISO(nowInTz(new Date(captureRun.created_at)))} onConsumed={() => { if (captureRun.kind === 'split') { try { localStorage.setItem(captureRun.doneKey, '1'); } catch (e) { /* ignore */ } } else dropCapture(captureRun.id); }} onClose={() => setCaptureRun(null)}
           onSaveAll={async (items) => { const failed = []; for (let i = 0; i < items.length; i++) { const r = await saveScanItem(items[i]); if (r && r.error) failed.push(i); } if (failed.length === 0) setCaptureRun(null); if (failed.length) flashTxToast(false, t.txToastFail); else flashTxToast(true, items.length > 1 ? t.txToastOkN.replace('{n}', items.length) : t.txToastOk); return failed; }}
@@ -4577,7 +4608,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
           onClose={() => { setShowRecurringListModal(false); backToSettings(); }}
           onAdd={() => { setEditingRecurring(null); setShowRecurringListModal(false); setShowRecurringModal(true); }}
           onEdit={(r) => { setEditingRecurring(recurringRaw.find(x => x.id === r.id) || r); setShowRecurringListModal(false); setShowRecurringModal(true); }}
-          onDelete={deleteRecurring} />
+          onDelete={guardDelete('recurring', deleteRecurring)} />
       )}
       {showRecurringModal && (
         <RecurringModal t={t} lang={lang} debts={debts} accounts={accounts} editingRecurring={editingRecurring}
@@ -4586,6 +4617,17 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       )}
       {showOnboarding && <OnboardingModal t={t} onDismiss={dismissOnboarding} />}
       {showGmailSoon && <GmailSoonModal t={t} onClose={() => setShowGmailSoon(false)} />}
+      {delAsk && (() => { const done = (ok) => { const r = delAsk.resolve; setDelAsk(null); r(ok); }; return (
+        <div className="fc-modal-backdrop" style={{ zIndex: 400 }} onClick={() => done(false)}>
+          <div className="fc-modal" data-testid="del-ask" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+            <div className="fc-modal-header"><span>{delAsk.title}</span></div>
+            <p className="fc-field-note" style={{ margin: '0 0 14px' }}>{delAsk.body}</p>
+            <div className="fc-modal-actions">
+              <button type="button" className="fc-btn-ghost" data-testid="del-cancel" onClick={() => done(false)}>{t.cancel}</button>
+              <button type="button" className="fc-btn-primary fc-btn-danger" data-testid="del-confirm" onClick={() => done(true)}>{t.delete}</button>
+            </div>
+          </div>
+        </div>); })()}
       {dupAsk && (() => { const D = DUP_STR[lang] || DUP_STR.en; const done = (ok) => { const r = dupAsk.resolve; setDupAsk(null); r(ok); }; const o = dupAsk.tx; return (
         <div className="fc-modal-backdrop" style={{ zIndex: 400 }}>
           <div className="fc-modal" data-testid="dup-ask" style={{ maxWidth: 420 }}>
@@ -15398,6 +15440,7 @@ const CSS = `
 .fc-onboard-item-desc { font-size: 12px; color: var(--fc-text-dim); line-height: 1.5; }
 .fc-toast { position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 40px); left: 50%; transform: translateX(-50%); z-index: 100; padding: 10px 18px; border-radius: 13px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,0.3); white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .fc-toast-success { background: #7c9a72; color: #14100c; }
+.fc-btn-primary.fc-btn-danger { background: #7A2020; border-color: #9a3030; color: #fff; }
 .fc-safe-later { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 0; background: none; border: none; color: var(--fc-text-dim); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .fc-toast-error { background: #7A2020; color: #fff; }
 .fc-install-why { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; background: rgba(197,180,157,0.12); border: 1px solid rgba(197,180,157,0.3); margin-bottom: 10px; }
