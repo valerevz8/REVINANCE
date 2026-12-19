@@ -267,7 +267,7 @@ const T = {
     tenorMonths: 'Tenor (bulan)', installmentTotalHint: 'Otomatis dihitung dari cicilan/bulan × tenor — bisa diubah manual kalau beda.',
     billPaidToast: 'Tagihan dibayar tercatat.', billPaidSub: 'Tidak dihitung sebagai pengeluaran.', txToastOk: 'Transaksi berhasil dicatat', txToastOkN: '{n} transaksi berhasil dicatat', txToastUpdated: 'Transaksi berhasil diperbarui', txToastFail: 'Transaksi gagal dicatat',
     payInstallment: 'Bayar Cicilan',
-    dueDayPick: 'Pilih tanggal', dueDayOpt: '{n}', safeInfoClose: 'Mengerti', safeInfoPeriod: 'Periode ini: {from} – {to}', safeInfoFormula: 'Aman Untuk Dipakai = Saldo − Komitmen − Dicadangkan', safeInfoNow: 'Saat ini', infoSafeTitle: 'Aman Untuk Dipakai', infoSafeBody: 'Uang yang bebas kamu pakai sampai akhir periode anggaran ini: Saldo dikurangi Komitmen (tagihan dan cicilan yang jatuh tempo di periode ini) dan Dicadangkan (sisa anggaran tiap kategori). Tagihan kartu atau paylater yang jatuh tempo di periode berikutnya adalah tanggung jawab periode berikutnya, dibayar dari pemasukan periode itu.', infoSafeLater: (a, d) => `Belanja kartu/paylater di periode ini: ${a}. Ditagih ${d}, jadi masuk Komitmen periode berikutnya.`,
+    dueDayPick: 'Pilih tanggal', dueDayOpt: '{n}', safeInfoClose: 'Mengerti', safeInfoPeriod: 'Periode ini: {from} – {to}', safeInfoFormula: 'Aman Untuk Dipakai = Saldo − Komitmen − Dicadangkan', safeInfoNow: 'Saat ini', infoSafeTitle: 'Aman Untuk Dipakai', infoSafeBody: 'Uang yang bebas kamu pakai sampai akhir periode anggaran ini: Saldo dikurangi Komitmen (tagihan dan cicilan yang jatuh tempo di periode ini) dan Dicadangkan (sisa anggaran tiap kategori). Tagihan kartu atau paylater yang jatuh tempo di periode berikutnya adalah tanggung jawab periode berikutnya, dibayar dari pemasukan periode itu.', infoSafeLater: (a, d, f) => `Belanja kartu/paylater di periode ini: ${a}. Ditagih ${d}, jadi masuk Komitmen periode berikutnya.${f ? ` Budgetnya sudah terpakai tapi saldo kamu belum berkurang, jadi Aman Untuk Dipakai ${f} lebih besar. Uang itu nanti dipakai bayar tagihannya dari gaji periode berikutnya.` : ''}`, safeLaterNote: (f, d) => `Termasuk ${f} dari paylater/kartu · ditagih ${d}`,
     infoBalanceTitle: 'Saldo', infoBalanceBody: 'Total saldo dari semua akunmu saat ini.',
     infoCommittedTitle: 'Komitmen', infoCommittedBody: 'Uang yang sudah punya tujuan: tagihan, cicilan, dan transaksi berulang yang jatuh tempo sampai akhir periode anggaran ini, termasuk tagihan kartu atau paylater. Yang jatuh temponya di periode berikutnya masuk komitmen periode berikutnya.',
     infoReservedTitle: 'Dicadangkan', infoReservedBody: 'Sisa anggaran tiap kategori yang belum terpakai pada periode ini. Uang ini disisihkan supaya kebutuhan yang sudah kamu rencanakan tetap aman. Saat anggaran terpakai, jumlah ini ikut berkurang.',
@@ -492,7 +492,7 @@ const T = {
     tenorMonths: 'Tenor (months)', installmentTotalHint: 'Auto-calculated from monthly payment × tenor — you can override it manually if it differs.',
     billPaidToast: 'Bill payment recorded.', billPaidSub: 'Not counted as spending.', txToastOk: 'Transaction recorded', txToastOkN: '{n} transactions recorded', txToastUpdated: 'Transaction updated', txToastFail: 'Transaction could not be recorded',
     payInstallment: 'Pay Installment',
-    dueDayPick: 'Select a day', dueDayOpt: '{n}', safeInfoClose: 'Got it', safeInfoPeriod: 'This period: {from} – {to}', safeInfoFormula: 'Safe to Spend = Balance − Committed − Reserved', safeInfoNow: 'Right now', infoSafeTitle: 'Safe to Spend', infoSafeBody: 'The money you can freely use until the end of this budget period: your Balance minus Committed (bills and instalments due in this period) and Reserved (the budget left in each category). Card or paylater bills due in the next period belong to the next period and are paid from that period\'s income.', infoSafeLater: (a, d) => `Card/paylater purchases this period: ${a}. Billed on ${d}, so they become a commitment in the next period.`,
+    dueDayPick: 'Select a day', dueDayOpt: '{n}', safeInfoClose: 'Got it', safeInfoPeriod: 'This period: {from} – {to}', safeInfoFormula: 'Safe to Spend = Balance − Committed − Reserved', safeInfoNow: 'Right now', infoSafeTitle: 'Safe to Spend', infoSafeBody: 'The money you can freely use until the end of this budget period: your Balance minus Committed (bills and instalments due in this period) and Reserved (the budget left in each category). Card or paylater bills due in the next period belong to the next period and are paid from that period\'s income.', infoSafeLater: (a, d, f) => `Card/paylater purchases this period: ${a}. Billed on ${d}, so they become a commitment in the next period.${f ? ` They used up budget without taking money from your balance, so Safe to Spend is ${f} higher. That money pays the bill from next period's income.` : ''}`, safeLaterNote: (f, d) => `Includes ${f} from paylater/card · billed ${d}`,
     infoBalanceTitle: 'Balance', infoBalanceBody: 'The total balance across all your accounts right now.',
     infoCommittedTitle: 'Committed', infoCommittedBody: 'Money that already has a purpose: bills, installments and recurring payments due until the end of this budget period, including card and paylater bills. Anything that falls due in the next period counts in the next period.',
     infoReservedTitle: 'Reserved', infoReservedBody: 'The unspent budget left in each category for this period. It is set aside so the needs you planned for stay covered. As you spend, this amount shrinks.',
@@ -6321,10 +6321,13 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
   // already counted for that same category — avoids double-counting the same future outflow twice.
   const committedByCat = {};
   upcomingCycle.forEach(r => { if (r.category) committedByCat[r.category] = (committedByCat[r.category] || 0) + owedInPeriod(r); });
-  const reservedBudget = activeBudgets.reduce((sum, c) => {
-    const headroom = Math.max(0, Number(budgets[c]) - (homeByCatExpense[c] || 0));
-    return sum + Math.max(0, headroom - (committedByCat[c] || 0));
-  }, 0);
+  const reserveFor = (c, spent) => Math.max(0, Math.max(0, Number(budgets[c]) - spent) - (committedByCat[c] || 0));
+  const reservedBudget = activeBudgets.reduce((sum, c) => sum + reserveFor(c, homeByCatExpense[c] || 0), 0);
+  // How much of Safe-to-spend exists only because purchases went on a card / paylater billed in a LATER period: they used up the
+  // budget (so less is set aside) without taking money from the accounts. Rule A keeps it in Safe-to-spend; the card says so.
+  const laterByCat = {};
+  (transactions || []).filter(tx => isSpendTx(tx) && tx.debtId && laterCardIds.has(tx.debtId) && tx.date >= cycle.from && tx.date <= cycle.to).forEach(tx => { laterByCat[tx.category] = (laterByCat[tx.category] || 0) + Number(tx.amount || 0); });
+  const laterFreed = activeBudgets.reduce((sum, c) => sum + (laterByCat[c] ? reserveFor(c, Math.max(0, (homeByCatExpense[c] || 0) - laterByCat[c])) - reserveFor(c, homeByCatExpense[c] || 0) : 0), 0);
 
   const safeToSpend = netWorth - committedUpcoming - reservedBudget;
   const [hideBal, setHideBal] = useState(() => { try { return localStorage.getItem('rv_hide_balance') === '1'; } catch { return false; } });
@@ -6519,6 +6522,11 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
               <button type="button" className="fc-safe-legend-btn" data-testid="safe-info-committed" onClick={() => setSafeInfo('committed')}><i style={{ background: '#7A2020' }} />{t.committedLabel}: {hideBal ? MASK : fmtIDR(committedUpcoming)}<Info size={11} /></button>
               <button type="button" className="fc-safe-legend-btn" data-testid="safe-info-reserved" onClick={() => setSafeInfo('reserved')}><i style={{ background: 'var(--fc-reserved-accent)' }} />{t.reservedLabel}: {hideBal ? MASK : fmtIDR(reservedBudget)}<Info size={11} /></button>
             </div>
+            {laterFreed > 0.5 && laterCardDue && (
+              <button type="button" className="fc-safe-later" data-testid="safe-later-note" onClick={() => setSafeInfo('safe')}>
+                {t.safeLaterNote(hideBal ? MASK : fmtIDR(laterFreed), new Date(`${laterCardDue}T12:00:00Z`).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' }))}<Info size={11} />
+              </button>
+            )}
           </div>
           </div>
           <div className="fc-hero-slide" data-testid="slide-daily">
@@ -6541,7 +6549,7 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
                   <div className="fc-modal-header"><span>{ttl}</span><button type="button" className="fc-icon-btn" aria-label="Close" onClick={() => setSafeInfo(null)}><X size={16} /></button></div>
                   <div className="fc-info-amount">{hideBal ? MASK : fmtIDR(amt)}</div>
                   <p className="fc-info-body">{body}</p>
-                  {safeInfo === 'safe' && laterCardSpend > 0.5 && laterCardDue && <p className="fc-info-body" data-testid="safe-info-later">{t.infoSafeLater(hideBal ? MASK : fmtIDR(laterCardSpend), fmLong(laterCardDue))}</p>}
+                  {safeInfo === 'safe' && laterCardSpend > 0.5 && laterCardDue && <p className="fc-info-body" data-testid="safe-info-later">{t.infoSafeLater(hideBal ? MASK : fmtIDR(laterCardSpend), fmLong(laterCardDue), laterFreed > 0.5 ? (hideBal ? MASK : fmtIDR(laterFreed)) : '')}</p>}
                   {safeInfo !== 'balance' && <div className="fc-info-chip">{t.safeInfoPeriod.replace('{from}', fm(cycle.from)).replace('{to}', fm(cycle.to))}</div>}
                   <div className="fc-info-formula">{t.safeInfoFormula}</div>
                   <div className="fc-modal-actions"><button type="button" className="fc-btn-primary" onClick={() => setSafeInfo(null)}>{t.safeInfoClose}</button></div>
@@ -15388,8 +15396,9 @@ const CSS = `
 .fc-onboard-item { display: flex; gap: 10px; align-items: flex-start; }
 .fc-onboard-item-title { font-size: 13px; font-weight: 700; color: var(--fc-text); margin-bottom: 2px; }
 .fc-onboard-item-desc { font-size: 12px; color: var(--fc-text-dim); line-height: 1.5; }
-.fc-toast { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 100; padding: 10px 18px; border-radius: 13px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,0.3); white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.fc-toast { position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 40px); left: 50%; transform: translateX(-50%); z-index: 100; padding: 10px 18px; border-radius: 13px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,0.3); white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .fc-toast-success { background: #7c9a72; color: #14100c; }
+.fc-safe-later { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 0; background: none; border: none; color: var(--fc-text-dim); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .fc-toast-error { background: #7A2020; color: #fff; }
 .fc-install-why { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; background: rgba(197,180,157,0.12); border: 1px solid rgba(197,180,157,0.3); margin-bottom: 10px; }
 .fc-install-why svg { flex: 0 0 auto; margin-top: 2px; color: var(--fc-gold-bright); }
@@ -15783,7 +15792,7 @@ const CSS = `
 @keyframes fcFadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes fcFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fcModalIn { from { opacity: 0; transform: translateY(18px) scale(0.965); } to { opacity: 1; transform: translateY(0) scale(1); } }
-.fc-toast-stack { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 24px); }
+.fc-toast-stack { position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 40px); left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 24px); }
 .fc-toast-stack .fc-toast { position: static; transform: none; left: auto; top: auto; animation-name: fcToastStackIn; max-width: 100%; }
 @keyframes fcToastStackIn { from { opacity: 0; transform: translateY(-14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes fcToastIn { from { opacity: 0; transform: translateX(-50%) translateY(-14px) scale(0.96); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }

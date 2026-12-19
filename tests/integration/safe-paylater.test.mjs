@@ -21,9 +21,12 @@ eq('cash spend inside budget (balance already lower): unchanged', await safe({ b
 eq('paylater bill next period: not a commitment this period', await safe({ balance: 941050, txs: [cash, onCard], debts: [card(nextPeriod, 61050)] }), 941050);
 {
   const m = await mount({ finance_settings: set, finance_budgets: budgets, finance_accounts: [{ id: 'bca', user_id: U, name: 'BCA', type: 'bank', balance: 941050, currency: 'IDR' }], finance_debts: [card(nextPeriod, 61050)], finance_transactions: [cash, onCard] });
-  await tick(200); m.el.querySelector('[data-testid="safe-info-safe"]').click(); await tick(80);
+  await tick(200);
+  const note = m.el.querySelector('[data-testid="safe-later-note"]');
+  eq('card shows how much of Safe-to-spend comes from paylater (budget 100k: 58.950 cash, 61.050 paylater -> 41.050 freed)', !!note && /41\.050/.test(note.textContent) && /paylater/.test(note.textContent), true);
+  m.el.querySelector('[data-testid="safe-info-safe"]').click(); await tick(80);
   const later = document.querySelector('[data-testid="safe-info-later"]');
-  eq('Safe-to-spend explains the paylater billed next period', !!later && /61\.050/.test(later.textContent), true);
+  eq('Safe-to-spend explains the paylater billed next period', !!later && /61\.050/.test(later.textContent) && /41\.050 lebih besar/.test(later.textContent), true);
   m.root.unmount();
 }
 // 3) paylater purchase, bill due THIS period: the whole bill is committed now; the budget it used is no longer reserved
@@ -48,5 +51,13 @@ if (today.getDate() <= 28 && today.getDate() > 1) {
   await tick(200);
   const card = [...m.el.querySelectorAll('.fc-period-card')].find((c) => /Bulan Ini/.test(c.textContent));
   eq('"Bulan Ini" counts only the current budget period', card && card.querySelector('.fc-period-amount').textContent.replace(/\D/g, ''), '30000');
+  m.root.unmount();
+}
+
+// no paylater: no note
+{
+  const m = await mount({ finance_settings: set, finance_budgets: budgets, finance_accounts: [{ id: 'bca', user_id: U, name: 'BCA', type: 'bank', balance: 941050, currency: 'IDR' }], finance_transactions: [cash] });
+  await tick(200);
+  eq('no paylater: no note on the card', !!m.el.querySelector('[data-testid="safe-later-note"]'), false);
   m.root.unmount();
 }
