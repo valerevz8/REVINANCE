@@ -77,6 +77,15 @@ async function pushTo(db: any, uid: string, body: string, url: string, tag: stri
   } catch (e) { console.error(`SNAP_PUSH_ERROR ${String(e)}`); return 0; }
 }
 
+// SHA-256 of the screenshot's bytes (same as the app computes for a scanned photo), hex.
+async function imageHash(b64: string): Promise<string | null> {
+  try {
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const buf = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch { return null; }
+}
 type Item = { amount?: number; currency?: string; note?: string; merchant?: string };
 // Reads the captured text with the same AI as the app's notification scan, on behalf of the user (internal call, service key).
 async function readWithAi(db: any, uid: string, id: string, text: string, image: string): Promise<{ kind: "ok"; data: any; items: Item[] } | { kind: "none" } | { kind: "paper" } | { kind: "later" }> {
@@ -139,6 +148,7 @@ serve(async (req) => {
     if (read.kind === "paper") { await db.from("finance_captures").delete().eq("id", row.id); return { msg: L.paper, pushMsg: L.paper, url: "/" }; }
     if (read.kind === "later") return { msg: L.later, pushMsg: L.laterTap, url: "/?snap=1" };
     const ok = read.items.filter((i) => Number(i.amount) > 0);
+    if (image) { const h = await imageHash(image); if (h) read.data.imgHash = h; } // the app spots the same screenshot sent twice
     await db.from("finance_captures").update({ items: read.data, amount: ok.length ? Number(ok[0].amount) : null }).eq("id", row.id);
     let msg: string;
     if (ok.length > 1) msg = L.okN(ok.length, rp(ok.reduce((a, i) => a + Number(i.amount), 0)));

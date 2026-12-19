@@ -1,4 +1,4 @@
-import { chooseReceiptDate, parseReceiptDate } from "./receipt_date.ts";
+import { chooseReceiptDate, parseReceiptDate, readTime } from "./receipt_date.ts";
 // Pure helpers for parse-transaction (no Deno / network): prompt, per-item normalisation, caps. Unit-tested outside Deno.
 export const CATEGORY_LIST = [
   "food", "hangout", "rent", "transport", "entertainment", "bills", "utilities", "health", "gym",
@@ -172,6 +172,7 @@ If NOTHING in the input looks like a transaction notification or receipt at all,
 
 export type ScanItem = {
   type: "income" | "expense"; amount: number | null; currency: string; date: string; dateRead: boolean;
+  time: string | null; // "HH:MM" printed on the item (used to spot the same transaction recorded twice), null when none is printed
   category: string | null; incomeCategory: string | null; note: string; image: number | null;
   kind: "notification" | "receipt" | "transfer"; source: string | null; sourceKey: string | null;
   // transfer / top-up receipts only: where the money went, the fee inside `amount`, and names used to tell own-account transfers apart
@@ -277,7 +278,7 @@ export function normalizeScanItems(parsed: any, o: { today: string; defCcy: stri
     const im = Number(it.image);
     if (Number.isInteger(im) && im >= 1 && im <= Math.max(1, o.nImages)) image = im;
     const fee = kind === "transfer" && !incoming && feeN !== null && feeN > 0 && amount !== null && feeN < amount ? roundCcy(feeN, currency) : null;
-    out.push({ type, amount, currency, date, dateRead, category, incomeCategory, note, image, kind, source, sourceKey, destination: kind === "transfer" ? destination : null, destKey, topUp, fee, senderName: kind === "transfer" ? nameOf(it.senderName) : null, recipientName: kind === "transfer" ? nameOf(it.recipientName) : null });
+    out.push({ type, amount, currency, date, dateRead, time: readTime(it.dateText), category, incomeCategory, note, image, kind, source, sourceKey, destination: kind === "transfer" ? destination : null, destKey, topUp, fee, senderName: kind === "transfer" ? nameOf(it.senderName) : null, recipientName: kind === "transfer" ? nameOf(it.recipientName) : null });
   }
   return out;
 }
@@ -313,6 +314,7 @@ export function mergeHeaderPass(items: ScanItem[], parsed: any, today: string): 
     if (!row) return it;
     const out = { ...it };
     if (!out.dateRead) { const d = chooseReceiptDate(row.date, row.dateText, today); if (d) { out.date = d; out.dateRead = true; } }
+    if (!out.time) out.time = readTime(row.dateText);
     if (!out.note && typeof row.merchant === "string" && row.merchant.trim() && !APP_NAME_RE.test(row.merchant.trim())) out.note = row.merchant.trim().slice(0, 40);
     return out;
   });

@@ -23,6 +23,7 @@ import { computeRapor, raporMonthFor, raporCardWindow } from './lib/rapor.js';
 import { drawRaporCard, RAPOR_THEMES, RAPOR_LAYOUTS } from './lib/raporDraw.js';
 import { computeRank, RANKS } from './lib/rank.js';
 import { captureRead, captureCount } from './lib/capture.js';
+import { findTxDup, findDraftDups, imageHash } from './lib/dupes.js';
 import { drawRankCard } from './lib/rankDraw.js';
 import { playRankUpChime } from './lib/chime.js';
 import { STMT_PROFILES, csvToRows, detectStmtColumns, guessStmtCategory, stmtRowsToTx } from './lib/statement.js';
@@ -1452,31 +1453,26 @@ function EmergencyCard({ lang, goal, avgIdr, onSetup, onContribute, deposits, on
   );
 }
 const DUP_STR = {
-  id: { inList: 'Mungkin dobel dengan draft lain (nama dan nominal sama persis di hari yang sama)', saved: 'Mungkin sudah tercatat (nama dan nominal sama persis di hari yang sama)', rcptList: 'Struk ini mirip draft lain (nama dan nominal sama, selisih 1 hari). Mungkin sudah pernah di-scan?', rcptSaved: 'Struk ini mirip transaksi yang sudah tercatat (nama dan nominal sama, selisih 1 hari). Mungkin sudah pernah di-scan?', short: 'mungkin dobel' },
-  en: { inList: 'May duplicate another draft (same name and exact amount on the same day)', saved: 'May already be recorded (same name and exact amount on the same day)', rcptList: 'This receipt looks like another draft (same name and amount, 1 day apart). Maybe already scanned?', rcptSaved: 'This receipt looks like a recorded transaction (same name and amount, 1 day apart). Maybe already scanned?', short: 'possible duplicate' },
+  id: {
+    f: { amount: 'nominal', date: 'tanggal', time: 'jam', image: 'foto', name: 'nama' },
+    saved: (fs) => `Sudah pernah dicatat (${fs} sama persis). Centang lagi kalau memang beda.`,
+    inList: (fs) => `Sama dengan draft di atasnya (${fs} sama persis). Centang lagi kalau memang beda.`,
+    askTitle: 'Sudah pernah dicatat?', askBody: (fs) => `Transaksi ini sama persis dengan yang sudah ada (${fs}):`,
+    askKeep: 'Tetap simpan', askSkip: 'Jangan simpan', skipped: 'Tidak disimpan, transaksinya sudah ada.',
+  },
+  en: {
+    f: { amount: 'amount', date: 'date', time: 'time', image: 'photo', name: 'name' },
+    saved: (fs) => `Already recorded (${fs} match exactly). Tick it again if it really is different.`,
+    inList: (fs) => `Same as a draft above (${fs} match exactly). Tick it again if these really are two transactions.`,
+    askTitle: 'Already recorded?', askBody: (fs) => `This transaction matches one you already have exactly (${fs}):`,
+    askKeep: 'Save anyway', askSkip: "Don't save", skipped: 'Not saved, that transaction is already there.',
+  },
 };
-const dupNorm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9\u00C0-\uFFFF]+/g, ' ').trim();
-// Draft index -> 'inList' | 'saved' | 'rcptList' | 'rcptSaved' | null.
-// Same name + exact amount + currency + type on the SAME day = duplicate. A 1-day gap only counts for receipt scans (people forget they scanned yesterday).
-// A matching name alone, or a matching amount alone, is never flagged.
-function findDraftDups(drafts, existing) {
-  const dn = (x) => Date.parse(String(x).slice(0, 10) + 'T00:00:00Z');
-  const gap = (a, b) => { const x = dn(a), y = dn(b); return isFinite(x) && isFinite(y) ? Math.abs(x - y) : Infinity; };
-  const same = (d, o) => d.type === o.type && (d.currency || 'IDR') === (o.currency || 'IDR') && Number(d.amount) === Number(o.amount) && dupNorm(d.name) !== '' && dupNorm(d.name) === dupNorm(o.name);
-  const saved = (existing || []).filter(x => x && x.date).map(x => ({ type: x.type, currency: x.currency, amount: x.nativeAmount != null ? x.nativeAmount : x.amount, name: x.note || x.name || '', date: x.date }));
-  const DAY = 86400000;
-  return drafts.map((d, i) => {
-    if (!(Number(d.amount) > 0)) return null;
-    const others = drafts.filter((o, j) => j !== i && Number(o.amount) > 0);
-    if (others.some(o => same(d, o) && gap(d.date, o.date) === 0)) return 'inList';
-    if (saved.some(x => same(d, x) && gap(d.date, x.date) === 0)) return 'saved';
-    if (d.fromReceipt) {
-      if (others.some(o => same(d, o) && gap(d.date, o.date) === DAY)) return 'rcptList';
-      if (saved.some(x => same(d, x) && gap(d.date, x.date) === DAY)) return 'rcptSaved';
-    }
-    return null;
-  });
-}
+const dupFactorText = (D, factors) => (factors || []).map((k) => D.f[k] || k).join(', ');
+// A draft in the shape the duplicate check compares (the note is saved as "name — note"). Own-account transfers are not checked.
+const draftDupEntry = (d) => (d && !(d.xfer && d.xfer.on) ? { type: d.type, currency: d.currency, amount: d.amount, date: d.date, time: d.txTime || null, imgHash: d.imgHash || null, name: `${d.name || ''}${d.note ? ` — ${d.note}` : ''}` } : null);
+// Drafts that are already recorded (or repeat a draft above) start unticked: the user sees why and can tick them back.
+const untickDupDrafts = (drafts, saved) => { const fl = findDraftDups(drafts, saved, draftDupEntry); return drafts.map((d, i) => (fl[i] ? { ...d, selected: false } : d)); };
 const DATE_STR = {
   id: { unread: 'Tanggal di struk tidak terbaca, jadi dipakai hari ini. Cek lagi ya.', unreadShort: 'tanggal tidak terbaca' },
   en: { unread: 'The receipt date could not be read, so today is used. Please check it.', unreadShort: 'date not read' },
@@ -1595,6 +1591,7 @@ function mapTxRow(row) {
     accountAmount: row.account_amount != null ? Number(row.account_amount) : null,
     balanceApplied: row.balance_applied !== false, // false = imported history row: it never changed the account balance
     debtAmount: row.debt_amount != null ? Number(row.debt_amount) : null, // frozen impact on the paid debt, in the DEBT's currency (debt payments only)
+    txTime: row.tx_time || null, imgHash: row.img_hash || null, // read from the receipt / notification; only used to spot a transaction recorded twice
   };
 }
 // How much a debt payment reduces (or, when reversed, restores) the debt, in the DEBT's currency.
@@ -3329,6 +3326,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       user_id: userId, date: tx.date, type: tx.type, category: tx.category, debt_id: tx.debtId, account_id: tx.accountId || null, amount: tx.amount, note: tx.note,
       source_recurring_id: tx.sourceRecurringId || null, occurrence_date: tx.occurrenceDate || null,
       receipt_path: tx.receiptPath || null, currency: cur, account_amount: accAmt, debt_amount: debtAmt, trip_id: tx.tripId || null,
+      ...(tx.txTime ? { tx_time: tx.txTime } : {}), ...(tx.imgHash ? { img_hash: tx.imgHash } : {}),
     }).select().single();
     if (error && cardBillId) await adjustCardBill(cardBillId, -Number(tx.amount)); // undo the bill change: the purchase itself was not saved
     if (error) {
@@ -3558,7 +3556,18 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     }
     return { ok: true };
   }
+  // Same transaction already recorded (amount + date + time / photo / name exactly the same): ask before saving it twice.
+  const [dupAsk, setDupAsk] = useState(null); // { tx, factors, resolve }
+  const askDup = (hit) => new Promise((resolve) => setDupAsk({ ...hit, resolve }));
   async function saveTransaction(payload) {
+    if (!payload.id) {
+      const hit = findTxDup({ type: payload.type, currency: isCcy(payload.currency) ? payload.currency : 'IDR', amount: payload.amount, date: payload.date, time: payload.txTime || null, imgHash: payload.imgHash || null, name: payload.note || '' }, transactionsRaw);
+      if (hit && !(await askDup(hit))) {
+        if (payload.receiptPath) discardReceiptUpload(Promise.resolve(payload.receiptPath)); // the photo belonged only to this unsaved copy
+        flashTxToast(true, (DUP_STR[lang] || DUP_STR.en).skipped);
+        return { skipped: true };
+      }
+    }
     const r = payload.id ? await updateTransaction(payload) : await addTransaction(payload);
     // Every save gets feedback (the form has already closed). Funds/FX problems keep their own, more specific message.
     if (r && r.error) {
@@ -4577,6 +4586,24 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       )}
       {showOnboarding && <OnboardingModal t={t} onDismiss={dismissOnboarding} />}
       {showGmailSoon && <GmailSoonModal t={t} onClose={() => setShowGmailSoon(false)} />}
+      {dupAsk && (() => { const D = DUP_STR[lang] || DUP_STR.en; const done = (ok) => { const r = dupAsk.resolve; setDupAsk(null); r(ok); }; const o = dupAsk.tx; return (
+        <div className="fc-modal-backdrop" style={{ zIndex: 400 }}>
+          <div className="fc-modal" data-testid="dup-ask" style={{ maxWidth: 420 }}>
+            <div className="fc-modal-header"><span>{D.askTitle}</span></div>
+            <p className="fc-field-note" style={{ margin: '0 0 10px' }}>{D.askBody(dupFactorText(D, dupAsk.factors))}</p>
+            <div className="fc-settings-block" style={{ padding: '12px 14px', marginBottom: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                <span style={{ fontWeight: 600 }}>{o.note || (t.categories && t.categories[o.category]) || '-'}</span>
+                <span style={{ fontWeight: 600, color: o.type === 'income' ? '#3D7A45' : 'var(--fc-text)' }}>{fmtMoney(o.amount, o.currency)}</span>
+              </div>
+              <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>{fmtShortDate(o.date)}{o.txTime ? ` · ${o.txTime}` : ''}</div>
+            </div>
+            <div className="fc-modal-actions">
+              <button type="button" className="fc-btn-ghost" data-testid="dup-keep" onClick={() => done(true)}>{D.askKeep}</button>
+              <button type="button" className="fc-btn-primary" data-testid="dup-skip" onClick={() => done(false)}>{D.askSkip}</button>
+            </div>
+          </div>
+        </div>); })()}
       {showGmailSyncModal && (
         <GmailSyncModal t={t} onReconnect={connectGmail} onClose={() => setShowGmailSyncModal(false)} onImport={(items) => { items.forEach(saveTransaction); setShowGmailSyncModal(false); }} />
       )}
@@ -9703,6 +9730,7 @@ function TxModal({ trips, t, lang, debts, accounts, investBudgets, presetDebtId,
   const [note, setNote] = useState(editingTx?.note || '');
   const [tripId, setTripId] = useState(editingTx?.tripId || '');
   const receiptPath = editingTx?.receiptPath || null; // Split Bill origin only — no UI field, just passed through on create
+  const srcTime = editingTx?.txTime || null, srcHash = editingTx?.imgHash || null; // read from the receipt: passed through on create (duplicate check)
   // Credit card / paylater: new expenses can be put on a card bill instead of an account (see CARD_PAY_CAT). An existing card purchase keeps its method.
   const CS = CARD_STR[lang] || CARD_STR.en;
   const editingCard = isEdit && editingTx.type === 'expense' && !!editingTx.debtId && !editingTx.accountId;
@@ -9763,6 +9791,8 @@ function TxModal({ trips, t, lang, debts, accounts, investBudgets, presetDebtId,
     const payload = { type, date, amount: Number(amount), currency: txCur, note, category: type === 'debt_payment' ? null : finalCategory, debtId: type === 'debt_payment' ? payDebtId : (editingCard ? editingTx.debtId : null), accountId: (isCard || editingCard) ? null : (accountId || null), tripId: type === 'expense' && tripId ? tripId : null };
     if (isCard) payload.card = { name: cardName.trim(), dueDate: cardDue, interestPct: Number(feeI) || 0, adminFee: Number(feeA) || 0, tenor: feeTenor, ...(cycleOn ? { cutoffDay: cycCut, dueDay: cycDueDay } : {}) };
     if (!isEdit && receiptPath) payload.receiptPath = receiptPath;
+    if (!isEdit && srcTime) payload.txTime = srcTime;
+    if (!isEdit && srcHash) payload.imgHash = srcHash;
     if (isEdit) payload.id = editingTx.id;
     // Investment Plan check: only for actual investment assets, only when adding/editing an
     // investment transaction, and only a soft nudge — the plan check itself never blocks.
@@ -13358,6 +13388,7 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
     const imgs = (images || []).slice(0, SCAN_MAX_PHOTOS);
     setStage('reading'); setError('');
     const uploadPs = imgs.map((im) => uploadReceiptImage(userId, im.base64, im.mediaType)); // parallel with the AI read
+    const hashPs = imgs.map((im) => imageHash(im.base64)); // same photo scanned again = same hash (duplicate check)
     const discardAll = () => uploadPs.forEach((p) => discardReceiptUpload(p));
     const fail = (msg) => { discardAll(); if (aliveRef.current && my === runRef.current) { setError(msg); setStage('form'); } };
     try {
@@ -13379,7 +13410,12 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
       if (!aliveRef.current || my !== runRef.current) { paths.forEach((pp) => discardReceiptUpload(Promise.resolve(pp))); return; }
       const items = Array.isArray(data.items) && data.items.length ? data.items : [data];
       if (onConsumed) onConsumed(); // a captured notification was read: it leaves the waiting list
-      const pathOf = (it) => paths[Math.min(Math.max((Number(it.image) || 1) - 1, 0), Math.max(paths.length - 1, 0))] || null;
+      const hashes = await Promise.all(hashPs);
+      const imgIdx = (it, n) => Math.min(Math.max((Number(it.image) || 1) - 1, 0), Math.max(n - 1, 0));
+      const pathOf = (it) => paths[imgIdx(it, paths.length)] || null;
+      // Revi Snap: the screenshot was read on the server, which sent back its fingerprint (one screenshot = one hash for its items)
+      const hashOf = (it) => hashes[imgIdx(it, hashes.length)] || (preRead && typeof preRead.imgHash === 'string' ? preRead.imgHash : null);
+      const timeOf = (it) => (typeof it.time === 'string' && /^\d{2}:\d{2}$/.test(it.time) ? it.time : null);
       const toPrefill = (it) => ({
         type: it.type === 'income' ? 'income' : 'expense',
         category: it.type === 'income'
@@ -13393,7 +13429,7 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
         note: it.note || (it.type === 'income' ? '' : (t.categories[it.category && EXPENSE_CATS.includes(it.category) ? it.category : 'other_expense'] || '')),
         debtId: null,
         accountId: matchAccountBySource(it, accounts), // BCA notification -> the BCA account, Permata receipt -> the Permata account
-        receiptPath: pathOf(it),
+        receiptPath: pathOf(it), txTime: timeOf(it), imgHash: hashOf(it),
       });
       if (items.length <= 1 && !ownTransferOf(items[0], accounts)) { onParsed(toPrefill(items[0])); return; }
       // Several receipts: show the same draft list as Voice Add. Unreadable ones stay unselected for a manual fix (they were not charged).
@@ -13405,7 +13441,7 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
           amount: hasAmount ? roundCcy(Number(it.amount), pf.currency) : '',
           category: pf.type === 'income' ? null : pf.category,
           incomeCategory: pf.type === 'income' ? pf.category : null,
-          accountId: pf.accountId || '', date: pf.date, dateUnread: pf.dateUnread, note: '', payVia: 'account', cardName: '', cardDue: '', selected: hasAmount, receiptPath: pf.receiptPath, fromReceipt: imgs.length > 0,
+          accountId: pf.accountId || '', date: pf.date, dateUnread: pf.dateUnread, note: '', payVia: 'account', cardName: '', cardDue: '', selected: hasAmount, receiptPath: pf.receiptPath, txTime: pf.txTime, imgHash: pf.imgHash, fromReceipt: imgs.length > 0,
           xfer: ownTransferOf(it, accounts),
         };
       });
@@ -13536,7 +13572,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
   const [transcript, setTranscript] = useState('');
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState('');
-  const [drafts, setDrafts] = useState(initialDrafts || []);
+  const [drafts, setDrafts] = useState(() => untickDupDrafts(initialDrafts || [], existingTx));
   const [editingIdx, setEditingIdx] = useState(null);
   const [saving, setSaving] = useState(false);
   const recognitionRef = useRef(null);
@@ -13634,7 +13670,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
           items[0].cardName = known || hit[1] || (cardNamesAll.length === 1 ? cardNamesAll[0] : '');
         }
       }
-      setDrafts(items);
+      setDrafts(untickDupDrafts(items, existingTx));
       setStep('draft');
     } catch (err) {
       setError(t.parseFailed);
@@ -13653,7 +13689,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
     setStep('draft');
   }
 
-  const dupFlags = findDraftDups(drafts, existingTx);
+  const dupFlags = findDraftDups(drafts, existingTx, draftDupEntry);
   // Accounts never go below zero: walk the selected drafts in save order with a running balance per account and flag the first ones that would not fit.
   const fundFlags = (() => {
     const run = {}; const out = drafts.map(() => null);
@@ -13671,6 +13707,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
   })();
   const fundShortCount = fundFlags.filter(Boolean).length;
   const DUP = DUP_STR[lang] || DUP_STR.en;
+  const dupText = (dup) => (dup.kind === 'saved' ? DUP.saved(dupFactorText(DUP, dup.factors)) : DUP.inList(dupFactorText(DUP, dup.factors)));
   const selectedDrafts = drafts.filter((d) => d.selected);
   const canSaveAll = selectedDrafts.length > 0 && selectedDrafts.every((d) => Number(d.amount) > 0 && d.name.trim() && (d.type === 'income' || d.category) && (isCardDraft(d) ? draftCardOk(d, cardBillsAll) : (!(accounts && accounts.length > 0) || d.accountId)));
   const missingAccountCount = selectedDrafts.filter((d) => accounts && accounts.length > 0 && !d.accountId && !isCardDraft(d)).length;
@@ -13688,7 +13725,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
     const payloads = selectedDrafts.map((d) => ({
       type: d.type, category: d.type === 'income' ? (INCOME_CATS.includes(d.incomeCategory) ? d.incomeCategory : 'other_income') : (d.category || 'other_expense'),
       amount: Number(d.amount), currency: isCcy(d.currency) ? d.currency : APP_CCY, date: d.date, note: d.name + (d.note ? ` — ${d.note}` : ''),
-      accountId: isCardDraft(d) ? null : (d.accountId || null), debtId: null, receiptPath: d.receiptPath || null,
+      accountId: isCardDraft(d) ? null : (d.accountId || null), debtId: null, receiptPath: d.receiptPath || null, txTime: d.txTime || null, imgHash: d.imgHash || null,
       ...(d.xfer && d.xfer.on ? { transfer: { toId: d.xfer.existingId, toName: d.xfer.name, toType: d.xfer.type, fee: d.xfer.fee || 0, amount: roundCcy(Number(d.amount) - (d.xfer.fee || 0), isCcy(d.currency) ? d.currency : APP_CCY), note: d.name } } : {}),
       ...(isCardDraft(d) ? { card: { name: String(d.cardName).trim().replace(/\s+/g, ' ').slice(0, 40), dueDate: draftCardDue(d, cardBillsAll), interestPct: Number(d.cardInterest !== undefined ? d.cardInterest : cardFeeDefaults(cardBillsAll, d.cardName, isCcy(d.currency) ? d.currency : APP_CCY).interest) || 0, adminFee: Number(d.cardAdmin !== undefined ? d.cardAdmin : cardFeeDefaults(cardBillsAll, d.cardName, isCcy(d.currency) ? d.currency : APP_CCY).admin) || 0, tenor: Number(d.cardTenor) || 1, ...(!(Number(d.cardTenor) > 1) ? (() => { const sc = cardCycleOf(cardBillsAll, d.cardName, isCcy(d.currency) ? d.currency : APP_CCY); const cc = Number(d.cardCutoff !== undefined ? d.cardCutoff : sc?.cutoff) || 0, dd = Number(d.cardDueDay !== undefined ? d.cardDueDay : sc?.due) || 0; return cc && dd ? { cutoffDay: cc, dueDay: dd } : {}; })() : {}) } } : {}),
     }));
@@ -13760,7 +13797,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
                 const fromName = (accounts || []).find(a => a.id === d.accountId)?.name || '';
                 return (
                   <React.Fragment key={d.localId}>
-                  <div className={`fc-draft-row ${invalid ? 'fc-draft-row-invalid' : ''} ${dup || fundFlags[idx] ? 'fc-draft-row-dup' : ''}`} title={dup ? DUP[dup] : undefined}>
+                  <div className={`fc-draft-row ${invalid ? 'fc-draft-row-invalid' : ''} ${dup || fundFlags[idx] ? 'fc-draft-row-dup' : ''}`} title={dup ? dupText(dup) : undefined}>
                     <button type="button" className={`fc-draft-check ${d.selected ? 'fc-draft-check-active' : ''}`} onClick={() => toggleSelected(idx)} disabled={invalid} title={invalid ? t.itemNameLabel : ''}>
                       {d.selected && <CheckCircle2 size={16} />}
                     </button>
@@ -13769,7 +13806,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
                       <span className="fc-draft-text">
                         <span className="fc-draft-name">{xf ? `${fromName ? fromName + ' → ' : '→ '}${xf.name}` : (d.name || t.itemNameLabel)}</span>
                         <span className="fc-draft-sub" data-testid="draft-sub">{xf ? `${XS.transfer}${xf.existingId ? '' : ` · ${XS.newAcc}`}${xf.fee ? ` · ${XS.fee} ${fmtMoney(xf.fee, d.currency)}` : ''}` : <>{subtitle}{accountName ? ` · ${accountName}` : ''}</>}{isCardDraft(d) ? ` · ${CS.badge}` : ''}{d.dateUnread ? ` · ⚠ ${(DATE_STR[lang] || DATE_STR.en).unreadShort}` : ''}</span>
-                        {dup && <span className="fc-draft-dup" data-testid="draft-dup">⚠ {DUP[dup]}</span>}
+                        {dup && <span className="fc-draft-dup" data-testid="draft-dup">⚠ {dupText(dup)}</span>}
                         {fundFlags[idx] && <span className="fc-draft-dup fc-draft-short" data-testid="draft-funds">⛔ {(FUNDS_STR[lang] || FUNDS_STR.en).draftNote(fundFlags[idx].name, fmtMoney(fundFlags[idx].avail, fundFlags[idx].aCur), fmtMoney(fundFlags[idx].need, fundFlags[idx].aCur))}</span>}
                       </span>
                       <span className="fc-draft-amount" style={{ color: d.type === 'income' ? '#3D7A45' : '#7A2020' }}>
@@ -14249,6 +14286,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
       note: result.note || (Array.isArray(result.items) ? result.items.map(it => it.name || it).join(', ') : ''),
       debtId: null,
       receiptPath,
+      imgHash: await imageHash(imageBase64), // same receipt photo split again = duplicate check
     });
     setConfirming(false);
   }
@@ -14420,6 +14458,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
       note: myItemNames.join(', ') || t.splitBill,
       debtId: null,
       receiptPath,
+      imgHash: await imageHash(imageBase64), // same receipt photo split again = duplicate check
     });
     setConfirming(false);
   }

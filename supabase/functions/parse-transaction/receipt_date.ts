@@ -59,3 +59,20 @@ export function chooseReceiptDate(isoGuess: unknown, rawText: unknown, today: st
   // the model sometimes puts the printed text in the ISO field
   return parseReceiptDate(isoGuess, today);
 }
+
+// Clock time printed next to the date ("30 Okt 2025 19:08:33", "Kemarin 19.55", "Yesterday, 7.55 PM", "25-10-26 14:32") as "HH:MM",
+// or null. Dates are never read as times: "29.05.2026" and "12.05.26" have more digits after the second part, so they do not match.
+export function readTime(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const s = raw.toLowerCase();
+  const re = /(?<![\d.\/:-])(\d{1,2})(?::(\d{2})(?::\d{2})?|\.(\d{2}))(?![\d])(?!\s?[.\/:-]\s?\d)\s*(am|pm|a\.m\.|p\.m\.)?/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s))) {
+    let h = Number(m[1]); const min = Number(m[2] ?? m[3]); const ap = m[4] ? m[4][0] : "";
+    if (min > 59) continue;
+    if (ap) { if (h < 1 || h > 12) continue; if (ap === "p" && h !== 12) h += 12; if (ap === "a" && h === 12) h = 0; }
+    else if (h > 23) continue;
+    return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  }
+  return null;
+}
