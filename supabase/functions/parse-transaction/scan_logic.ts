@@ -267,7 +267,9 @@ export function normalizeScanItems(parsed: any, o: { today: string; defCcy: stri
     const date = readDate || o.today;
     const dateRead = !!readDate;
     let currency = normCcy(it.currency);
-    if (textOnly) { const det = detectCurrencies(o.text as string); if (det.size === 1) currency = [...det][0]; }
+    // Text (notification / OCR of a screen): the currency is what the text shows; nothing shown = the default currency (an OCR
+    // "799,400" with no symbol is never a guess at USD).
+    if (textOnly) { const det = detectCurrencies(o.text as string); if (det.size === 1) currency = [...det][0]; else if (det.size === 0) currency = o.defCcy; }
     if (!currency) currency = o.defCcy;
     const n = parseAmount(it.amount, currency);
     const amount = n !== null && n > 0 ? roundCcy(n, currency) : null;

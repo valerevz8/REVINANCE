@@ -68,6 +68,7 @@ export const supabase = {
       const g = guardBalance(r, { ...r, balance: nb }); if (g) return { data: null, error: { message: g } };
       r.balance = nb; return { data: nb, error: null };
     }
+    if (fn === 'rv_split_get') { const r = T('split_links').find((x) => x.id === args.p_id); return { data: r ? r.code : null, error: null }; }
     if (fn === 'rv_capture_new_key') { DB.captureKey = 'rvc_' + 'a'.repeat(64); return { data: DB.captureKey, error: null }; }
     if (fn === 'rv_capture_key_status') return { data: { has_key: !!DB.captureKey, last_used_at: null }, error: null };
     if (fn === 'rv_capture_revoke_key') { DB.captureKey = null; return { data: null, error: null }; }

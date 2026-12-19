@@ -65,3 +65,20 @@ export function readSplitHash(hash) {
   try { to = m[2] ? decodeURIComponent(m[2]) : ''; } catch (e) { to = ''; }
   return { code: m[1], to: str(to, 40) };
 }
+
+// Short links (/s/<id>): WhatsApp stops linking a very long URL partway, so a friend tapped a broken link that opened the app instead.
+// The same code is now kept server-side under a random 8-character id (table split_links, read by anyone who has the id, 180 days).
+const B62 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+export function newShortId() {
+  const r = new Uint8Array(8); crypto.getRandomValues(r);
+  return [...r].map((b) => B62[b % 62]).join('');
+}
+export const shortSplitUrl = (origin, id, person) => `${origin}/s/${id}${person ? `?to=${encodeURIComponent(str(person, 40))}` : ''}`;
+// "/s/<id>" + "?to=<name>" -> { id, to } | null
+export function readShortSplit(pathname, search) {
+  const m = /^\/s\/([A-Za-z0-9]{8})\/?$/.exec(String(pathname || ''));
+  if (!m) return null;
+  let to = '';
+  try { to = new URLSearchParams(String(search || '')).get('to') || ''; } catch (e) { to = ''; }
+  return { id: m[1], to: str(to, 40) };
+}

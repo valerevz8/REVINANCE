@@ -52,3 +52,9 @@ eq('relative: plain time or nothing = unknown', [R('7.55 PM'), R(null), R('')], 
 const nItems = S.normalizeScanItems({ items: [{ kind: 'notification', type: 'expense', amount: 24000, currency: 'IDR', category: 'food', dateText: 'Yesterday, 7.55 PM', date: null }, { kind: 'notification', type: 'expense', amount: 16000, currency: 'IDR', category: 'other_expense', dateText: 'Thu 9.54 PM', date: '2026-12-19' }, { kind: 'notification', type: 'expense', amount: 5000, currency: 'IDR', dateText: '7.55 PM', date: null }] }, { today: '2026-12-19', defCcy: 'IDR', text: 'x', hasImage: false, nImages: 0 });
 eq('scan items get their own notification day (relative text beats the model guessing today)', nItems.map((i) => [i.date, i.dateRead]), [['2026-12-18', true], ['2026-12-17', true], ['2026-12-19', false]]);
 eq('client day up to a month back is accepted', [S.resolveToday('2026-12-01', Date.parse('2026-12-19T03:00:00Z')), S.resolveToday('2026-10-01', Date.parse('2026-12-19T03:00:00Z'))], ['2026-12-01', '2026-12-19']);
+
+// Screen text with no currency shown (an OCR'd receipt "Grand Total : 799.400"): never a guessed USD, always the default currency.
+const noSym = S.normalizeScanItems({ items: [{ kind: 'receipt', type: 'expense', amount: 799400, currency: 'USD', category: 'food' }] }, { today: '2026-12-19', defCcy: 'IDR', text: 'JABARANO COFFEE Subtotal : 726.725 PB1 : 72.673 Grand Total : 799.400', hasImage: false, nImages: 0 });
+eq('text with no currency -> default currency', [noSym[0].currency, noSym[0].amount], ['IDR', 799400]);
+const withUsd = S.normalizeScanItems({ items: [{ kind: 'notification', type: 'expense', amount: 12.5, currency: 'USD' }] }, { today: '2026-12-19', defCcy: 'IDR', text: 'Apple charged USD 12.50 to your card', hasImage: false, nImages: 0 });
+eq('text that shows USD keeps USD', [withUsd[0].currency, withUsd[0].amount], ['USD', 12.5]);

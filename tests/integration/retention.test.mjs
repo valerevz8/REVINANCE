@@ -71,3 +71,19 @@ const root3 = app.__createRoot(el3); root3.render(app.__React.createElement(app.
 eq('undecodable link: friendly message', !!el3.querySelector('[data-testid="split-invalid"]'), true);
 root3.unmount();
 window.history.replaceState({}, '', '/');
+
+// --- short split link (/s/<id>?to=Budi): the stored code opens the same page; unknown id -> friendly message; device theme, no toggle
+const { readShortSplit, shortSplitUrl } = await import('../../src/lib/splitlink.js');
+eq('short link shape', [shortSplitUrl('https://app.revinance.app', 'Ab3dE9xQ', 'Budi'), readShortSplit('/s/Ab3dE9xQ', '?to=Budi'), readShortSplit('/s/short', '')], ['https://app.revinance.app/s/Ab3dE9xQ?to=Budi', { id: 'Ab3dE9xQ', to: 'Budi' }, null]);
+FAKE.DB.tables.split_links = [{ id: 'Ab3dE9xQ', code }];
+window.history.replaceState({}, '', '/s/Ab3dE9xQ?to=Budi');
+const el4 = document.createElement('div'); document.body.appendChild(el4);
+const root4 = app.__createRoot(el4); root4.render(app.__React.createElement(app.__App)); await tick(150);
+eq('short link opens the split page for the recipient', [!!el4.querySelector('[data-testid="split-page"]'), !!el4.querySelector('[data-testid="split-me"]'), !!el4.querySelector('[data-testid="paper-toggle"]')], [true, true, false]);
+root4.unmount();
+window.history.replaceState({}, '', '/s/Zz9zZz9z');
+const el5 = document.createElement('div'); document.body.appendChild(el5);
+const root5 = app.__createRoot(el5); root5.render(app.__React.createElement(app.__App)); await tick(150);
+eq('unknown short id: friendly message', !!el5.querySelector('[data-testid="split-invalid"]'), true);
+root5.unmount();
+window.history.replaceState({}, '', '/');

@@ -18,7 +18,7 @@ import { cardFeeDefaults, CARD_TENORS, cardFeeCalc, monthlyRatePct, calcInstallm
 import { CARD_PAY_CAT, isCardPay, isSpendTx, dailySpentOf, groceryFix } from './lib/transactions.js';
 import { computeWeeklyRecap, recapEndFor, recapCardWindow } from './lib/recap.js';
 import { frequentTx, chipAmount } from './lib/quick.js';
-import { splitLinkFor, readSplitHash, decodeSplit } from './lib/splitlink.js';
+import { splitLinkFor, readSplitHash, decodeSplit, encodeSplit, newShortId, shortSplitUrl, readShortSplit } from './lib/splitlink.js';
 import { computeRapor, raporMonthFor, raporCardWindow } from './lib/rapor.js';
 import { drawRaporCard, RAPOR_THEMES, RAPOR_LAYOUTS } from './lib/raporDraw.js';
 import { computeRank, RANKS } from './lib/rank.js';
@@ -1728,6 +1728,7 @@ export default function App() {
   try { const sp = new URLSearchParams(window.location.search); const pg = sp.get('page'); if (pg === 'privacy' || pg === 'terms') pubKind = pg; else if (/\/(privacy|terms)\/?$/.test(window.location.pathname)) pubKind = window.location.pathname.replace(/\/$/, '').split('/').pop(); } catch (e) { /* ignore */ }
   if (pubKind) return <PublicDocPage kind={pubKind} />;
   { const sh = typeof window !== 'undefined' ? readSplitHash(window.location.hash) : null; if (sh) return <SplitSharePage data={decodeSplit(sh.code)} to={sh.to} />; }
+  { const ss = typeof window !== 'undefined' ? readShortSplit(window.location.pathname, window.location.search) : null; if (ss) return <SplitShortPage id={ss.id} to={ss.to} />; }
   return <AppMain />;
 }
 
@@ -11028,7 +11029,7 @@ function DataSafetyModal({ lang, onClose, onOpenPolicy }) {
    The app lists waiting captures on Home; "Proses" runs the normal notification scan on the text, so the user confirms it in the
    usual form. Android has no equivalent yet (would need a native app with notification access). */
 const CAPTURE_URL = 'https://pyowgrssllabamqnkleo.supabase.co/functions/v1/capture'; // + ?k=<key>: the personal link pasted into Revi Snap on install
-const SHORTCUT_LINK = 'https://www.icloud.com/shortcuts/9c5ff27ae9db4c1d824485b19345ea10'; // shared "Revi Snap": on its first run it saves the personal link from the clipboard to Shortcuts/revi-link.txt
+const SHORTCUT_LINK = 'https://www.icloud.com/shortcuts/741e8235bfda45f6a6a40f671123f2bb'; // shared "Revi Snap": on its first run it saves the personal link from the clipboard to Shortcuts/revi-link.txt
 const CAPTURE_STR = {
   id: { row: 'Catat dari notifikasi (iPhone)', title: 'Catat dari notifikasi', intro: 'Ada notifikasi BCA, Gojek, GoPay atau lainnya? Ketuk 2x bagian belakang iPhone. Revi membaca layar dan menyimpannya ke antrian, lalu kamu tinggal konfirmasi di Revinance.',
     steps: 'Cara pasang (sekali saja)', stepList: ['Ketuk "Buat link pribadi".', 'Ketuk "Salin & pasang Revi Snap", lalu "Add Shortcut".', 'Buka app Shortcuts, ketuk Revi Snap sekali. Kalau ditanya izin, pilih "Allow". Muncul "✓ Revi Snap tersambung".', 'Buka Settings iPhone → Accessibility → Touch → Back Tap → Double Tap, lalu pilih "Revi Snap".', 'Saat notifikasi transaksi muncul, ketuk 2x belakang iPhone, lalu konfirmasi di Revinance.'],
@@ -11264,10 +11265,27 @@ const SPLITVIEW_STR = {
 };
 const SPLIT_PAGE_VARIANT = 'receipt'; // 'classic' | 'receipt' | 'gold' (receipt chosen; the others stay available)
 const SPLIT_DETAIL = 'a'; // detail layout of the receipt page: 'a' struk detail | 'b' cara hitung | 'c' bon lengkap
+// Short split link (/s/<id>): fetch the stored code (public read by id), then show the same page as a #split= link.
+function SplitShortPage({ id, to }) {
+  const [state, setState] = useState({ loading: true, code: null });
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('rv_split_get', { p_id: id }).then(({ data }) => { if (alive) setState({ loading: false, code: typeof data === 'string' ? data : null }); }, () => { if (alive) setState({ loading: false, code: null }); });
+    return () => { alive = false; };
+  }, [id]);
+  if (state.loading) return <div className="fc-app" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }} data-testid="split-loading"><RvLoader size={28} /></div>;
+  return <SplitSharePage data={state.code ? decodeSplit(state.code) : null} to={to} />;
+}
 function SplitSharePage({ data, to, variant = SPLIT_PAGE_VARIANT, detail = SPLIT_DETAIL }) {
   const lang = data && data.lang === 'en' ? 'en' : 'id'; // the sender's language (the friends are theirs)
   const S = SPLITVIEW_STR[lang];
-  const [paper, setPaper] = useState(data && data.paper === 'dark' ? 'dark' : 'light'); // sender's choice, the friend can flip it
+  // The friend's own phone setting decides light/dark (no toggle on the page).
+  const [paper, setPaper] = useState(() => { try { return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch { return 'dark'; } });
+  useEffect(() => {
+    let mq = null; const on = (e) => setPaper(e.matches ? 'light' : 'dark');
+    try { mq = window.matchMedia('(prefers-color-scheme: light)'); mq.addEventListener('change', on); } catch (e) { mq = null; }
+    return () => { try { mq && mq.removeEventListener('change', on); } catch (e) { /* ignore */ } };
+  }, []);
   const m = (v) => fmtMoney(v, data ? data.currency : 'IDR');
   const me = data && to ? data.people.find(p => p.name.trim().toLowerCase() === to.trim().toLowerCase()) : null;
   const dateTxt = data && data.date ? new Date(`${data.date}T12:00:00Z`).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
@@ -11335,7 +11353,6 @@ function SplitSharePage({ data, to, variant = SPLIT_PAGE_VARIANT, detail = SPLIT
       </>);
     }
     body = (<>
-      <div className="fc-splitv-paperbar"><PaperToggle lang={lang} value={paper} onChange={setPaper} /></div>
       <div className={`fc-splitv-paper ${paper === 'dark' ? 'dark' : ''}`} data-testid="split-paper">
         <div className="fc-splitv-paper-logo"><img src={RV_LOGO_FULL} alt="Revinance" /></div>
         <div className="fc-splitv-paper-h">{S.from(data.by).toUpperCase()}</div>
@@ -13869,18 +13886,7 @@ function groupReceiptItems(list, amountOf) {
   return out;
 }
 
-const PAPER_STR = { id: { label: 'Gaya struk terang / gelap' }, en: { label: 'Light / dark receipt' } };
 // Icon-only switch, the same control as the app's own light/dark toggle.
-function PaperToggle({ lang, value, onChange }) {
-  const S = PAPER_STR[lang] || PAPER_STR.en;
-  return (
-    <div className="fc-paper-toggle" data-testid="paper-toggle">
-      <button type="button" className="fc-lang-toggle" aria-label={S.label} title={S.label} data-testid={value === 'dark' ? 'paper-dark' : 'paper-light'} onClick={() => onChange(value === 'dark' ? 'light' : 'dark')}>
-        {value === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
-      </button>
-    </div>
-  );
-}
 // Torn edge drawn as SVG with a thin outline, so it stays visible on any background (dark paper on black, dune on vanilla).
 // Receipt bottom edge, like the first design: a flat cut with small triangular notches every ~16px.
 // Drawn as SVG (so html2canvas renders it) with the same thin Revinance-gold outline that frames the whole receipt.
@@ -13928,7 +13934,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
   const [itemAssignments, setItemAssignments] = useState({}); // itemId -> [personId,...] (shared items = multiple ids)
   // Share image + link look like a printed receipt; the user picks light (cream) or dark paper, remembered on this device.
   // Paper follows the app's dark/light mode (dark = charcoal-to-black, light = Soft Dune); the icon flips it for this bill.
-  const [paper, setPaper] = useState(() => { try { return document.querySelector('.fc-app')?.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } });
+  const [paper] = useState(() => { try { return document.querySelector('.fc-app')?.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } });
   const rcptCls = `fc-split-breakdown fc-rcpt fc-rcpt-${paper}`;
   const [newPersonName, setNewPersonName] = useState('');
   const [capturingPersonId, setCapturingPersonId] = useState(null); // drives the off-screen per-person capture card
@@ -13949,7 +13955,7 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
   // The receipt's ORIGINAL currency (detected by the split-bill function). All shares are computed and shown in it; nothing is converted here.
   const rcCcy = isCcy(result?.currency) ? result.currency : 'IDR';
   const money = (v) => fmtMoney(v, rcCcy);
-  // Split link: the breakdown travels inside the link (#split=...), so the friend sees it without an account and nothing is stored.
+  // Split link: a short /s/<id> link to the breakdown (stored 180 days, readable by whoever has the link); no account needed to open it.
   function splitPayload() {
     const idx = Object.fromEntries(people.map((p, i) => [p.id, i]));
     return { lang, paper, by: String(displayName || '').trim(), date: todayISO(), currency: rcCcy, total: multiGrandTotal, subtotal: multiSubtotal,
@@ -13957,8 +13963,20 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
       people: people.map(p => ({ name: String(p.name || '').trim() || '?', amount: multiShareById[p.id] || 0, subtotal: personRaw[p.id] || 0 })),
       items: multiItems.map(it => ({ name: it.name, price: Number(it.price) || 0, who: (itemAssignments[it.id] || []).map(id => idx[id]).filter(i => i != null) })) };
   }
+  // Short link: the code is saved under a random id (not awaited: iPhone only allows the share sheet right after the tap).
+  // Same breakdown = same id; if saving fails, the next share falls back to the long #split= link.
+  const shortIds = useRef({});
+  function linkFor(person) {
+    const payload = splitPayload(); const code = encodeSplit(payload);
+    let e = shortIds.current[code];
+    if (!e) {
+      e = { id: newShortId(), ok: true }; shortIds.current[code] = e;
+      supabase.from('split_links').insert({ id: e.id, code }).then(({ error }) => { if (error) { e.ok = false; console.error('SPLIT_LINK_SAVE_FAILED', error); } }, () => { e.ok = false; });
+    }
+    return e.ok ? shortSplitUrl(window.location.origin, e.id, person ? person.name : '') : splitLinkFor(window.location.origin, payload, person ? person.name : '');
+  }
   async function sendSplitLink(person) {
-    const url = splitLinkFor(window.location.origin, splitPayload(), person ? person.name : '');
+    const url = linkFor(person);
     const by = String(displayName || '').trim();
     const text = person ? t.splitLinkMsg(person.name, by, money(multiShareById[person.id] || 0), url) : t.splitLinkMsgAll(by, url);
     try {
@@ -14417,7 +14435,6 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
             </div>
           </div>
 
-          <PaperToggle lang={lang} value={paper} onChange={setPaper} />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <button type="button" className="fc-btn-ghost" style={{ justifyContent: 'center', display: 'flex', gap: 6 }} onClick={shareAllPeople} disabled={sharingAll}>
               <Share2 size={14} /> {sharingAll ? <RvLoader size={16} /> : t.shareAllAction}
@@ -14621,7 +14638,6 @@ function SplitBillModal({ t, lang, displayName, userId, onClose, onParsed }) {
             </div></div><RcptEdge paper={paper} />
           </div>
 
-          <PaperToggle lang={lang} value={paper} onChange={setPaper} />
           <button type="button" className="fc-btn-ghost" style={{ justifyContent: 'center', display: 'flex', gap: 6 }} onClick={handleShareImage} disabled={sharing}>
             <Share2 size={14} /> {sharing ? <RvLoader size={16} /> : t.shareImage}
           </button>
@@ -15258,8 +15274,6 @@ const CSS = `
 .fc-splitv-v-receipt[data-theme="dark"] { background: linear-gradient(160deg, #2B2926 0%, #000000 65%) !important; }
 .fc-splitv-v-receipt[data-theme="light"] { background: linear-gradient(180deg, #F8F4EE 0%, #E4DDCC 100%) !important; }
 .fc-splitv-paper { position: relative; margin: 8px auto 26px; background: linear-gradient(180deg, #EFE9DC 0%, #E4DDCC 100%); color: #252525; padding: 26px 22px 30px; border-radius: 6px 6px 0 0; font-family: "SF Mono", Menlo, "Courier New", monospace; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
-.fc-splitv-paperbar { display: flex; justify-content: flex-end; align-items: center; margin: 0 0 10px; }
-.fc-splitv-paperbar .fc-splitv-logo img { height: 20px; }
 .fc-splitv-v-receipt[data-theme="light"] .fc-splitv-paper { box-shadow: 0 14px 34px rgba(68,58,53,.22); }
 .fc-splitv-paper.dark { background: linear-gradient(160deg, #3B3834 0%, #121110 60%, #000000 100%); color: #F1E8D8; box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(201,169,119,.14); }
 .fc-splitv-paper.dark .fc-splitv-dash { border-top-color: rgba(241,232,216,.28); }
@@ -16522,7 +16536,6 @@ select.fc-sheet-ctl { cursor: pointer; }
 .fc-split-brand { display: flex; justify-content: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fc-border-strong, var(--fc-border)); }
 .fc-split-brand-logo { height: 14px; width: auto; opacity: 0.85; }
 .fc-rcpt-wrap { background: transparent; }
-.fc-paper-toggle { display: flex; justify-content: flex-end; }
 .fc-rcpt-edge { display: block; width: 100%; height: 9px; margin-top: -1px; }
 .fc-rcpt { border: 1px solid var(--rc-gold) !important; border-bottom: none !important; border-radius: 6px 6px 0 0 !important; padding: 20px 18px 18px !important; gap: 7px !important; font-family: "SF Mono", Menlo, "Courier New", monospace; }
 .fc-rcpt-light { background: linear-gradient(180deg, #EFE9DC 0%, #E4DDCC 100%) !important; --rc-ink: #252525; --rc-dim: rgba(37,37,37,0.58); --rc-rule: rgba(68,58,53,0.30); --rc-acc: #7A5A2E; --rc-gold: rgba(160,124,68,0.75); }

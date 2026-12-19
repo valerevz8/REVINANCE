@@ -2,9 +2,9 @@
 // Receives what an iPhone Shortcut read from the screen (Back Tap -> Take Screenshot -> Extract Text) and keeps it in
 // finance_captures until the user opens Revinance and confirms it (the app reads it with the normal notification scan).
 // Request: POST JSON { key?: "rvc_...", text: "...", lang?: "id"|"en" }; the key may also come in the x-capture-key header or as ?k= in the URL
-// Response: plain text for the Shortcut to show as a notification — or EMPTY when the result already went out as a Revinance push
-// notification (Home Screen app with notifications on): tapping that one opens the app straight on the Revi Snap inbox, so the
-// Shortcut shows its own notification only when the body is not empty ("If Contents of URL has any value").
+// Response: plain text for the Shortcut to show as a notification — or 204 (no body) at once for users with Revinance notifications
+// on: the AI reads in the background and the result arrives as a Revinance push; tapping it opens the app on the Revi Snap inbox.
+// The Shortcut shows its own notification only when there is a body ("If Contents of URL has any value").
 // The text is read by the AI right away (parse-transaction, called internally for this user, 1 credit per transaction read), so the
 // message and the app show the real transactions (a Shopee order page has many "Rp" prices but is ONE purchase). The result is kept
 // in finance_captures.items; the app confirms it without reading again. If the AI cannot run (no credits, error), the text waits and
@@ -76,17 +76,18 @@ async function pushTo(db: any, uid: string, body: string, url: string, tag: stri
 
 type Item = { amount?: number; currency?: string; note?: string; merchant?: string };
 // Reads the captured text with the same AI as the app's notification scan, on behalf of the user (internal call, service key).
-async function readWithAi(db: any, uid: string, id: string, text: string): Promise<{ kind: "ok"; data: any; items: Item[] } | { kind: "none" } | { kind: "later" }> {
+async function readWithAi(db: any, uid: string, id: string, text: string, image: string): Promise<{ kind: "ok"; data: any; items: Item[] } | { kind: "none" } | { kind: "later" }> {
   try {
     const url = Deno.env.get("SUPABASE_URL")!, svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const { data: st } = await db.from("finance_settings").select("currency, timezone, bank_name").eq("user_id", uid).maybeSingle();
     let today = new Date().toISOString().slice(0, 10);
     try { today = new Intl.DateTimeFormat("en-CA", { timeZone: st?.timezone || "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch { /* bad tz: UTC day */ }
-    const c = new AbortController(); const tm = setTimeout(() => c.abort(), 25000);
+    const c = new AbortController(); const tm = setTimeout(() => c.abort(), image ? 40000 : 25000);
     const r = await fetch(`${url}/functions/v1/parse-transaction`, {
       method: "POST", signal: c.signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${svc}`, apikey: svc, "x-rv-internal": svc },
-      body: JSON.stringify({ text, today, defaultCurrency: st?.currency || "IDR", holderName: st?.bank_name || undefined, opId: `cap_${id}`, __uid: uid }),
+      // With the screenshot the AI reads the screen itself (iOS text recognition misreads small print: 7 -> 1); the text still helps.
+      body: JSON.stringify({ text, ...(image ? { images: [{ data: image, mediaType: "image/jpeg" }] } : {}), today, defaultCurrency: st?.currency || "IDR", holderName: st?.bank_name || undefined, opId: `cap_${id}`, __uid: uid }),
     }).finally(() => clearTimeout(tm));
     const data = await r.json().catch(() => null);
     if (!data) return { kind: "later" };
@@ -109,6 +110,8 @@ serve(async (req) => {
   const valid = (v: unknown) => /^rvc_[0-9a-f]{64}$/.test(String(v || "").trim());
   const key = [body.key, req.headers.get("x-capture-key"), new URL(req.url).searchParams.get("k")].map((v) => String(v || "").trim()).find(valid) || "";
   const text = String(body.text || "").replace(/\u0000/g, "").trim().slice(0, 4000);
+  // Optional screenshot (JPEG, base64) from newer Shortcuts; read by the AI, never stored.
+  const image = typeof body.image === "string" && body.image.length > 1000 && body.image.length < 6_000_000 ? body.image.replace(/^data:[^,]*,/, "").replace(/\s+/g, "") : "";
   if (!key) return reply(L.badKey, 401);
   if (!text) return reply(L.empty, 400);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -122,18 +125,31 @@ serve(async (req) => {
   if (error || !row) return reply(L.fail, 500);
   await db.from("finance_capture_tokens").update({ last_used_at: new Date().toISOString() }).eq("user_id", uid);
   await db.from("finance_captures").delete().eq("user_id", uid).lt("created_at", new Date(Date.now() - 30 * 86400000).toISOString()); // never kept past 30 days
-  const read = await readWithAi(db, uid, row.id as string, text);
-  // Result goes out as a Revinance push when possible (tap = app opens on the inbox); otherwise the Shortcut shows the text.
-  const done = async (msg: string, pushMsg: string, url: string) => reply((await pushTo(db, uid, pushMsg, url, `rv-snap-${row.id}`)) > 0 ? "" : msg);
-  if (read.kind === "none") { await db.from("finance_captures").delete().eq("id", row.id); return done(L.noTx, L.noTx, "/"); }
-  if (read.kind === "later") return done(L.later, L.laterTap, "/?snap=1");
-  const ok = read.items.filter((i) => Number(i.amount) > 0);
-  await db.from("finance_captures").update({ items: read.data, amount: ok.length ? Number(ok[0].amount) : null }).eq("id", row.id);
-  let msg: string;
-  if (ok.length > 1) msg = L.okN(ok.length, rp(ok.reduce((a, i) => a + Number(i.amount), 0)));
-  else {
-    const it = ok[0]; const what = String(it.note || it.merchant || "").slice(0, 40);
-    msg = it.currency && it.currency !== "IDR" ? L.ok1(`${it.currency} ${Number(it.amount).toLocaleString("en-US")}`, what) : L.ok1(rp(Number(it.amount)), what);
+  // Users with Revinance notifications: answer the Shortcut at once (204 = nothing to show) and send the result as a push when the
+  // AI is done, so the Shortcut never sits waiting on screen. Without notifications: wait and answer with the text as before.
+  const { count: devices } = await db.from("finance_push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", uid);
+  const work = async (): Promise<{ msg: string; pushMsg: string; url: string }> => {
+    const read = await readWithAi(db, uid, row.id as string, text, image);
+    if (read.kind === "none") { await db.from("finance_captures").delete().eq("id", row.id); return { msg: L.noTx, pushMsg: L.noTx, url: "/" }; }
+    if (read.kind === "later") return { msg: L.later, pushMsg: L.laterTap, url: "/?snap=1" };
+    const ok = read.items.filter((i) => Number(i.amount) > 0);
+    await db.from("finance_captures").update({ items: read.data, amount: ok.length ? Number(ok[0].amount) : null }).eq("id", row.id);
+    let msg: string;
+    if (ok.length > 1) msg = L.okN(ok.length, rp(ok.reduce((a, i) => a + Number(i.amount), 0)));
+    else {
+      const it = ok[0]; const what = String(it.note || it.merchant || "").slice(0, 40);
+      msg = it.currency && it.currency !== "IDR" ? L.ok1(`${it.currency} ${Number(it.amount).toLocaleString("en-US")}`, what) : L.ok1(rp(Number(it.amount)), what);
+    }
+    return { msg, pushMsg: msg.replace(L.open, L.tap), url: "/?snap=1" };
+  };
+  if ((devices || 0) > 0) {
+    const bg = (async () => {
+      try { const r = await work(); const n = await pushTo(db, uid, r.pushMsg, r.url, `rv-snap-${row.id}`); if (!n) console.error(`SNAP_PUSH_NONE user=${uid}`); }
+      catch (e) { console.error(`SNAP_BG_FAILED ${String(e)}`); }
+    })();
+    try { (globalThis as any).EdgeRuntime.waitUntil(bg); } catch { await bg; }
+    return new Response(null, { status: 204, headers: cors });
   }
-  return done(msg, msg.replace(L.open, L.tap), "/?snap=1");
+  const r = await work();
+  return reply(r.msg);
 });
