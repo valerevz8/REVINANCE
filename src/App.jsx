@@ -2125,9 +2125,6 @@ function CameraCapture({ lang, onCapture, onCaptureMany, onClose, onTypeInstead,
 
   return (
     <div className="fc-cam" role="dialog" aria-modal="true" data-testid="camera-capture">
-      <div className="fc-cam-top">
-        <button type="button" className="fc-cam-round" onClick={onClose} aria-label={C.close} data-testid="camera-close"><X size={20} /></button>
-      </div>
       <div className="fc-cam-stage">
         {!failed && <video ref={videoRef} className="fc-cam-video" playsInline muted />}
         {!failed && !live && <div className="fc-cam-msg"><RvLoader size={40} /></div>}
@@ -2141,7 +2138,7 @@ function CameraCapture({ lang, onCapture, onCaptureMany, onClose, onTypeInstead,
         {failed
           ? <button type="button" className="fc-cam-shoot fc-cam-shoot-wide" onClick={() => nativeRef.current?.click()} disabled={busy} data-testid="camera-native"><Camera size={18} /> {C.shoot}</button>
           : <button type="button" className="fc-cam-shoot" onClick={shoot} disabled={!live || busy} aria-label={C.shoot} data-testid="camera-shoot"><Camera size={20} /> {C.shoot}</button>}
-        <span style={{ width: 46 }} />
+        <button type="button" className="fc-cam-round" onClick={onClose} aria-label={C.close} title={C.close} data-testid="camera-close"><X size={20} /></button>
       </div>
       <input ref={galleryRef} type="file" accept="image/*" multiple={!!onCaptureMany} style={{ display: 'none' }} data-testid="camera-file" onChange={(e) => { fromFiles(e.target.files); e.target.value = ''; }} />
       <input ref={nativeRef} type="file" accept="image/*" capture="environment" style={{ display: 'none' }} data-testid="camera-native-file" onChange={(e) => { fromFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -15764,7 +15761,7 @@ const CSS = `
 .fc-cam-stage { flex:1; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; }
 .fc-cam-video { width:100%; height:100%; object-fit:cover; background:#000; }
 .fc-cam-msg { position:absolute; left:24px; right:24px; text-align:center; font-size:14px; line-height:1.5; color:rgba(255,255,255,.8); }
-.fc-cam-frame { position:absolute; inset:calc(env(safe-area-inset-top) + 76px) 7.5% 96px; /* clear of the close button (and the status bar on a Home Screen app) at the top, and of the hint + info pill at the bottom */ border:2px solid rgba(255,255,255,.55); border-radius:24px; box-shadow:0 0 0 100vmax rgba(0,0,0,.28); pointer-events:none; display:flex; align-items:flex-end; justify-content:center; }
+.fc-cam-frame { position:absolute; inset:calc(env(safe-area-inset-top) + 44px) 7.5% 96px; /* clear of the status bar on a Home Screen app at the top (close sits in the bottom bar), and of the hint + info pill at the bottom */ border:2px solid rgba(255,255,255,.55); border-radius:24px; box-shadow:0 0 0 100vmax rgba(0,0,0,.28); pointer-events:none; display:flex; align-items:flex-end; justify-content:center; }
 .fc-cam-info { position:absolute; bottom:8px; width:max-content; left:50%; transform:translateX(-50%); z-index:2; display:flex; align-items:center; gap:7px; max-width:calc(100% - 28px); padding:5px 11px; border-radius:999px; background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); color:rgba(255,255,255,.92); font-size:10.5px; line-height:1.25; text-align:center; pointer-events:none; }
 .fc-cam-info svg { flex-shrink:0; opacity:.85; }
 .fc-cam-frame span { margin-bottom:-26px; font-size:11.5px; color:rgba(255,255,255,.85); }
