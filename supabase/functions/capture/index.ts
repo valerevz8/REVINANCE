@@ -2,8 +2,8 @@
 // Receives what an iPhone Shortcut read from the screen (Back Tap -> Take Screenshot -> Extract Text) and keeps it in
 // finance_captures until the user opens Revinance and confirms it (the app reads it with the normal notification scan).
 // Request: POST JSON { key?: "rvc_...", text: "...", lang?: "id"|"en" }; the key may also come in the x-capture-key header or as ?k= in the URL
-// Response: plain text for the Shortcut to show as a notification — or 204 (no body) at once for users with Revinance notifications
-// on: the AI reads in the background and the result arrives as a Revinance push; tapping it opens the app on the Revi Snap inbox.
+// Response: plain text for the Shortcut to show as a notification — or "#ok" at once for users with Revinance notifications
+// on (the Shortcut skips its notification when the answer contains "#ok"): the AI reads in the background and the result arrives as a Revinance push; tapping it opens the app on the Revi Snap inbox.
 // The Shortcut shows its own notification only when there is a body ("If Contents of URL has any value").
 // The text is read by the AI right away (parse-transaction, called internally for this user, 1 credit per transaction read), so the
 // message and the app show the real transactions (a Shopee order page has many "Rp" prices but is ONE purchase). The result is kept
@@ -16,6 +16,7 @@ import webpush from "npm:web-push@3.6.7";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-capture-key" };
 const reply = (msg: string, status = 200) => new Response(msg, { status, headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" } });
 const MAX_PER_DAY = 60;
+const PUSHED = "#ok"; // answer when the result goes out as a Revinance push (an empty answer still counted as "has any value" in Shortcuts)
 
 const M = {
   id: {
@@ -86,8 +87,9 @@ async function readWithAi(db: any, uid: string, id: string, text: string, image:
     const r = await fetch(`${url}/functions/v1/parse-transaction`, {
       method: "POST", signal: c.signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${svc}`, apikey: svc, "x-rv-internal": svc },
-      // With the screenshot the AI reads the screen itself (iOS text recognition misreads small print: 7 -> 1); the text still helps.
-      body: JSON.stringify({ text, ...(image ? { images: [{ data: image, mediaType: "image/jpeg" }] } : {}), today, defaultCurrency: st?.currency || "IDR", holderName: st?.bank_name || undefined, opId: `cap_${id}`, __uid: uid }),
+      // With the screenshot the AI reads the screen itself, exactly like Scan Struk: the iOS text recognition is NOT sent along,
+      // because its misread digits (7 -> 1, 656.100 -> 666) pulled the AI off the right number.
+      body: JSON.stringify({ ...(image ? { images: [{ data: image, mediaType: "image/jpeg" }] } : { text }), today, defaultCurrency: st?.currency || "IDR", holderName: st?.bank_name || undefined, opId: `cap_${id}`, __uid: uid }),
     }).finally(() => clearTimeout(tm));
     const data = await r.json().catch(() => null);
     if (!data) return { kind: "later" };
@@ -125,7 +127,7 @@ serve(async (req) => {
   if (error || !row) return reply(L.fail, 500);
   await db.from("finance_capture_tokens").update({ last_used_at: new Date().toISOString() }).eq("user_id", uid);
   await db.from("finance_captures").delete().eq("user_id", uid).lt("created_at", new Date(Date.now() - 30 * 86400000).toISOString()); // never kept past 30 days
-  // Users with Revinance notifications: answer the Shortcut at once (204 = nothing to show) and send the result as a push when the
+  // Users with Revinance notifications: answer the Shortcut at once ("#ok" = nothing to show) and send the result as a push when the
   // AI is done, so the Shortcut never sits waiting on screen. Without notifications: wait and answer with the text as before.
   const { count: devices } = await db.from("finance_push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", uid);
   const work = async (): Promise<{ msg: string; pushMsg: string; url: string }> => {
@@ -148,7 +150,7 @@ serve(async (req) => {
       catch (e) { console.error(`SNAP_BG_FAILED ${String(e)}`); }
     })();
     try { (globalThis as any).EdgeRuntime.waitUntil(bg); } catch { await bg; }
-    return new Response(null, { status: 204, headers: cors });
+    return reply(PUSHED); // the Shortcut shows its own notification only when the answer does not contain this marker
   }
   const r = await work();
   return reply(r.msg);
