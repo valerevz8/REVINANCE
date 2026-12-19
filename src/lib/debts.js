@@ -1,5 +1,5 @@
 // Card fees, instalments, saving-goal ETAs and the upcoming bills list.
-import { isoAddDays, isoDayNum } from './dates.js';
+import { isoAddDays, isoDayNum, addMonthsISO } from './dates.js';
 import { CURRENCY_META, roundCcy } from './money.js';
 
 // Merges recurring items + debts-with-due-date into one Upcoming list within a rolling window.
@@ -20,6 +20,13 @@ export function buildUpcomingList(recurringItems, debts, todayStr, windowDays) {
     // Paylater installment: month 1 also carries the admin fee; the last bill is never more than what is left.
     const firstExtra = ((d.debtType === 'card' && Number(d.tenorMonths) > 1) || d.debtType === 'installment') && Number(d.nativeRemaining) >= Number(d.nativeTotal) - 0.005 ? Number(d.cardAdminFee) || 0 : 0;
     let nPlan = d.nativeMonthlyPlan ? Math.min(Number(d.nativeMonthlyPlan) + firstExtra, Number(d.nativeRemaining) || Infinity) : 0;
+    // A month already partly paid: only what is still missing for THIS month is due (not a full month again).
+    if (nPlan && Number(d.nativeTotal) > 0) {
+      const plan = Number(d.nativeMonthlyPlan), adm = planAdmin(d.debtType, d.tenorMonths, d.cardAdminFee), tot = Number(d.nativeTotal), rem = Number(d.nativeRemaining);
+      const k = installmentsPaid(tot, rem, plan, adm);
+      const missing = (k + 1) * plan + adm - (tot - rem);
+      if (missing > 0.005) nPlan = Math.min(missing, rem);
+    }
     // Rounding: 1.000.000 over 3 months is 333.333 x 3 = 999.999. The last bill absorbs the leftover instead of creating a tiny 4th bill.
     if (nPlan) { const unit = Math.pow(10, -((CURRENCY_META[d.currency] || CURRENCY_META.IDR).dec)); const left = Number(d.nativeRemaining) - nPlan; if (left > 0 && left <= unit * Math.max(1, Number(d.tenorMonths) || 1) + 1e-9) nPlan = Number(d.nativeRemaining); }
     const fx = Number(d.nativeMonthlyPlan) > 0 ? Number(d.monthlyPlan) / Number(d.nativeMonthlyPlan) : 1;
@@ -95,4 +102,35 @@ export function calcInstallmentPrincipal(monthly, ratePct, n, type, ccy) {
   if (!(r > 0)) return roundCcy(m * N, ccy);
   if (type === 'reducing') return roundCcy(m * (1 - Math.pow(1 + r, -N)) / r, ccy);
   return roundCcy(m / (1 / N + r), ccy);
+}
+
+// How many monthly payments of an Upcoming item fall due on or before `endISO` (the end of the budget period): an overdue
+// monthly bill / instalment plus the next one inside the same period are BOTH owed this period. Card bills without a monthly plan
+// (the whole balance is due once) count once. Capped at what is left on a debt.
+export function committedInPeriod(item, endISO, debt) {
+  const amt = Number(item.amount || 0);
+  if (!(amt > 0) || !item.dueDate || item.dueDate > endISO) return 0;
+  const monthly = item.source === 'recurring' || (item.source === 'debt' && debt && Number(debt.monthlyPlan) > 0);
+  if (!monthly) return amt;
+  let n = 0, d = item.dueDate;
+  const day = Number(String(item.dueDate).slice(8, 10));
+  while (d <= endISO && n < 24) { n++; d = addMonthsISO(item.dueDate, n, day); }
+  const total = amt * n;
+  // `debt.remaining` is in the same base as `item.amount` (the app passes IDR-base debts; amounts in Upcoming are IDR-base too).
+  return item.source === 'debt' && debt && Number(debt.remaining) > 0 ? Math.min(total, Number(debt.remaining)) : total;
+}
+
+// Monthly plans (instalments, paylater in N months): how many monthly payments are fully covered by what has been paid so far.
+// Month 1 also carries the admin fee. Partial payments do not complete a month; one big payment can complete several.
+export function installmentsPaid(total, remaining, plan, admin = 0) {
+  const p = Number(plan); if (!(p > 0)) return 0;
+  const paid = Math.max(0, Number(total) - Number(remaining)), a = Number(admin) || 0;
+  if (paid + 1e-6 < p + a) return 0;
+  return 1 + Math.floor((paid - p - a) / p + 1e-6);
+}
+// The admin fee rides on month 1 for paylater-in-N-months and instalments (same rule as the Upcoming amount).
+export const planAdmin = (debtType, tenorMonths, adminFee) => ((debtType === 'card' && Number(tenorMonths) > 1) || debtType === 'installment' ? Number(adminFee) || 0 : 0);
+// How many months the due date moves when `remaining` goes from `before` to `after` (negative = back, e.g. a payment deleted).
+export function scheduleShift(total, before, after, plan, admin = 0) {
+  return installmentsPaid(total, after, plan, admin) - installmentsPaid(total, before, plan, admin);
 }

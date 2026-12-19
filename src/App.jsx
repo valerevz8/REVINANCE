@@ -14,7 +14,7 @@ import { supabase } from './supabaseClient';
 import { APP_TZ, TZ_LS, isValidTz, nowInTz, todayISO, toLocalISO, TZ_OPTIONS, TZ_NAMES, tzOffsetLabel, setAppTz } from './lib/time.js';
 import { monthKey, addMonthsISO, budgetCycle, isoDayNum, isoAddDays, getWeekBounds, cycleDueDate, cardCycleOf, dayNumOf, prevMonthKey, historyStartISO, baselineCovered, tripDayCount } from './lib/dates.js';
 import { CURRENCY_META, CURRENCY_CODES, isCcy, roundCcy, fmtRp, fmtMoney, fmtNumber, parseFormattedNumber, cleanDecimalInput, PCT_CAP, fmtPctCapped, fmtRate, clamp01 } from './lib/money.js';
-import { cardFeeDefaults, CARD_TENORS, cardFeeCalc, monthlyRatePct, calcInstallmentMonthly, calcInstallmentPrincipal, etaFromDeposits, etaMonthPace, buildUpcomingList, buildUpcomingReceivables } from './lib/debts.js';
+import { cardFeeDefaults, CARD_TENORS, cardFeeCalc, monthlyRatePct, calcInstallmentMonthly, calcInstallmentPrincipal, etaFromDeposits, etaMonthPace, buildUpcomingList, buildUpcomingReceivables, committedInPeriod, scheduleShift, planAdmin } from './lib/debts.js';
 import { CARD_PAY_CAT, isCardPay, isSpendTx, dailySpentOf, groceryFix } from './lib/transactions.js';
 import { computeWeeklyRecap, recapEndFor, recapCardWindow } from './lib/recap.js';
 import { frequentTx, chipAmount } from './lib/quick.js';
@@ -259,8 +259,8 @@ const T = {
     payInstallment: 'Bayar Cicilan',
     dueDayPick: 'Pilih tanggal', dueDayOpt: '{n}', safeInfoClose: 'Mengerti', safeInfoPeriod: 'Periode ini: {from} – {to}', safeInfoFormula: 'Aman Untuk Dipakai = Saldo − Komitmen − Dicadangkan', safeInfoNow: 'Saat ini',
     infoBalanceTitle: 'Saldo', infoBalanceBody: 'Total saldo dari semua akunmu saat ini.',
-    infoCommittedTitle: 'Komitmen', infoCommittedBody: 'Uang yang sudah punya tujuan: tagihan, cicilan, dan transaksi berulang yang jatuh tempo sampai akhir periode anggaran ini, termasuk tagihan kartu atau paylater. Yang jatuh temponya di periode berikutnya belum dihitung.',
-    infoReservedTitle: 'Dicadangkan', infoReservedBody: 'Sisa anggaran tiap kategori yang belum terpakai pada periode ini. Uang ini disisihkan supaya kebutuhan yang sudah kamu rencanakan tetap aman. Saat anggaran terpakai, jumlah ini ikut berkurang.',
+    infoCommittedTitle: 'Komitmen', infoCommittedBody: 'Uang yang sudah punya tujuan: tagihan, cicilan, dan transaksi berulang yang jatuh tempo sampai akhir periode anggaran ini, termasuk tagihan kartu atau paylater. Yang jatuh temponya di periode berikutnya masuk komitmen periode berikutnya.',
+    infoReservedTitle: 'Dicadangkan', infoReservedBody: 'Sisa anggaran tiap kategori yang belum terpakai pada periode ini. Uang ini disisihkan supaya kebutuhan yang sudah kamu rencanakan tetap aman. Saat anggaran terpakai, jumlah ini ikut berkurang. Belanja pakai kartu/paylater yang tagihannya jatuh tempo periode depan tidak mengurangi cadangan periode ini.',
     dueDayLabel: 'Tanggal Jatuh Tempo Tiap Bulan', dueDayHint: 'Cicilan ini otomatis muncul di Akan Datang tiap bulan di tanggal ini. Kalau bulannya lebih pendek (mis. tanggal 31 di Februari), jatuh di hari terakhir bulan itu.',
     principalLabel: 'Pokok / Harga Barang (opsional)', interestLabel: 'Bunga / Fee (%)', interestPeriodLabel: 'Periode Bunga', interestPerMonth: 'per Bulan', interestPerYear: 'per Tahun', tenorUnitMonth: 'Bulan', tenorUnitYear: 'Tahun', tenorLabel: 'Tenor', loanSumTitle: 'Rincian pinjaman', loanSumTotal: 'Total bayar', loanSumInterest: 'Total bunga', loanSumEff: 'Bunga efektif', loanSumFirst: 'Porsi bunga di cicilan pertama', interestBadgeYear: 'Bunga {r}%/thn', interestTypeLabel: 'Jenis Bunga', interestFlat: 'Flat (dari pokok awal)', interestReducing: 'Menurun / Efektif (anuitas)',
     installmentCalcHint: 'Isi pokok + bunga + tenor → cicilan/bulan dihitung otomatis. Atau isi cicilan/bulan + bunga → pokok dihitung otomatis. Semuanya tetap bisa diubah manual.', interestBadge: 'Bunga {r}%/bln',
@@ -475,8 +475,8 @@ const T = {
     payInstallment: 'Pay Installment',
     dueDayPick: 'Select a day', dueDayOpt: '{n}', safeInfoClose: 'Got it', safeInfoPeriod: 'This period: {from} – {to}', safeInfoFormula: 'Safe to Spend = Balance − Committed − Reserved', safeInfoNow: 'Right now',
     infoBalanceTitle: 'Balance', infoBalanceBody: 'The total balance across all your accounts right now.',
-    infoCommittedTitle: 'Committed', infoCommittedBody: 'Money that already has a purpose: bills, installments and recurring payments due until the end of this budget period, including card and paylater bills. Anything that falls due in the next period is not counted yet.',
-    infoReservedTitle: 'Reserved', infoReservedBody: 'The unspent budget left in each category for this period. It is set aside so the needs you planned for stay covered. As you spend, this amount shrinks.',
+    infoCommittedTitle: 'Committed', infoCommittedBody: 'Money that already has a purpose: bills, installments and recurring payments due until the end of this budget period, including card and paylater bills. Anything that falls due in the next period counts in the next period.',
+    infoReservedTitle: 'Reserved', infoReservedBody: 'The unspent budget left in each category for this period. It is set aside so the needs you planned for stay covered. As you spend, this amount shrinks. Card/paylater purchases billed next period do not reduce the reserve of this period.',
     dueDayLabel: 'Due Day Each Month', dueDayHint: 'This installment will automatically show up in Upcoming every month on this day. In shorter months (e.g. the 31st in February) it falls on the last day of that month.',
     principalLabel: 'Principal / Item Price (optional)', interestLabel: 'Interest / Fee (%)', interestPeriodLabel: 'Interest Period', interestPerMonth: 'per Month', interestPerYear: 'per Year', tenorUnitMonth: 'Months', tenorUnitYear: 'Years', tenorLabel: 'Tenor', loanSumTitle: 'Loan summary', loanSumTotal: 'Total payment', loanSumInterest: 'Total interest', loanSumEff: 'Effective rate', loanSumFirst: 'Interest share of 1st payment', interestBadgeYear: '{r}%/yr interest', interestTypeLabel: 'Interest Type', interestFlat: 'Flat (on original principal)', interestReducing: 'Reducing balance (annuity)',
     installmentCalcHint: 'Enter principal + interest + tenor → the monthly payment is calculated for you. Or enter the monthly payment + interest → the principal is calculated. Everything stays editable.', interestBadge: '{r}%/mo interest',
@@ -3324,8 +3324,10 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       const updatePayload = { remaining: newRemaining };
       // A payment recorded on/after the due date settles the upcoming obligation — clear it
       // so it stops appearing in Upcoming. (User can set a new due_date for the next cycle.)
-      if (debt.debtType === 'installment') updatePayload.due_date = newRemaining > 0.005 ? (debt.dueDate ? addMonthsISO(debt.dueDate, 1, debt.dueDay) : null) : null; // instalment: next month's payment, none once paid off
-      else if (debt.debtType === 'card' && Number(debt.tenorMonths) > 1 && debt.dueDate) updatePayload.due_date = newRemaining > 0.005 ? addMonthsISO(debt.dueDate, 1, debt.cardDueDay) : null; // paylater installment: next month's bill (same day each month)
+      // Monthly plans: the due date moves by the number of months this payment COMPLETES (partial = stays, 2 months at once = +2).
+      const shift = scheduleShift(debt.total, debt.remaining, newRemaining, debt.monthlyPlan, planAdmin(debt.debtType, debt.tenorMonths, debt.cardAdminFee));
+      if (debt.debtType === 'installment') updatePayload.due_date = newRemaining > 0.005 ? (debt.dueDate ? addMonthsISO(debt.dueDate, shift, debt.dueDay) : null) : null; // none once paid off
+      else if (debt.debtType === 'card' && Number(debt.tenorMonths) > 1 && debt.dueDate) updatePayload.due_date = newRemaining > 0.005 ? addMonthsISO(debt.dueDate, shift, debt.cardDueDay) : null;
       else if (debt.dueDate && tx.date >= debt.dueDate) updatePayload.due_date = null;
       debtPersist = { debt, updatePayload };
     }
@@ -3420,7 +3422,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   delTxRef.current = deleteTransaction;
   // A deleted debt payment gives the debt back exactly what it took (debt currency, frozen at save time) and restores its schedule.
   async function restoreDebtFromPayment(original) {
-    const { data: debtRow } = await supabase.from('finance_debts').select('remaining, total, currency, debt_type, due_date, due_day, tenor_months, card_due_day').eq('id', original.debtId).maybeSingle();
+    const { data: debtRow } = await supabase.from('finance_debts').select('remaining, total, currency, debt_type, due_date, due_day, tenor_months, card_due_day, monthly_plan, card_admin_fee').eq('id', original.debtId).maybeSingle();
     if (!debtRow) return; // the debt itself was deleted
     const dCur = isCcy(debtRow.currency) ? debtRow.currency : 'IDR';
     const amt = original.debtAmount != null ? original.debtAmount : (original.currency === dCur ? Number(original.origAmount) : convertAmt(Number(original.origAmount), original.currency, dCur));
@@ -3428,9 +3430,10 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     const restored = roundCcy(Math.min(Number(debtRow.total) || Infinity, Number(debtRow.remaining) + Number(amt)), dCur);
     const patch = { remaining: restored };
     const monthly = debtRow.debt_type === 'installment' || (debtRow.debt_type === 'card' && Number(debtRow.tenor_months) > 1);
-    if (monthly) { // the payment had moved the schedule one month ahead (or cleared it): move it back
+    if (monthly) { // the payment had moved the schedule by the months it completed (or cleared it): move it back by the same
       const day = debtRow.debt_type === 'installment' ? debtRow.due_day : debtRow.card_due_day;
-      if (debtRow.due_date) patch.due_date = addMonthsISO(debtRow.due_date, -1, day || undefined);
+      const back = scheduleShift(debtRow.total, debtRow.remaining, restored, debtRow.monthly_plan, planAdmin(debtRow.debt_type, debtRow.tenor_months, debtRow.card_admin_fee)); // <= 0
+      if (debtRow.due_date) { if (back) patch.due_date = addMonthsISO(debtRow.due_date, back, day || undefined); }
       else if (day) patch.due_date = nearestDue(Number(day));
     } else if (!debtRow.due_date && original.date) {
       // a bill that this payment had settled is open again: a card statement goes back to its due day, anything else to the day it was paid
@@ -3475,13 +3478,16 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     }
     // revert original debt impact (if it was a debt payment) — the EXACT frozen amount in the debt's currency
     if (original.type === 'debt_payment' && original.debtId) {
-      const { data: debtRow } = await supabase.from('finance_debts').select('remaining, currency, debt_type, due_date, due_day').eq('id', original.debtId).single();
+      const { data: debtRow } = await supabase.from('finance_debts').select('remaining, total, currency, debt_type, due_date, due_day, tenor_months, card_due_day, monthly_plan, card_admin_fee').eq('id', original.debtId).single();
       if (debtRow) {
         const dCur = isCcy(debtRow.currency) ? debtRow.currency : 'IDR';
         const origDebtAmt = original.debtAmount != null ? original.debtAmount : (original.currency === dCur ? Number(original.origAmount) : (convertAmt(Number(original.origAmount), original.currency, dCur) ?? Number(original.origAmount)));
         const reverted = roundCcy(Number(debtRow.remaining) + origDebtAmt, dCur);
         // An instalment that comes back to life (a paid-off one whose last payment is edited down) gets its monthly schedule back.
-        const revive = debtRow.debt_type === 'installment' && reverted > 0.005 && !debtRow.due_date && debtRow.due_day ? nearestDue(Number(debtRow.due_day)) : null;
+        let revive = debtRow.debt_type === 'installment' && reverted > 0.005 && !debtRow.due_date && debtRow.due_day ? nearestDue(Number(debtRow.due_day)) : null;
+        // Monthly plan: undo the months the original payment had completed (the new amount is applied again below).
+        const monthlyR = debtRow.debt_type === 'installment' || (debtRow.debt_type === 'card' && Number(debtRow.tenor_months) > 1);
+        if (!revive && monthlyR && debtRow.due_date) { const back = scheduleShift(debtRow.total, debtRow.remaining, reverted, debtRow.monthly_plan, planAdmin(debtRow.debt_type, debtRow.tenor_months, debtRow.card_admin_fee)); if (back) revive = addMonthsISO(debtRow.due_date, back, (debtRow.debt_type === 'installment' ? debtRow.due_day : debtRow.card_due_day) || undefined); }
         await supabase.from('finance_debts').update({ remaining: reverted, ...(revive ? { due_date: revive } : {}) }).eq('id', original.debtId);
         setDebts(prev => prev.map(d => d.id === original.debtId ? { ...d, remaining: reverted, ...(revive ? { dueDate: revive } : {}) } : d));
       }
@@ -3501,7 +3507,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     if (isCardPurchase) await adjustCardBill(original.debtId, Number(updated.amount) - (Number(original.origAmount ?? original.amount) || 0), updated.id); // the bill follows the edited amount
     // apply new debt impact (if now a debt payment)
     if (updated.type === 'debt_payment' && updated.debtId) {
-      const { data: debtRow2 } = await supabase.from('finance_debts').select('remaining, currency, debt_type').eq('id', updated.debtId).single();
+      const { data: debtRow2 } = await supabase.from('finance_debts').select('remaining, total, currency, debt_type, due_date, due_day, tenor_months, card_due_day, monthly_plan, card_admin_fee').eq('id', updated.debtId).single();
       if (debtRow2 && newDebtAmt != null) {
         const dCur2 = isCcy(debtRow2.currency) ? debtRow2.currency : 'IDR';
         const applied = roundCcy(Math.max(0, Math.min(newDebtAmt, Number(debtRow2.remaining) || 0)), dCur2); // never more than what was owed
@@ -3510,9 +3516,12 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
           const { data: fixRow } = await supabase.from('finance_transactions').update({ debt_amount: applied }).eq('id', updated.id).select().single();
           if (fixRow) setTransactions(prev => prev.map(tx => tx.id === updated.id ? mapTxRow(fixRow) : tx));
         }
-        const paidOff = debtRow2.debt_type === 'installment' && newRemaining <= 0.005; // nothing left to schedule
-        await supabase.from('finance_debts').update({ remaining: newRemaining, ...(paidOff ? { due_date: null } : {}) }).eq('id', updated.debtId);
-        setDebts(prev => prev.map(d => d.id === updated.debtId ? { ...d, remaining: newRemaining, ...(paidOff ? { dueDate: null } : {}) } : d));
+        const monthly2 = debtRow2.debt_type === 'installment' || (debtRow2.debt_type === 'card' && Number(debtRow2.tenor_months) > 1);
+        const paidOff = monthly2 && newRemaining <= 0.005; // nothing left to schedule
+        const fwd = monthly2 && !paidOff && debtRow2.due_date ? scheduleShift(debtRow2.total, debtRow2.remaining, newRemaining, debtRow2.monthly_plan, planAdmin(debtRow2.debt_type, debtRow2.tenor_months, debtRow2.card_admin_fee)) : 0;
+        const nextDue = paidOff ? null : fwd ? addMonthsISO(debtRow2.due_date, fwd, (debtRow2.debt_type === 'installment' ? debtRow2.due_day : debtRow2.card_due_day) || undefined) : undefined;
+        await supabase.from('finance_debts').update({ remaining: newRemaining, ...(nextDue !== undefined ? { due_date: nextDue } : {}) }).eq('id', updated.debtId);
+        setDebts(prev => prev.map(d => d.id === updated.debtId ? { ...d, remaining: newRemaining, ...(nextDue !== undefined ? { dueDate: nextDue } : {}) } : d));
       }
     }
     // apply new account impact
@@ -6190,12 +6199,14 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
   // browsing elsewhere via the "< September 2026 >" navigator (that's for Transactions/Review/
   // Report). Using `totals`/`monthTx` here would silently follow that browsed month, which
   // looked like "This Week is stuck" when only Today/Month (browsed) seemed to move.
-  const realMonthKey = monthKey(now);
-  const homeMonthTx = (transactions || []).filter(tx => tx.date.slice(0, 7) === realMonthKey);
-  const homeMonthExpenseTx = homeMonthTx.filter(tx => isSpendTx(tx));
-  const homeMonthExpense = homeMonthExpenseTx.reduce((s, tx) => s + Number(tx.amount), 0);
   // Budgets follow the user's budget cycle (reset day); with reset day 1 this is the calendar month.
   const cycle = budgetCycle(today, budgetResetDay);
+  // "This month" on Home = the user's BUDGET PERIOD (pay-day reset, e.g. 28 Nov - 27 Dec), the same period as the budgets,
+  // Safe-to-spend and the bills tile, so every number on Home talks about the same days.
+  const homeMonthTx = (transactions || []).filter(tx => tx.date >= cycle.from && tx.date <= cycle.to);
+  const homeMonthExpenseTx = homeMonthTx.filter(tx => isSpendTx(tx));
+  const homeMonthExpense = homeMonthExpenseTx.reduce((s, tx) => s + Number(tx.amount), 0);
+  const cycleLen = Math.max(1, isoDayNum(cycle.to) - isoDayNum(cycle.from) + 1), cycleElapsed = Math.max(1, isoDayNum(today) - isoDayNum(cycle.from) + 1);
   const homeByCatExpense = {};
   (transactions || []).filter(tx => isSpendTx(tx) && tx.date >= cycle.from && tx.date <= cycle.to).forEach(tx => { homeByCatExpense[tx.category] = (homeByCatExpense[tx.category] || 0) + Number(tx.amount); });
 
@@ -6217,9 +6228,19 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
   const cycleDaysLeft = Math.max(1, Math.round((new Date(cycle.to) - new Date(today)) / 86400000) + 1);
   const upcoming = buildUpcomingList(recurringItems, debts, today, 14); // what the Upcoming list shows
   const upcomingCycle = buildUpcomingList(recurringItems, debts, today, cycleDaysLeft); // what is actually committed this period
-  // Strictly per budget period: a card / paylater bill is committed only when it falls due INSIDE this period (it is already in upcomingCycle then). Later bills belong to the next period.
+  // Strictly per budget period: a card / paylater bill is committed only when it falls due INSIDE this period (it is already in upcomingCycle then).
+  // Later bills belong to the next period's commitments, by their due date.
   const cardOwed = 0;
-  const committedUpcoming = upcomingCycle.reduce((s, r) => s + Number(r.amount || 0), 0) + cardOwed;
+  // Card / paylater bills due in a LATER period: purchases on them are paid next period, so they must not use up THIS period's cash
+  // reservation (they still count toward the category budget and its warning). Otherwise a paylater purchase lowered "reserved"
+  // while touching no balance and no commitment, and Safe-to-spend went UP after spending (194k -> 235k).
+  const laterCardIds = new Set((debts || []).filter(d => d.debtType === 'card' && !upcomingCycle.some(r => r.source === 'debt' && r.debtId === d.id)).map(d => d.id));
+  const cashByCatExpense = {};
+  (transactions || []).filter(tx => isSpendTx(tx) && tx.date >= cycle.from && tx.date <= cycle.to && !(tx.debtId && laterCardIds.has(tx.debtId))).forEach(tx => { cashByCatExpense[tx.category] = (cashByCatExpense[tx.category] || 0) + Number(tx.amount); });
+  // Every monthly payment due by the END of this period counts (an overdue instalment + this month's one = 2 payments), not just the next.
+  const debtById = new Map((debts || []).map(d => [d.id, d]));
+  const owedInPeriod = (r) => committedInPeriod(r, cycle.to, r.debtId ? debtById.get(r.debtId) : null);
+  const committedUpcoming = upcomingCycle.reduce((s, r) => s + owedInPeriod(r), 0) + cardOwed;
   // Receivables to collect — shown alongside bills but excluded from committedUpcoming above.
   const upcomingReceivables = buildUpcomingReceivables(receivables, today, 14);
   const collectUpcoming = upcomingReceivables.reduce((s, r) => s + Number(r.amount || 0), 0);
@@ -6245,9 +6266,9 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
   // Reserved budget = unspent budget headroom per category, minus any upcoming recurring amount
   // already counted for that same category — avoids double-counting the same future outflow twice.
   const committedByCat = {};
-  upcomingCycle.forEach(r => { if (r.category) committedByCat[r.category] = (committedByCat[r.category] || 0) + Number(r.amount || 0); });
+  upcomingCycle.forEach(r => { if (r.category) committedByCat[r.category] = (committedByCat[r.category] || 0) + owedInPeriod(r); });
   const reservedBudget = activeBudgets.reduce((sum, c) => {
-    const headroom = Math.max(0, Number(budgets[c]) - (homeByCatExpense[c] || 0));
+    const headroom = Math.max(0, Number(budgets[c]) - (cashByCatExpense[c] || 0));
     return sum + Math.max(0, headroom - (committedByCat[c] || 0));
   }, 0);
 
@@ -6293,8 +6314,7 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
   // Only exists in a month that has such bills; otherwise there is no second page and no dots.
   const monthDebtTx = homeMonthTx.filter(tx => tx.type === 'debt_payment');
   const debtPaidMonth = monthDebtTx.reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
-  const monthEndISO = toLocalISO(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-  const debtDueMonth = buildUpcomingList([], debts, today, Math.max(1, isoDayNum(monthEndISO) - isoDayNum(today) + 1)).reduce((s, r) => s + (Number(r.amount) || 0), 0); // still to pay this month (overdue included)
+  const debtDueMonth = buildUpcomingList([], debts, today, Math.max(1, isoDayNum(cycle.to) - isoDayNum(today) + 1)).reduce((s, r) => s + owedInPeriod(r), 0); // still to pay this month (overdue included)
   const debtMonthTotal = debtPaidMonth + debtDueMonth;
   const debtPct = debtMonthTotal > 0 ? Math.min(100, Math.round(debtPaidMonth / debtMonthTotal * 100)) : 0;
   const showDebtPage = debtMonthTotal > 0.5;
@@ -6344,13 +6364,12 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
   }
   if (priorMonths.length > 0 && homeMonthExpense > 0) {
     const avgPriorExpense = priorMonths.reduce((s, r) => s + r.expense, 0) / priorMonths.length; // same basis as homeMonthExpense (expenses only); debt payments and investment are never spending
-    const daysInMonthN = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    const elapsedFrac = clamp01(now.getDate() / daysInMonthN);
+    const elapsedFrac = clamp01(cycleElapsed / cycleLen); // share of the budget period behind us
     const expectedSoFar = avgPriorExpense * elapsedFrac;
     if (expectedSoFar > 0) {
       // Needs at least 5 days of the month behind it (day 1 = 3% of a month, so any spend looks enormous), and a
       // doubling or more is shown as "more than 2x" instead of a four/five-digit percentage.
-      const pctDiff = now.getDate() >= 5 ? ((homeMonthExpense - expectedSoFar) / expectedSoFar) * 100 : 0;
+      const pctDiff = cycleElapsed >= 5 ? ((homeMonthExpense - expectedSoFar) / expectedSoFar) * 100 : 0;
       if (pctDiff >= 100) insightParts.push(t.insightFasterX2);
       else if (pctDiff > 15) insightParts.push(t.insightFaster.replace('{pct}', Math.round(pctDiff)));
       else if (pctDiff < -15) insightParts.push(t.insightSlower.replace('{pct}', Math.round(Math.abs(pctDiff))));
