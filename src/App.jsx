@@ -40,7 +40,7 @@ const RV_LOGO_FULL_RATIO = 640 / 86;
 function RvLoader({ size = 28, className = '', style }) {
   return (
     <svg role="img" aria-label="loading" className={`fc-rvdraw${className ? ' ' + className : ''}`} viewBox="350 55 820 685" style={{ width: Math.round(size * 1.2), height: size, ...style }}>
-      <g fill="none" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" strokeWidth={size <= 20 ? 26 : size <= 32 ? 16 : 11} strokeLinecap="round" strokeLinejoin="round">
         <path pathLength="1" className="fc-rvdraw-p fc-rvdraw-p1" d="M 377,680 L 377,309 C 377,251 416,201 478,183 L 1080,73 Q 1093,70 1093,83 L 1093,228" />
         <path pathLength="1" className="fc-rvdraw-p fc-rvdraw-p1" d="M 377,680 L 446,647" />
         <path pathLength="1" className="fc-rvdraw-p fc-rvdraw-p2" d="M 449,719 L 449,555 C 449,478 494,411 571,371 C 592,360 613,351 637,345 L 1110,230 Q 1145,221 1145,255 L 1145,351 C 1145,374 1131,390 1108,397" />
@@ -10460,6 +10460,41 @@ const RM_STR = {
 // Never let a stuck browser/OS call keep the sheet in a loading state: every push step has a deadline.
 const rmTimeout = (p, ms, label) => Promise.race([Promise.resolve(p), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout:' + label)), ms))]);
 function rmKey(b64) { const pad = '='.repeat((4 - (b64.length % 4)) % 4); const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...raw].map(c => c.charCodeAt(0))); }
+// Service worker for push. The full app worker (/sw.js) downloads the whole app for offline use before it becomes active; on a
+// first open from the Home Screen with a slow connection or a nearly full phone that can take long or never finish. So: use it
+// when it is (or becomes, within a few seconds) active, otherwise a tiny push-only worker that is ready at once.
+const PUSH_LITE_SW = '/push-sw/sw.js', PUSH_LITE_SCOPE = '/push-sw/';
+const isLiteReg = (r) => !!r && String(r.scope || '').endsWith(PUSH_LITE_SCOPE);
+function rmWaitActive(reg, ms) {
+  if (!reg) return Promise.resolve(null);
+  if (reg.active) return Promise.resolve(reg);
+  const w = reg.installing || reg.waiting;
+  if (!w) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(reg.active ? reg : null), ms);
+    w.addEventListener('statechange', () => {
+      if (w.state === 'activated' || reg.active) { clearTimeout(t); resolve(reg); } else if (w.state === 'redundant') { clearTimeout(t); resolve(null); }
+    });
+  });
+}
+async function rmPushRegistration(onSlow) {
+  let main = null;
+  try { main = await navigator.serviceWorker.getRegistration('/'); } catch (e) { main = null; }
+  if (isLiteReg(main)) main = null;
+  if (main && main.active) return main;
+  if (!main) { try { main = await navigator.serviceWorker.register('/sw.js', { scope: '/' }); } catch (e) { main = null; } }
+  if (onSlow) onSlow();
+  const fast = await rmWaitActive(main, 5000);
+  if (fast) return fast;
+  let lite = null;
+  try { lite = await navigator.serviceWorker.getRegistration(PUSH_LITE_SCOPE); } catch (e) { lite = null; }
+  if (!isLiteReg(lite)) lite = await navigator.serviceWorker.register(PUSH_LITE_SW, { scope: PUSH_LITE_SCOPE });
+  return rmWaitActive(lite, 20000);
+}
+// Every registration that may hold this device's push subscription (the app worker and/or the push-only one).
+async function rmPushRegistrations() {
+  try { return ((await navigator.serviceWorker.getRegistrations()) || []).filter((r) => r && (isLiteReg(r) || /\/$/.test(String(r.scope || '')))); } catch (e) { return []; }
+}
 const rmSupported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const rmIsIos = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
 
@@ -10489,8 +10524,9 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
       if (alive && data) { setBills(!!data.bills_enabled); setPiutang(!!data.piutang_enabled); setOffsets(data.offsets || []); setTime(String(data.notify_time || '08:00').slice(0, 5)); setHabit(!!data.habit_enabled); setHabitTime(String(data.habit_time || '20:00').slice(0, 5)); setRecap(data.weekly_recap !== false); setRecapTime(String(data.recap_time || '19:00').slice(0, 5)); }
       try {
         if (rmSupported() && Notification.permission === 'granted') {
-          const reg = await rmTimeout(navigator.serviceWorker.getRegistration(), 5000, 'init'); // the PWA service worker (vite-plugin-pwa)
-          const sub = reg ? await rmTimeout(reg.pushManager.getSubscription(), 5000, 'init') : null;
+          const regs = await rmTimeout(rmPushRegistrations(), 5000, 'init'); // the app worker and/or the push-only worker
+          let sub = null;
+          for (const r of regs) { if (!sub && r.pushManager) sub = await rmTimeout(r.pushManager.getSubscription(), 5000, 'init').catch(() => null); }
           if (alive) setDeviceOn(!!sub);
         }
       } catch (e) { /* ignore */ }
@@ -10531,10 +10567,8 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
         // The app's PWA service worker is registered by vite-plugin-pwa on load; register it here if that has not happened yet.
         // First open from the Home Screen: iOS gives the installed app its own storage, so the worker installs from scratch
         // (downloads the app for offline use) before push can be used. Wait for that instead of failing after a few seconds.
-        reg = await navigator.serviceWorker.getRegistration();
-        if (!reg) { await navigator.serviceWorker.register('/sw.js', { scope: '/' }); }
-        if (!(reg && reg.active)) setMsg({ text: S.swPreparing, bad: false });
-        reg = await rmTimeout(navigator.serviceWorker.ready, 60000, 'service-worker');
+        reg = await rmTimeout(rmPushRegistration(() => setMsg({ text: S.swPreparing, bad: false })), 30000, 'service-worker');
+        if (!reg) throw new Error('no_service_worker');
         setMsg({ text: '', bad: false });
       } catch (e) { console.error('sw register failed:', e); setMsg({ text: `${S.swFail} (${step})`, bad: true }); if (o.habit) setHabit(false); if (o.recap) setRecap(false); setBusy(false); return; }
       step = 'langganan';
@@ -15160,6 +15194,9 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .fc-rvdraw-p { animation: none; stroke-dashoffset: 0; } }
 .fc-credit-pack { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; padding: 14px 16px; color: var(--fc-text); font-family: inherit; }
 .fc-rvdraw-btn { display: inline-flex; align-items: center; justify-content: center; }
+/* A button that is busy shows the drawing logo: it is never faded (a disabled 40% button hid it) and the logo takes the button's own text colour, so it reads on light and dark. */
+button:disabled:has(.fc-rvdraw) { opacity: 1 !important; }
+button .fc-rvdraw { color: currentColor; }
 .fc-rvmark-bold { --rv-mask: url("${RV_MARK_BOLD}"); }
 .fc-rvmark-loading { --rv-hi: rgba(255,255,255,0.95); background-image: linear-gradient(105deg, transparent 38%, var(--rv-hi) 50%, transparent 62%); background-size: 320% 100%; background-repeat: no-repeat; background-position: 100% 0; animation: rvSweep 1.8s cubic-bezier(.45,.05,.55,.95) infinite, rvBreath 3.6s ease-in-out infinite; }
 .fc-app[data-theme="light"] .fc-rvmark-loading, .fc-wizard[data-theme="light"] .fc-rvmark-loading { --rv-hi: #E3B24A; }
