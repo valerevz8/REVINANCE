@@ -257,10 +257,10 @@ const T = {
     tenorMonths: 'Tenor (bulan)', installmentTotalHint: 'Otomatis dihitung dari cicilan/bulan × tenor — bisa diubah manual kalau beda.',
     billPaidToast: 'Tagihan dibayar tercatat.', billPaidSub: 'Tidak dihitung sebagai pengeluaran.', txToastOk: 'Transaksi berhasil dicatat', txToastOkN: '{n} transaksi berhasil dicatat', txToastUpdated: 'Transaksi berhasil diperbarui', txToastFail: 'Transaksi gagal dicatat',
     payInstallment: 'Bayar Cicilan',
-    dueDayPick: 'Pilih tanggal', dueDayOpt: '{n}', safeInfoClose: 'Mengerti', safeInfoPeriod: 'Periode ini: {from} – {to}', safeInfoFormula: 'Aman Untuk Dipakai = Saldo − Komitmen − Dicadangkan', safeInfoNow: 'Saat ini',
+    dueDayPick: 'Pilih tanggal', dueDayOpt: '{n}', safeInfoClose: 'Mengerti', safeInfoPeriod: 'Periode ini: {from} – {to}', safeInfoFormula: 'Aman Untuk Dipakai = Saldo − Komitmen − Dicadangkan', safeInfoNow: 'Saat ini', infoSafeTitle: 'Aman Untuk Dipakai', infoSafeBody: 'Uang yang bebas kamu pakai sampai akhir periode anggaran ini: Saldo dikurangi Komitmen (tagihan dan cicilan yang jatuh tempo di periode ini) dan Dicadangkan (sisa anggaran tiap kategori). Tagihan kartu atau paylater yang jatuh tempo di periode berikutnya adalah tanggung jawab periode berikutnya, dibayar dari pemasukan periode itu.', infoSafeLater: (a, d) => `Belanja kartu/paylater di periode ini: ${a}. Ditagih ${d}, jadi masuk Komitmen periode berikutnya.`,
     infoBalanceTitle: 'Saldo', infoBalanceBody: 'Total saldo dari semua akunmu saat ini.',
     infoCommittedTitle: 'Komitmen', infoCommittedBody: 'Uang yang sudah punya tujuan: tagihan, cicilan, dan transaksi berulang yang jatuh tempo sampai akhir periode anggaran ini, termasuk tagihan kartu atau paylater. Yang jatuh temponya di periode berikutnya masuk komitmen periode berikutnya.',
-    infoReservedTitle: 'Dicadangkan', infoReservedBody: 'Sisa anggaran tiap kategori yang belum terpakai pada periode ini. Uang ini disisihkan supaya kebutuhan yang sudah kamu rencanakan tetap aman. Saat anggaran terpakai, jumlah ini ikut berkurang. Belanja pakai kartu/paylater yang tagihannya jatuh tempo periode depan tidak mengurangi cadangan periode ini.',
+    infoReservedTitle: 'Dicadangkan', infoReservedBody: 'Sisa anggaran tiap kategori yang belum terpakai pada periode ini. Uang ini disisihkan supaya kebutuhan yang sudah kamu rencanakan tetap aman. Saat anggaran terpakai, jumlah ini ikut berkurang.',
     dueDayLabel: 'Tanggal Jatuh Tempo Tiap Bulan', dueDayHint: 'Cicilan ini otomatis muncul di Akan Datang tiap bulan di tanggal ini. Kalau bulannya lebih pendek (mis. tanggal 31 di Februari), jatuh di hari terakhir bulan itu.',
     principalLabel: 'Pokok / Harga Barang (opsional)', interestLabel: 'Bunga / Fee (%)', interestPeriodLabel: 'Periode Bunga', interestPerMonth: 'per Bulan', interestPerYear: 'per Tahun', tenorUnitMonth: 'Bulan', tenorUnitYear: 'Tahun', tenorLabel: 'Tenor', loanSumTitle: 'Rincian pinjaman', loanSumTotal: 'Total bayar', loanSumInterest: 'Total bunga', loanSumEff: 'Bunga efektif', loanSumFirst: 'Porsi bunga di cicilan pertama', interestBadgeYear: 'Bunga {r}%/thn', interestTypeLabel: 'Jenis Bunga', interestFlat: 'Flat (dari pokok awal)', interestReducing: 'Menurun / Efektif (anuitas)',
     installmentCalcHint: 'Isi pokok + bunga + tenor → cicilan/bulan dihitung otomatis. Atau isi cicilan/bulan + bunga → pokok dihitung otomatis. Semuanya tetap bisa diubah manual.', interestBadge: 'Bunga {r}%/bln',
@@ -473,10 +473,10 @@ const T = {
     tenorMonths: 'Tenor (months)', installmentTotalHint: 'Auto-calculated from monthly payment × tenor — you can override it manually if it differs.',
     billPaidToast: 'Bill payment recorded.', billPaidSub: 'Not counted as spending.', txToastOk: 'Transaction recorded', txToastOkN: '{n} transactions recorded', txToastUpdated: 'Transaction updated', txToastFail: 'Transaction could not be recorded',
     payInstallment: 'Pay Installment',
-    dueDayPick: 'Select a day', dueDayOpt: '{n}', safeInfoClose: 'Got it', safeInfoPeriod: 'This period: {from} – {to}', safeInfoFormula: 'Safe to Spend = Balance − Committed − Reserved', safeInfoNow: 'Right now',
+    dueDayPick: 'Select a day', dueDayOpt: '{n}', safeInfoClose: 'Got it', safeInfoPeriod: 'This period: {from} – {to}', safeInfoFormula: 'Safe to Spend = Balance − Committed − Reserved', safeInfoNow: 'Right now', infoSafeTitle: 'Safe to Spend', infoSafeBody: 'The money you can freely use until the end of this budget period: your Balance minus Committed (bills and instalments due in this period) and Reserved (the budget left in each category). Card or paylater bills due in the next period belong to the next period and are paid from that period\'s income.', infoSafeLater: (a, d) => `Card/paylater purchases this period: ${a}. Billed on ${d}, so they become a commitment in the next period.`,
     infoBalanceTitle: 'Balance', infoBalanceBody: 'The total balance across all your accounts right now.',
     infoCommittedTitle: 'Committed', infoCommittedBody: 'Money that already has a purpose: bills, installments and recurring payments due until the end of this budget period, including card and paylater bills. Anything that falls due in the next period counts in the next period.',
-    infoReservedTitle: 'Reserved', infoReservedBody: 'The unspent budget left in each category for this period. It is set aside so the needs you planned for stay covered. As you spend, this amount shrinks. Card/paylater purchases billed next period do not reduce the reserve of this period.',
+    infoReservedTitle: 'Reserved', infoReservedBody: 'The unspent budget left in each category for this period. It is set aside so the needs you planned for stay covered. As you spend, this amount shrinks.',
     dueDayLabel: 'Due Day Each Month', dueDayHint: 'This installment will automatically show up in Upcoming every month on this day. In shorter months (e.g. the 31st in February) it falls on the last day of that month.',
     principalLabel: 'Principal / Item Price (optional)', interestLabel: 'Interest / Fee (%)', interestPeriodLabel: 'Interest Period', interestPerMonth: 'per Month', interestPerYear: 'per Year', tenorUnitMonth: 'Months', tenorUnitYear: 'Years', tenorLabel: 'Tenor', loanSumTitle: 'Loan summary', loanSumTotal: 'Total payment', loanSumInterest: 'Total interest', loanSumEff: 'Effective rate', loanSumFirst: 'Interest share of 1st payment', interestBadgeYear: '{r}%/yr interest', interestTypeLabel: 'Interest Type', interestFlat: 'Flat (on original principal)', interestReducing: 'Reducing balance (annuity)',
     installmentCalcHint: 'Enter principal + interest + tenor → the monthly payment is calculated for you. Or enter the monthly payment + interest → the principal is calculated. Everything stays editable.', interestBadge: '{r}%/mo interest',
@@ -6231,12 +6231,13 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
   // Strictly per budget period: a card / paylater bill is committed only when it falls due INSIDE this period (it is already in upcomingCycle then).
   // Later bills belong to the next period's commitments, by their due date.
   const cardOwed = 0;
-  // Card / paylater bills due in a LATER period: purchases on them are paid next period, so they must not use up THIS period's cash
-  // reservation (they still count toward the category budget and its warning). Otherwise a paylater purchase lowered "reserved"
-  // while touching no balance and no commitment, and Safe-to-spend went UP after spending (194k -> 235k).
-  const laterCardIds = new Set((debts || []).filter(d => d.debtType === 'card' && !upcomingCycle.some(r => r.source === 'debt' && r.debtId === d.id)).map(d => d.id));
-  const cashByCatExpense = {};
-  (transactions || []).filter(tx => isSpendTx(tx) && tx.date >= cycle.from && tx.date <= cycle.to && !(tx.debtId && laterCardIds.has(tx.debtId))).forEach(tx => { cashByCatExpense[tx.category] = (cashByCatExpense[tx.category] || 0) + Number(tx.amount); });
+  // Card / paylater purchases whose bill falls due in a LATER period are that period's responsibility (paid from that period's income):
+  // they use up this period's budget like any purchase, and their bill becomes a commitment once its period starts. Shown in the
+  // Safe-to-spend explanation so the user sees why it is not deducted now.
+  const laterCards = (debts || []).filter(d => d.debtType === 'card' && !upcomingCycle.some(r => r.source === 'debt' && r.debtId === d.id));
+  const laterCardIds = new Set(laterCards.map(d => d.id));
+  const laterCardSpend = (transactions || []).filter(tx => isSpendTx(tx) && tx.debtId && laterCardIds.has(tx.debtId) && tx.date >= cycle.from && tx.date <= cycle.to).reduce((a, tx) => a + Number(tx.amount || 0), 0);
+  const laterCardDue = laterCards.filter(d => d.dueDate && Number(d.remaining) > 0).map(d => d.dueDate).sort()[0] || null;
   // Every monthly payment due by the END of this period counts (an overdue instalment + this month's one = 2 payments), not just the next.
   const debtById = new Map((debts || []).map(d => [d.id, d]));
   const owedInPeriod = (r) => committedInPeriod(r, cycle.to, r.debtId ? debtById.get(r.debtId) : null);
@@ -6268,7 +6269,7 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
   const committedByCat = {};
   upcomingCycle.forEach(r => { if (r.category) committedByCat[r.category] = (committedByCat[r.category] || 0) + owedInPeriod(r); });
   const reservedBudget = activeBudgets.reduce((sum, c) => {
-    const headroom = Math.max(0, Number(budgets[c]) - (cashByCatExpense[c] || 0));
+    const headroom = Math.max(0, Number(budgets[c]) - (homeByCatExpense[c] || 0));
     return sum + Math.max(0, headroom - (committedByCat[c] || 0));
   }, 0);
 
@@ -6453,7 +6454,7 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
             <button type="button" className="fc-safe-eye" data-testid="safe-eye" onClick={toggleHideBal} aria-label={hideBal ? 'Show balance' : 'Hide balance'} aria-pressed={hideBal}>
               {hideBal ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
-            <div className="fc-safe-label">{t.safeToSpend}</div>
+            <button type="button" className="fc-safe-label fc-safe-label-btn" data-testid="safe-info-safe" onClick={() => setSafeInfo('safe')}>{t.safeToSpend}<Info size={12} /></button>
             <div className="fc-safe-amount" data-testid="safe-amount" style={{ color: hideBal ? 'var(--fc-text)' : (overCommitted ? '#7A2020' : 'var(--fc-text)') }}>{hideBal ? MASK : fmtIDR(safeToSpend)}</div>
             {!hideBal && <div className="fc-safe-bar-track">
               <div className="fc-safe-bar-seg" style={{ width: `${committedPct}%`, background: '#7A2020' }} />
@@ -6477,15 +6478,17 @@ function Dashboard({ topCards, startKey, onAddAccount, onAddTx, recurringInHome 
 
           {safeInfo && (() => {
             const fm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-            const body = safeInfo === 'committed' ? t.infoCommittedBody : safeInfo === 'reserved' ? t.infoReservedBody : t.infoBalanceBody;
-            const ttl = safeInfo === 'committed' ? t.infoCommittedTitle : safeInfo === 'reserved' ? t.infoReservedTitle : t.infoBalanceTitle;
-            const amt = safeInfo === 'committed' ? committedUpcoming : safeInfo === 'reserved' ? reservedBudget : netWorth;
+            const body = safeInfo === 'safe' ? t.infoSafeBody : safeInfo === 'committed' ? t.infoCommittedBody : safeInfo === 'reserved' ? t.infoReservedBody : t.infoBalanceBody;
+            const ttl = safeInfo === 'safe' ? t.infoSafeTitle : safeInfo === 'committed' ? t.infoCommittedTitle : safeInfo === 'reserved' ? t.infoReservedTitle : t.infoBalanceTitle;
+            const amt = safeInfo === 'safe' ? safeToSpend : safeInfo === 'committed' ? committedUpcoming : safeInfo === 'reserved' ? reservedBudget : netWorth;
+            const fmLong = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' });
             return (
               <div className="fc-modal-backdrop" onClick={() => setSafeInfo(null)}>
                 <div className="fc-modal fc-modal-info" data-testid="safe-info-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
                   <div className="fc-modal-header"><span>{ttl}</span><button type="button" className="fc-icon-btn" aria-label="Close" onClick={() => setSafeInfo(null)}><X size={16} /></button></div>
                   <div className="fc-info-amount">{hideBal ? MASK : fmtIDR(amt)}</div>
                   <p className="fc-info-body">{body}</p>
+                  {safeInfo === 'safe' && laterCardSpend > 0.5 && laterCardDue && <p className="fc-info-body" data-testid="safe-info-later">{t.infoSafeLater(hideBal ? MASK : fmtIDR(laterCardSpend), fmLong(laterCardDue))}</p>}
                   {safeInfo !== 'balance' && <div className="fc-info-chip">{t.safeInfoPeriod.replace('{from}', fm(cycle.from)).replace('{to}', fm(cycle.to))}</div>}
                   <div className="fc-info-formula">{t.safeInfoFormula}</div>
                   <div className="fc-modal-actions"><button type="button" className="fc-btn-primary" onClick={() => setSafeInfo(null)}>{t.safeInfoClose}</button></div>
@@ -15952,6 +15955,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .fc-home-hero .fc-greeting { margin-bottom: 2px; }
 .fc-greeting-sub { font-size: 13px; color: var(--fc-text-dim); margin-bottom: 22px; }
 .fc-safe-block { margin-bottom: 10px; }
+.fc-safe-label-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
 .fc-safe-label { font-size: 12px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--fc-text-dim); margin-bottom: 6px; }
 .fc-safe-amount { font-size: 38px; font-weight: 700; color: var(--fc-text); line-height: 1.1; letter-spacing: -0.5px; }
 .fc-safe-sub { font-size: 12.5px; color: var(--fc-text-dim); margin-top: 6px; }

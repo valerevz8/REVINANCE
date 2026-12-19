@@ -1,5 +1,5 @@
 // Safe-to-spend logic, case by case. Rules: commitments by due date (this budget period only); unspent budget is reserved;
-// spending never makes Safe-to-spend go UP.
+// a card/paylater bill due in a LATER period is that period's responsibility (the user's choice: per-month, paid from that month's income).
 const U = FAKE.DB.uid;
 const today = new Date(); const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const day = iso(today);
@@ -17,8 +17,15 @@ const safe = async ({ balance = 1000000, debts = [], txs = [] }) => {
 // 1) cash spending inside the budget: the money was already reserved -> unchanged
 eq('no spending: balance - full budget', await safe({}), 900000);
 eq('cash spend inside budget (balance already lower): unchanged', await safe({ balance: 941050, txs: [cash] }), 900000);
-// 2) paylater purchase, bill due NEXT period: nothing changes this period (it is next period's commitment)
-eq('paylater bill next period: unchanged this period', await safe({ balance: 941050, txs: [cash, onCard], debts: [card(nextPeriod, 61050)] }), 900000);
+// 2) paylater purchase, bill due NEXT period: it uses this period's budget, the bill is next period's commitment (no cash leaves now)
+eq('paylater bill next period: not a commitment this period', await safe({ balance: 941050, txs: [cash, onCard], debts: [card(nextPeriod, 61050)] }), 941050);
+{
+  const m = await mount({ finance_settings: set, finance_budgets: budgets, finance_accounts: [{ id: 'bca', user_id: U, name: 'BCA', type: 'bank', balance: 941050, currency: 'IDR' }], finance_debts: [card(nextPeriod, 61050)], finance_transactions: [cash, onCard] });
+  await tick(200); m.el.querySelector('[data-testid="safe-info-safe"]').click(); await tick(80);
+  const later = document.querySelector('[data-testid="safe-info-later"]');
+  eq('Safe-to-spend explains the paylater billed next period', !!later && /61\.050/.test(later.textContent), true);
+  m.root.unmount();
+}
 // 3) paylater purchase, bill due THIS period: the whole bill is committed now; the budget it used is no longer reserved
 eq('paylater bill this period: committed now', await safe({ balance: 941050, txs: [cash, onCard], debts: [card(thisPeriod, 61050)] }), 880000);
 // 4) cash spending over the budget: everything beyond the budget comes off
