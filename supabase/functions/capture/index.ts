@@ -47,7 +47,7 @@ async function sha256hex(s: string) {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return reply("POST only", 405);
+  if (req.method !== "POST") return reply("Revi Snap perlu dipasang ulang: Revinance → Pengaturan → Catat dari notifikasi.", 405); // a GET means a broken Shortcut
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { body = {}; }
   const L = M[body.lang === "en" ? "en" : "id"];
