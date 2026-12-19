@@ -18,7 +18,7 @@ document.querySelector('[data-testid="del-cancel"]').click(); await tick(150);
 eq('Batal: transaction kept, balance unchanged', [FAKE.DB.tables.finance_transactions.length, FAKE.DB.tables.finance_accounts[0].balance, !!ask()], [1, 1000000, false]);
 trashBtns()[0].click(); await tick(100);
 document.querySelector('[data-testid="del-confirm"]').click(); await tick(300);
-eq('Hapus: transaction removed', FAKE.DB.tables.finance_transactions.length, 0);
+eq('Hapus: transaction removed, red "dihapus" toast', [FAKE.DB.tables.finance_transactions.length, (document.querySelector('[data-testid="tx-toast"]') || {}).textContent, !!document.querySelector('.fc-toast-del')], [0, 'Transaksi dihapus.', true]);
 // debts sub-tab
 const debtsTab = document.querySelectorAll('.fc-segmented-btn')[1];
 if (debtsTab) { debtsTab.click(); await tick(200); }
@@ -26,8 +26,8 @@ eq('debts list has a delete button', trashBtns().length > 0, true);
 trashBtns()[0].click(); await tick(100);
 eq('debt delete asks first and warns it cannot be brought back', !!ask() && /tidak bisa dikembalikan/.test(ask().textContent), true);
 document.querySelector('[data-testid="del-cancel"]').click(); await tick(150);
-eq('Batal: debt kept', FAKE.DB.tables.finance_debts.length, 1);
+eq('Batal: debt kept, no deleted toast', [FAKE.DB.tables.finance_debts.length, /Hutang dihapus/.test((document.querySelector('[data-testid="tx-toast"]') || {}).textContent || '')], [1, false]);
 trashBtns()[0].click(); await tick(100);
 document.querySelector('[data-testid="del-confirm"]').click(); await tick(300);
-eq('Hapus: debt removed', FAKE.DB.tables.finance_debts.length, 0);
+eq('Hapus: debt removed, toast says so', [FAKE.DB.tables.finance_debts.length, (document.querySelector('[data-testid="tx-toast"]') || {}).textContent], [0, 'Hutang dihapus.']);
 m.root.unmount();

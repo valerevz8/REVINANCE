@@ -725,6 +725,26 @@ function rvAudioUnlock() {
     const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0);
   } catch (e) { /* ignore */ }
 }
+// Delete: a soft paper crumple (filtered noise in short bursts) then a low "into the bin" thud — clearly not the save chime.
+function playTrashSound() {
+  try {
+    const ctx = rvAudioCtx(); if (!ctx) return;
+    const go = () => {
+      const t0 = ctx.currentTime + 0.01;
+      const len = Math.floor(ctx.sampleRate * 0.3), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) { const tt = i / ctx.sampleRate; const crinkle = Math.random() < 0.012 ? 1 : 0.18; d[i] = (Math.random() * 2 - 1) * crinkle * Math.max(0, 1 - tt / 0.3); }
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.8;
+      const ng = ctx.createGain(); ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+      src.connect(bp); bp.connect(ng); ng.connect(ctx.destination); src.start(t0); src.stop(t0 + 0.32);
+      const o = ctx.createOscillator(), g = ctx.createGain(), s = t0 + 0.3;
+      o.type = 'sine'; o.frequency.setValueAtTime(180, s); o.frequency.exponentialRampToValueAtTime(70, s + 0.18); o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.2, s + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.22);
+      o.start(s); o.stop(s + 0.25);
+    };
+    if (ctx.state !== 'running' && ctx.resume) { const r = ctx.resume(); if (r && r.then) r.then(go, () => {}); else go(); } else go();
+  } catch (e) { /* audio unavailable */ }
+}
 function playTxSound(ok) {
   try {
     const ctx = rvAudioCtx(); if (!ctx) return;
@@ -1454,26 +1474,36 @@ function EmergencyCard({ lang, goal, avgIdr, onSetup, onContribute, deposits, on
 }
 const DEL_STR = {
   id: {
-    generic: ['Hapus ini?', 'Data yang dihapus tidak bisa dikembalikan.'],
-    tx: ['Hapus transaksi ini?', 'Saldo akunnya dikembalikan seperti sebelum transaksi ini. Tidak bisa dibatalkan.'],
-    debt: ['Hapus utang/tagihan ini?', 'Catatan utang, sisa tagihan dan jadwal cicilannya hilang dan tidak bisa dikembalikan. Transaksi yang sudah tercatat tetap ada. Kalau sudah lunas, cukup catat pembayarannya.'],
-    receivable: ['Hapus piutang ini?', 'Catatan piutang ini hilang dan tidak bisa dikembalikan.'],
-    account: ['Hapus akun ini?', 'Akun ini hilang dan tidak bisa dikembalikan.'],
-    recurring: ['Hapus transaksi berulang ini?', 'Jadwal dan pengingatnya berhenti. Transaksi yang sudah tercatat tetap ada.'],
-    avatar: ['Hapus foto profil?', 'Foto ini dihapus. Kamu bisa pasang foto baru kapan saja.'],
-    capture: ['Hapus tangkapan ini?', 'Transaksi ini belum dicatat. Kalau dihapus, kamu perlu snap ulang.'],
-    daily: ['Hapus jatah harian?', 'Batas belanja harian dimatikan.'],
+    goal: ['', '', 'Target tabungan dihapus.'],
+    invest: ['', '', 'Investment plan dihapus.'],
+    trip: ['', '', 'Trip dihapus.'],
+    transfer: ['', '', 'Transfer dihapus.'],
+    trade: ['', '', 'Transaksi investasi dihapus.'],
+    generic: ['Hapus ini?', 'Data yang dihapus tidak bisa dikembalikan.', 'Dihapus.'],
+    tx: ['Hapus transaksi ini?', 'Saldo akunnya dikembalikan seperti sebelum transaksi ini. Tidak bisa dibatalkan.', 'Transaksi dihapus.'],
+    debt: ['Hapus hutang/tagihan ini?', 'Catatan hutang, sisa tagihan dan jadwal cicilannya hilang dan tidak bisa dikembalikan. Transaksi yang sudah tercatat tetap ada. Kalau sudah lunas, cukup catat pembayarannya.', 'Hutang dihapus.'],
+    receivable: ['Hapus piutang ini?', 'Catatan piutang ini hilang dan tidak bisa dikembalikan.', 'Piutang dihapus.'],
+    account: ['Hapus akun ini?', 'Akun ini hilang dan tidak bisa dikembalikan.', 'Akun dihapus.'],
+    recurring: ['Hapus transaksi berulang ini?', 'Jadwal dan pengingatnya berhenti. Transaksi yang sudah tercatat tetap ada.', 'Transaksi berulang dihapus.'],
+    avatar: ['Hapus foto profil?', 'Foto ini dihapus. Kamu bisa pasang foto baru kapan saja.', 'Foto profil dihapus.'],
+    capture: ['Hapus tangkapan ini?', 'Transaksi ini belum dicatat. Kalau dihapus, kamu perlu snap ulang.', 'Tangkapan dihapus.'],
+    daily: ['Hapus jatah harian?', 'Batas belanja harian dimatikan.', 'Jatah harian dihapus.'],
   },
   en: {
-    generic: ['Delete this?', 'Deleted data cannot be brought back.'],
-    tx: ['Delete this transaction?', 'The account balance goes back to what it was before it. This cannot be undone.'],
-    debt: ['Delete this debt / bill?', 'The debt, its remaining bill and its instalment schedule are removed for good. Recorded transactions stay. If it is paid off, just record the payment.'],
-    receivable: ['Delete this receivable?', 'This receivable is removed for good.'],
-    account: ['Delete this account?', 'This account is removed for good.'],
-    recurring: ['Delete this recurring transaction?', 'Its schedule and reminders stop. Recorded transactions stay.'],
-    avatar: ['Remove profile photo?', 'The photo is removed. You can add a new one any time.'],
-    capture: ['Delete this capture?', 'This transaction is not recorded yet. If you delete it, you will need to snap it again.'],
-    daily: ['Remove the daily allowance?', 'The daily spending limit is turned off.'],
+    goal: ['', '', 'Saving goal deleted.'],
+    invest: ['', '', 'Investment plan deleted.'],
+    trip: ['', '', 'Trip deleted.'],
+    transfer: ['', '', 'Transfer deleted.'],
+    trade: ['', '', 'Investment trade deleted.'],
+    generic: ['Delete this?', 'Deleted data cannot be brought back.', 'Deleted.'],
+    tx: ['Delete this transaction?', 'The account balance goes back to what it was before it. This cannot be undone.', 'Transaction deleted.'],
+    debt: ['Delete this debt / bill?', 'The debt, its remaining bill and its instalment schedule are removed for good. Recorded transactions stay. If it is paid off, just record the payment.', 'Debt deleted.'],
+    receivable: ['Delete this receivable?', 'This receivable is removed for good.', 'Receivable deleted.'],
+    account: ['Delete this account?', 'This account is removed for good.', 'Account deleted.'],
+    recurring: ['Delete this recurring transaction?', 'Its schedule and reminders stop. Recorded transactions stay.', 'Recurring transaction deleted.'],
+    avatar: ['Remove profile photo?', 'The photo is removed. You can add a new one any time.', 'Profile photo removed.'],
+    capture: ['Delete this capture?', 'This transaction is not recorded yet. If you delete it, you will need to snap it again.', 'Capture deleted.'],
+    daily: ['Remove the daily allowance?', 'The daily spending limit is turned off.', 'Daily allowance removed.'],
   },
 };
 const DUP_STR = {
@@ -3140,7 +3170,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   // iOS only lets audio start after a touch, so the audio context is created on the first tap and reused later.
   useEffect(() => { const evs = ['touchend', 'click', 'keydown']; const un = () => rvAudioUnlock(); evs.forEach(e => window.addEventListener(e, un, { passive: true })); return () => evs.forEach(e => window.removeEventListener(e, un)); }, []);
   useEffect(() => { const h = (e) => { const d = (e && e.detail) || {}; if (d.text) flashTxToast(!!d.ok, d.text); }; window.addEventListener('rv-toast', h); return () => window.removeEventListener('rv-toast', h); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  function flashTxToast(ok, text, sub, action) { playTxSound(ok); setTxToast({ ok, text, sub, action }); clearTimeout(txToastTimer.current); txToastTimer.current = setTimeout(() => setTxToast(null), action ? 5000 : ok ? 2400 : 3600); }
+  function flashTxToast(ok, text, sub, action, variant) { if (variant === 'del') playTrashSound(); else playTxSound(ok); setTxToast({ ok, text, sub, action, variant }); clearTimeout(txToastTimer.current); txToastTimer.current = setTimeout(() => setTxToast(null), action ? 5000 : ok ? 2400 : 3600); }
   // Over the daily allowance: one alert per day, only when a change made THIS session pushes today's spending over (never on load).
   const dailySpentNow = useMemo(() => dailySpentOf(transactions, todayISO()).sum, [transactions]); // eslint-disable-line react-hooks/exhaustive-deps
   const dailyPrev = useRef(null);
@@ -3421,10 +3451,10 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     return { id: data.id };
   }
   async function deleteTransfer(id) {
-    const tr = transfers.find(x => x.id === id); if (!tr) return;
-    if (tr.toId && wouldGoNegative(tr.toId, -tr.toAmount)) { flashFundsBlocked(); return; }
+    const tr = transfers.find(x => x.id === id); if (!tr) return { ok: false };
+    if (tr.toId && wouldGoNegative(tr.toId, -tr.toAmount)) { flashFundsBlocked(); return { ok: false }; }
     const { error } = await supabase.from('finance_transfers').delete().eq('id', id);
-    if (error) { console.error('transfer delete failed:', error); return; }
+    if (error) { console.error('transfer delete failed:', error); return { ok: false }; }
     setTransfers(prev => prev.filter(x => x.id !== id));
     if (tr.toId) { bumpLocalBalance(tr.toId, -tr.toAmount); await applyAccountDelta(tr.toId, -tr.toAmount, true); }
     if (tr.fromId) { bumpLocalBalance(tr.fromId, tr.fromAmount); await applyAccountDelta(tr.fromId, tr.fromAmount, true); }
@@ -3433,6 +3463,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     const fee = Number.isFinite(t0) ? transactions.find(x => x.type === 'expense' && x.category === 'other_expense' && x.accountId === tr.fromId && x.date === tr.date
       && (x.note === 'Biaya transfer' || x.note === 'Transfer fee') && Math.abs(Date.parse(x.createdAt) - t0) < 120000) : null;
     if (fee) await deleteTransaction(fee.id);
+    return { ok: true };
   }
   // "Samakan saldo": one transaction for the difference between the real balance and the app's balance (account currency).
   async function reconcileAccount(acc, real) {
@@ -3584,10 +3615,16 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   const [dupAsk, setDupAsk] = useState(null); // { tx, factors, resolve }
   // Every delete in the app asks first: one mistaken tap must never wipe data that cannot be brought back.
   const [delAsk, setDelAsk] = useState(null); // { title, body, resolve }
+  // After a delete that went through: red "… dihapus." toast with its own trash sound (a failed delete keeps its own error message).
+  const notifyDeleted = (kind, fn) => async (...args) => {
+    const r = await fn(...args);
+    if (!(r === false || (r && (r.error || r.ok === false)))) { const D = (DEL_STR[lang] || DEL_STR.en)[kind] || (DEL_STR[lang] || DEL_STR.en).generic; flashTxToast(false, D[2], null, null, 'del'); }
+    return r;
+  };
   const guardDelete = (kind, fn, cancelValue) => async (...args) => {
     const D = (DEL_STR[lang] || DEL_STR.en)[kind] || (DEL_STR[lang] || DEL_STR.en).generic;
     const ok = await new Promise((resolve) => setDelAsk({ title: D[0], body: D[1], resolve }));
-    return ok ? fn(...args) : cancelValue;
+    return ok ? notifyDeleted(kind, fn)(...args) : cancelValue;
   };
   const askDup = (hit) => new Promise((resolve) => setDupAsk({ ...hit, resolve }));
   async function saveTransaction(payload) {
@@ -3651,6 +3688,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   async function deleteDebt(id) {
     const { error } = await supabase.from('finance_debts').delete().eq('id', id);
     if (!error) setDebts(prev => prev.filter(d => d.id !== id));
+    return { ok: !error };
   }
   // --- Piutang (receivables) — isolated CRUD, own table, never touches finance_debts or
   // any transaction/expense calculation. Lending money is NOT recorded as an expense.
@@ -3719,11 +3757,12 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   async function deleteReceivable(id) {
     const target = receivablesRaw.find(r => r.id === id);
     const { error } = await supabase.from('finance_receivables').delete().eq('id', id);
-    if (error) return;
+    if (error) return { ok: false };
     setReceivables(prev => prev.filter(r => r.id !== id));
     // Deleting a still-active piutang means it never really left (entered by mistake / cancelled),
     // so the lent amount goes back to the account it came from. Settled ones keep their balance.
     if (target && target.status !== 'paid' && target.accountId) { const tc = await lookupAccountCurrency(target.accountId); await applyAccountDelta(target.accountId, recvLentImpact(target, tc), true); }
+    return { ok: true };
   }
   // Marks settled instead of deleting, so paid receivables stay visible for history —
   // same "don't silently delete" rule as debt payments.
@@ -3938,10 +3977,11 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   }
   async function deleteTrip(id) {
     const { error } = await supabase.from('finance_trips').delete().eq('id', id);
-    if (error) { console.error(error); return; }
+    if (error) { console.error(error); return { ok: false }; }
     setTrips(prev => prev.filter(x => x.id !== id));
     setTransactions(prev => prev.map(x => x.tripId === id ? { ...x, tripId: null } : x));
     if (selectedTripId === id) setSelectedTripId(null);
+    return { ok: true };
   }
   async function setTripStatus(id, status) {
     const { data, error } = await supabase.from('finance_trips').update({ status, completed_at: status === 'completed' ? new Date().toISOString() : null }).eq('id', id).select().single();
@@ -4013,6 +4053,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   async function deleteSavingGoal(id) {
     const { error } = await supabase.from('finance_saving_goals').delete().eq('id', id);
     if (!error) setSavingGoals(prev => prev.filter(g => g.id !== id));
+    return { ok: !error };
   }
   // Contribution now requires an account (so it's clear where the money physically comes
   // from) and deducts from that account's balance via the same applyAccountDelta used for
@@ -4179,6 +4220,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   async function deleteAccount(id) {
     const { error } = await supabase.from('finance_accounts').delete().eq('id', id);
     if (!error) setAccounts(prev => prev.filter(a => a.id !== id));
+    return { ok: !error };
   }
 
   // --- Recurring transaction templates ---
@@ -4234,6 +4276,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   async function deleteRecurring(id) {
     const { error } = await supabase.from('finance_recurring').delete().eq('id', id);
     if (!error) setRecurringItems(prev => prev.filter(r => r.id !== id));
+    return { ok: !error };
   }
 
   // Auto-generate due recurring INCOME only (e.g. salary) — income never appears in Upcoming,
@@ -4318,7 +4361,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       {whatsNew && <WhatsNewModal lang={lang} mode={whatsNew} onClose={closeWhatsNew} />}
       <div className="fc-toast-stack">
       {warnToast && <div className="fc-toast fc-toast-error" style={toastStyle(warnToast)} role="alert" data-testid="funds-toast">{warnToast}</div>}
-      {txToast && <div className={`fc-toast ${txToast.ok ? 'fc-toast-success' : 'fc-toast-error fc-toast-x'}`} style={toastStyle(txToast.text)} role={txToast.ok ? 'status' : 'alert'} data-testid="tx-toast">{txToast.text}{txToast.sub && <span className="fc-toast-sub">{txToast.sub}</span>}{txToast.action && <button type="button" className="fc-toast-act" data-testid="toast-action" onClick={() => { const a = txToast.action; setTxToast(null); a.fn(); }}>{txToast.action.label}</button>}</div>}
+      {txToast && <div className={`fc-toast ${txToast.variant === 'del' ? 'fc-toast-error fc-toast-del' : txToast.ok ? 'fc-toast-success' : 'fc-toast-error fc-toast-x'}`} style={toastStyle(txToast.text)} role={txToast.ok ? 'status' : 'alert'} data-testid="tx-toast">{txToast.text}{txToast.sub && <span className="fc-toast-sub">{txToast.sub}</span>}{txToast.action && <button type="button" className="fc-toast-act" data-testid="toast-action" onClick={() => { const a = txToast.action; setTxToast(null); a.fn(); }}>{txToast.action.label}</button>}</div>}
       {trialToast && <div className={`fc-toast${subInfo?.trialNotice?.ok ? " fc-toast-success" : ""}`} style={toastStyle(trialToast)} role="status" data-testid="trial-toast">{trialToast}</div>}
       {gmailToast && (
         <div className={`fc-toast ${gmailToast.status === 'success' ? 'fc-toast-success' : 'fc-toast-error'}`} style={toastStyle(gmailToast.status === 'success' ? t.gmailConnectSuccess : t.gmailConnectError)}>
@@ -4360,7 +4403,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
             transactions={transactions} monthTx={monthTx} selectedMonth={selectedMonth} onEditBudget={() => setShowBudgetModal(true)} weekStart={weekStart} budgetResetDay={budgetResetDay}
             homeMode={homeMode} onHomeMode={pickHomeMode} dailyBudget={dailyBudget} onOpenDailyBudget={() => setShowDailyBudgetModal(true)} recurringInHome={recurringInHome}
             travelNode={!isPro ? <ProLock lang={lang} kind="Travel" /> : <TravelHome t={t} lang={lang} trips={trips} accounts={accounts} transactions={transactions} trip={currentTrip} tripView={tripView} onTripView={setTripView} onSelectTrip={setSelectedTripId}
-              onSaveTrip={saveTrip} onDeleteTrip={deleteTrip} onSetStatus={setTripStatus} onAttach={setTxTrip} onDetach={(id) => setTxTrip([id], null)}
+              onSaveTrip={saveTrip} onDeleteTrip={notifyDeleted('trip', deleteTrip)} onSetStatus={setTripStatus} onAttach={setTxTrip} onDetach={(id) => setTxTrip([id], null)}
               onAddExpense={(trip) => { setEditingTx({ type: 'expense', currency: trip.currency, tripId: trip.id, accountId: trip.accountId || '' }); setShowTxModal(true); }}
               onEditTx={(tx) => { setEditingTx(transactions.find(x => x.id === tx.id) || tx); setShowTxModal(true); }} />} />
         )}
@@ -4433,7 +4476,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
         )}
         {tab === 'review' && reviewSubTab === 'portfolio' && (
           <PortfolioPanel t={t} lang={lang} subInfo={subInfo} accounts={accounts} trades={portfolioTrades} fxTick={fxTick}
-            onAdd={addPortfolioTrade} onUpdate={updatePortfolioTrade} onDelete={deletePortfolioTrade} onClose={() => setReviewSubTab('overview')} />
+            onAdd={addPortfolioTrade} onUpdate={updatePortfolioTrade} onDelete={notifyDeleted('trade', deletePortfolioTrade)} onClose={() => setReviewSubTab('overview')} />
         )}
         {tab === 'review' && reviewSubTab !== 'portfolio' && (
           <Review section={reviewSubTab} t={t} lang={lang} transactions={transactions} monthTx={monthTx} totals={totals} health={health} selectedMonth={selectedMonth}
@@ -4512,7 +4555,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       {confirmDeleteInvestCat && (
         <ConfirmModal t={t} title={t.confirmDeleteInvestTitle} description={t.confirmDeleteInvestDesc}
           onCancel={() => setConfirmDeleteInvestCat(null)}
-          onConfirm={() => { deleteInvestCat(confirmDeleteInvestCat); setConfirmDeleteInvestCat(null); }} />
+          onConfirm={() => { notifyDeleted('invest', deleteInvestCat)(confirmDeleteInvestCat); setConfirmDeleteInvestCat(null); }} />
       )}
       {editingInvestCat && (
         <InvestCatModal t={t} lang={lang} cat={editingInvestCat.cat} limit={editingInvestCat.cell.amount} currency={editingInvestCat.cell.currency}
@@ -4543,7 +4586,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       {confirmDeleteGoal && (
         <ConfirmModal t={t} title={t.confirmDeleteGoalTitle} description={t.confirmDeleteGoalDesc}
           onCancel={() => setConfirmDeleteGoal(null)}
-          onConfirm={() => { deleteSavingGoal(confirmDeleteGoal); setConfirmDeleteGoal(null); }} />
+          onConfirm={() => { notifyDeleted('goal', deleteSavingGoal)(confirmDeleteGoal); setConfirmDeleteGoal(null); }} />
       )}
       {payReceivablePrompt && (
         <ReceivablePaidModal t={t} receivable={payReceivablePrompt} accounts={accounts}
@@ -4594,7 +4637,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
           onSave={(a) => { saveAccount(a); setShowAccountModal(false); setEditingAccount(null); }} />
       )}
       {showTransfer && (
-        <TransferModal t={t} lang={lang} accounts={accountsRaw} transfers={transfers} onClose={() => setShowTransfer(false)} onDelete={deleteTransfer}
+        <TransferModal t={t} lang={lang} accounts={accountsRaw} transfers={transfers} onClose={() => setShowTransfer(false)} onDelete={notifyDeleted('transfer', deleteTransfer)}
           onSave={async (o) => { const r = await addTransfer(o); if (r && r.id) { setShowTransfer(false); setTransferToast(t.trDone); setTimeout(() => setTransferToast(null), 2600); } return r; }} />
       )}
       {viewingAccount && (
@@ -15443,6 +15486,7 @@ const CSS = `
 .fc-btn-primary.fc-btn-danger { background: #7A2020; border-color: #9a3030; color: #fff; }
 .fc-safe-later { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 0; background: none; border: none; color: var(--fc-text-dim); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .fc-toast-error { background: #7A2020; color: #fff; }
+.fc-toast-del::before { content: ''; display: inline-block; width: 13px; height: 13px; margin-right: 7px; vertical-align: -2px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .fc-install-why { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; background: rgba(197,180,157,0.12); border: 1px solid rgba(197,180,157,0.3); margin-bottom: 10px; }
 .fc-install-why svg { flex: 0 0 auto; margin-top: 2px; color: var(--fc-gold-bright); }
 .fc-rapor-entry { width: 100%; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
