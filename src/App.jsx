@@ -688,7 +688,7 @@ function IconDonut({ data, colorOf, height: baseHeight = 250, selected = null, o
 let APP_LANG = 'id';
 let APP_PRO = false;                 // mirrors subscription_status === 'active' (set while FinanceApp renders); UI hint only — the DB/edge functions enforce
 const FREE_CCY = ['IDR', 'USD'];     // Free tier currencies; Pro unlocks all of CURRENCY_CODES
-const AI_QUOTA_FREE = 8, AI_QUOTA_PRO = 50;
+const AI_QUOTA_FREE = 10, AI_QUOTA_PRO = 50, REVI_FREE_PER_MONTH = 3;
 // One font size for every toast; a long message shrinks a little so it always stays on a single line.
 // Soft two-note chime (success) or low single tone (error), synthesised with WebAudio so no asset is needed. Fails silently where audio is blocked.
 let _rvAudio = null;
@@ -855,9 +855,10 @@ const PRO_STR = {
     creditsTitle: 'Kredit AI', addCredits: 'Tambah kredit', trialHave: 'Punya kode?', trialPh: 'REV-XXXXXX', trialApply: 'Pakai', trialBad: 'Kode tidak valid atau sudah dipakai.', trialDone: 'Trial aktif! Memuat ulang…', addCreditsTitle: 'Tambah Kredit AI', addCreditsDesc: 'Kredit tambahan dipakai setelah kuota bulanan habis. 1 operasi berhasil = 1 kredit.', packCredits: (n) => `${n} kredit`, packPer: (p) => `≈ ${p} / kredit`, packBest: 'Paling hemat', packCta: 'Pilih paket', packNote: 'Pembayaran aman lewat Midtrans (QRIS, e-wallet, transfer bank, kartu). Kredit masuk otomatis setelah pembayaran dikonfirmasi.', proOnlyTitle: 'Tambah kredit khusus akun Pro', proOnlyDesc: 'Upgrade ke Pro dulu, lalu kamu bisa menambah kredit AI kapan saja.', packStarting: 'Menyiapkan pembayaran...', packFail: 'Pembayaran belum bisa dimulai. Coba lagi sebentar lagi.', extraLeft: 'Kredit tambahan', creditsDesc: 'Satu pool untuk Scan Struk, Split Bill, Input Suara, dan Tanya Revi. 1 operasi berhasil = 1 kredit.',
     quota: 'Kuota bulan ini', used: 'Terpakai', remaining: 'Sisa', usedShort: 'terpakai', seeDetails: 'Lihat detail', resets: 'Reset', loading: 'Memuat kredit…', loadFail: 'Tidak bisa memuat kredit saat ini.', retry: 'Coba lagi',
     breakdown: 'Rincian pemakaian', scan: 'Scan Struk', split: 'Split Bill', voice: 'Input Suara', revi: 'Tanya Revi',
-    plan: 'Paket', planFree: 'Free', planPro: 'Pro', freeNote: 'Pro memberi 50 kredit per bulan.',
+    plan: 'Paket', planFree: 'Free', planPro: 'Pro', freeNote: 'Free: Tanya Revi 3x per bulan (termasuk dalam kredit). Pro memberi 50 kredit per bulan.',
     noUsage: 'Belum ada pemakaian bulan ini.', upgrade: 'Upgrade ke Pro', maybeLater: 'Nanti Saja',
     upsellTitle: 'Kredit AI bulan ini habis', upsellDesc: 'Lanjut pakai Scan, Split Bill, Voice, dan Ask Revi tanpa nunggu reset. Pro dapat 50 kredit per bulan.', upsellMonthly: 'Bulanan', upsellYearly: 'Tahunan', upsellPerMonth: '/ bulan', upsellPerYear: '/ tahun', upsellEq: (x) => `setara ${x} / bulan`, upsellRefLabel: 'Kode referral (opsional)', upsellRefPh: 'Contoh: REV1234', upsellCta: 'Lanjut dengan Pro',
+    reviFreeOut: (n, d) => `Jatah Tanya Revi gratis bulan ini sudah terpakai (${n}x).${d ? ` Reset ${d}.` : ''} Upgrade ke Pro untuk tanya Revi lebih leluasa dengan 50 kredit per bulan.`,
     quotaOutFree: (u, q, d) => `Kredit AI bulan ini habis (${u}/${q}).${d ? ` Reset ${d}.` : ''} Upgrade ke Pro untuk 50 kredit per bulan.`,
     quotaOutPro: (u, q, d) => `Kredit AI bulan ini habis (${u}/${q}).${d ? ` Reset ${d}.` : ''}`,
     dup: 'Permintaan ini sudah pernah diproses. Tidak ada kredit tambahan yang dipakai.', busy: 'Permintaan sebelumnya masih diproses. Tunggu sebentar.',
@@ -903,9 +904,10 @@ const PRO_STR = {
     creditsTitle: 'AI Credits', addCredits: 'Add credits', trialHave: 'Have a trial code?', trialPh: 'REV-XXXXXX', trialApply: 'Apply', trialBad: 'Code is invalid or already used.', trialDone: 'Trial active! Reloading…', addCreditsTitle: 'Add AI Credits', addCreditsDesc: 'Extra credits are used after your monthly quota runs out. 1 successful operation = 1 credit.', packCredits: (n) => `${n} credits`, packPer: (p) => `≈ ${p} / credit`, packBest: 'Best value', packCta: 'Choose pack', packNote: 'Secure payment via Midtrans (QRIS, e-wallets, bank transfer, cards). Credits are added automatically once payment is confirmed.', proOnlyTitle: 'Adding credits is for Pro accounts', proOnlyDesc: 'Upgrade to Pro first, then you can add AI credits any time.', packStarting: 'Preparing payment...', packFail: 'Could not start the payment. Please try again shortly.', extraLeft: 'Extra credits', creditsDesc: 'One pool shared by Scan Receipt, Split Bill, Voice Add and Ask Revi. 1 successful operation = 1 credit.',
     quota: 'Monthly quota', used: 'Used', remaining: 'Remaining', usedShort: 'used', seeDetails: 'See details', resets: 'Resets', loading: 'Loading credits…', loadFail: 'Could not load credits right now.', retry: 'Try again',
     breakdown: 'Usage breakdown', scan: 'Scan Receipt', split: 'Split Bill', voice: 'Voice Add', revi: 'Ask Revi',
-    plan: 'Plan', planFree: 'Free', planPro: 'Pro', freeNote: 'Pro includes 50 credits per month.',
+    plan: 'Plan', planFree: 'Free', planPro: 'Pro', freeNote: 'Free: Ask Revi 3 times a month (part of your credits). Pro includes 50 credits per month.',
     noUsage: 'No usage yet this month.', upgrade: 'Upgrade to Pro', maybeLater: 'Maybe Later',
     upsellTitle: 'AI credits used up for this month', upsellDesc: 'Keep using Scan, Split Bill, Voice and Ask Revi without waiting for the reset. Pro includes 50 credits per month.', upsellMonthly: 'Monthly', upsellYearly: 'Yearly', upsellPerMonth: '/ month', upsellPerYear: '/ year', upsellEq: (x) => `equivalent to ${x} / month`, upsellRefLabel: 'Referral code (optional)', upsellRefPh: 'Example: REV1234', upsellCta: 'Continue with Pro',
+    reviFreeOut: (n, d) => `You've used your free Ask Revi questions for this month (${n}).${d ? ` Resets ${d}.` : ''} Upgrade to Pro to ask Revi more with 50 credits a month.`,
     quotaOutFree: (u, q, d) => `You've used all your AI credits this month (${u}/${q}).${d ? ` Resets ${d}.` : ''} Upgrade to Pro for 50 credits per month.`,
     quotaOutPro: (u, q, d) => `You've used all your AI credits this month (${u}/${q}).${d ? ` Resets ${d}.` : ''}`,
     dup: 'This request was already processed. No extra credit was used.', busy: 'A previous request is still being processed. Please wait a moment.',
@@ -961,6 +963,12 @@ function aiCreditMessage(data, lang) {
     const u = Math.min(Number(data.used) || q, q);
     if (!data.pro) notifyQuotaOut();
     return data.pro ? S.quotaOutPro(u, q, d) : S.quotaOutFree(u, q, d);
+  }
+  if (e === 'revi_free_limit') {
+    let d = '';
+    try { if (data.resetAt) d = new Date(data.resetAt).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (x) { /* ignore */ }
+    notifyQuotaOut();
+    return S.reviFreeOut(Number(data.limit) || REVI_FREE_PER_MONTH, d);
   }
   if (e === 'duplicate_operation') return S.dup;
   if (e === 'operation_in_progress') return S.busy;
@@ -9431,6 +9439,10 @@ function AdvisorChat({ t, lang, userId, snapshot, reviApi }) {
       const { data, error: fnError } = await invokeAi('finance-advisor',
         { question, snapshot, history: messages.slice(-12).map(m => ({ role: m.role, content: m.content || (m.files && m.files.length ? `[${A.tag}: ${m.files.map(f => f.name).join(', ')}]` : '') })), lang, ...(sendAtts.length ? { attachments: sendAtts.map(a => ({ name: a.name, mime: a.mime, ...(a.kind === 'text' ? { text: a.text } : { data: a.data }) })) } : {}) });
       if (fnError) throw fnError;
+      if (data?.error === 'revi_free_limit') { // Free: the monthly Ask Revi questions are used up (no credit charged); offer Pro in the chat
+        setMessages(prev => [...prev, { role: 'assistant', content: aiCreditMessage(data, lang), proLock: true }]);
+        return;
+      }
       if (data?.error === 'pro_required_advanced') { // Free + advanced question: explain, don't silently downgrade the answer (no credit charged)
         const S = proStr(lang);
         setMessages(prev => [...prev, { role: 'assistant', content: S.reviProTitle + '. ' + S.reviProBody, proLock: true }]);
