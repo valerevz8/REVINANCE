@@ -29,9 +29,16 @@ export function withCredits(opType: "scan" | "split" | "voice" | "revi", handler
     if (!url || !key) return reply({ error: "server_not_configured" });
     const admin = createClient(url, key, { auth: { persistSession: false } });
 
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    const { data: ud } = await admin.auth.getUser(token);
-    const uid = ud?.user?.id;
+    // Internal call from another of our functions (capture: Revi Snap) on behalf of a user: proven by the service key itself.
+    const internal = !!key && req.headers.get("x-rv-internal") === key;
+    let uid: string | undefined;
+    if (internal) {
+      try { const b = await req.clone().json(); uid = typeof b?.__uid === "string" && /^[0-9a-f-]{36}$/.test(b.__uid) ? b.__uid : undefined; } catch { uid = undefined; }
+    } else {
+      const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: ud } = await admin.auth.getUser(token);
+      uid = ud?.user?.id;
+    }
     if (!uid) return reply({ error: "unauthorized" }, 401);
 
     let body: any = {};
@@ -46,12 +53,15 @@ export function withCredits(opType: "scan" | "split" | "voice" | "revi", handler
     const pro = rs.pro === true;
     const charge = rs.replay !== true; // a bounded replay of an already-charged op is never charged again
     const release = async () => { if (charge) await admin.rpc("rv_ai_release", { p_uid: uid, p_op_id: opId }); };
+    // Revi Snap reads are Pro-only: for a Free user the capture waits (the app shows the Pro offer), nothing is charged.
+    if (internal && !pro) { await release(); return reply({ error: "pro_only" }); }
     // credits free BEFORE this operation (>= 1 because the reserve succeeded); a replay is never charged, so it is not capped
     const affordable = charge ? Math.max(1, Number(rs.remaining) || 1) : 1000;
 
     try {
       // The server decides the tier. Client-supplied tier / advanced data is never trusted for Free.
       const nb: any = { ...body, __tier: pro ? "pro" : "free" };
+      delete nb.__uid;
       if (!pro && nb.snapshot && typeof nb.snapshot === "object") { const { advanced: _a, ...rest } = nb.snapshot; nb.snapshot = rest; }
       const h = new Headers(req.headers); h.delete("content-length");
       const res = await handler(new Request(req.url, { method: req.method, headers: h, body: JSON.stringify(nb) }));

@@ -1,10 +1,11 @@
-// Amounts on a captured screen (Revi Snap): every "Rp 45.000" / "IDR 24,000.00" / "Rp45000", in reading order. One per transaction
-// in a stack of bank notifications; used to say "4 transaksi" before the AI reads the text. Same rule as the capture edge function.
-const AMT_RE = /(?:Rp|IDR)\s*\.?\s*([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]+)(?:[.,][0-9]{1,2}(?![0-9]))?/gi;
-export function captureAmounts(text) {
-  const out = [];
-  for (const m of String(text || '').matchAll(AMT_RE)) { const n = Number(m[1].replace(/[.,]/g, '')); if (Number.isFinite(n) && n > 0 && n < 1e12) out.push(n); }
-  return out;
+// Revi Snap captures. The capture function lets the AI read the screen right away and keeps its answer in `items` (the
+// parse-transaction response), so counts and amounts come from the AI, not from guessing at every "Rp" on screen (an order page
+// lists prices, fees and a total for ONE purchase). A capture without `items` has not been read yet: it counts as one.
+export function captureRead(c) {
+  const d = c && c.items && typeof c.items === 'object' && !c.items.error ? c.items : null;
+  if (!d) return null;
+  const list = Array.isArray(d.items) && d.items.length ? d.items : [d];
+  const ok = list.filter((i) => i && Number(i.amount) > 0);
+  return ok.length ? { data: d, items: ok, total: ok.reduce((a, i) => a + Number(i.amount), 0) } : null;
 }
-// How many transactions a capture probably holds (at least 1: the AI may still find one without a printed Rp).
-export const captureCount = (text) => Math.max(1, captureAmounts(text).length);
+export const captureCount = (c) => { const r = captureRead(c); return r ? r.items.length : 1; };

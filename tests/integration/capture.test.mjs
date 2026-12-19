@@ -4,26 +4,37 @@ const seed = { finance_settings: [{ user_id: U, display_name: 'Vaza', language: 
   finance_accounts: [{ id: 'bca', user_id: U, name: 'BCA', type: 'bank', balance: 1000000, currency: 'IDR' }],
   finance_transactions: [],
   finance_captures: [
-    { id: 'c1', user_id: U, created_at: '2026-12-17T05:00:00Z', text: 'myBCA Transaksi Rp 45.000 di GOJEK berhasil', amount: 45000, source: 'shortcut' },
-    { id: 'c3', user_id: U, created_at: '2026-12-17T05:30:00Z', text: 'BCA mobile Yesterday, 7.55 PM Pengeluaran sebesar IDR 24,000.00 di kategori Makanan. BCA mobile Thu 9.54 PM Pengeluaran sebesar IDR 16,000.00 di kategori Transfer Rekening.', amount: 24000, source: 'shortcut' },
-    { id: 'c2', user_id: U, created_at: '2026-12-17T06:00:00Z', text: 'Spotify sedang diputar', amount: null, source: 'shortcut' }] };
+    // read by the AI on arrival: a Shopee order page full of prices is ONE purchase
+    { id: 'c1', user_id: U, created_at: '2026-12-17T05:00:00Z', text: 'Rincian Pesanan Paket Geprek Hemat Rp25.000 Rp32.500 Biaya Pengiriman Rp1.000 Biaya Tambahan Resto Rp2.000 Rp28.000 18 Des 2026 12:42 ShopeePay', amount: 28000, source: 'shortcut',
+      items: { items: [{ type: 'expense', amount: 28000, currency: 'IDR', category: 'food', note: 'Paket Geprek Hemat', date: '2026-12-18', dateRead: true, source: 'ShopeePay', sourceKey: 'shopeepay' }], count: 1 } },
+    { id: 'c3', user_id: U, created_at: '2026-12-17T05:30:00Z', text: 'BCA mobile ...', amount: 24000, source: 'shortcut',
+      items: { items: [{ type: 'expense', amount: 24000, currency: 'IDR', category: 'food', note: '' }, { type: 'expense', amount: 16000, currency: 'IDR', category: 'other_expense', note: 'Transfer Rekening' }], count: 2 } },
+    // not read yet (no credits / AI down when it arrived)
+    { id: 'c2', user_id: U, created_at: '2026-12-17T06:00:00Z', text: 'myBCA Transaksi Rp 45.000 di GOJEK berhasil', amount: null, source: 'shortcut', items: null }] };
 try { localStorage.clear(); localStorage.setItem(`rv_install_prompted_${U}`, '1'); } catch (e) { /* ignore */ }
 const q = (el, id) => el.querySelector(`[data-testid="${id}"]`);
 let sent = null;
-FAKE.DB.invoke = async (fn, opts) => { sent = { fn, body: opts.body }; return { data: { type: 'expense', amount: 45000, currency: 'IDR', category: 'transport', note: 'GOJEK', date: '2026-12-17', source: 'BCA', sourceKey: 'bca' }, error: null }; };
+FAKE.DB.invoke = async (fn, opts) => { if (fn !== 'parse-transaction') return { data: null, error: null }; sent = { fn, body: opts.body }; return { data: { type: 'expense', amount: 45000, currency: 'IDR', category: 'transport', note: 'GOJEK', date: '2026-12-17', source: 'BCA', sourceKey: 'bca' }, error: null }; };
 
 const m = await mount(seed, null, { subInfo: { status: 'active' } }); await tick(300);
-eq('home card counts transactions, not screenshots', q(m.el, 'capture-card') && q(m.el, 'capture-card').textContent.includes('Revi menangkap 4 transaksi'), true);
+eq('home card counts the transactions the AI read (1 + 2) plus 1 unread', q(m.el, 'capture-card') && q(m.el, 'capture-card').textContent.includes('Revi menangkap 4 transaksi'), true);
 q(m.el, 'capture-card').click(); await tick(100);
 const items = () => [...m.el.querySelectorAll('[data-testid="capture-item"]')];
-eq('inbox: stack shows count + total, single shows amount, none shows "not read"', items().map((x) => x.querySelector('.fc-cap-item-top b').textContent), ['Rp45.000', '2 transaksi · total Rp40.000', 'Nominal belum terbaca']);
-items()[2].querySelector('[data-testid="capture-remove"]').click(); await tick(100);
+eq('inbox heads come from the AI read', items().map((x) => x.querySelector('.fc-cap-item-top b').textContent), ['Rp28.000', '2 transaksi · total Rp40.000', 'Belum dibaca Revi']);
+eq('inbox shows what was read, not the raw screen', items().map((x) => x.querySelector('.fc-cap-item-text').textContent), ['Paket Geprek Hemat', 'Makanan Rp24.000 · Transfer Rekening Rp16.000', 'myBCA Transaksi Rp 45.000 di GOJEK berhasil']);
 items()[1].querySelector('[data-testid="capture-remove"]').click(); await tick(100);
-eq('delete removes it everywhere', [items().length, FAKE.DB.tables.finance_captures.map((x) => x.id)], [1, ['c1']]);
+eq('delete removes it everywhere', [items().length, FAKE.DB.tables.finance_captures.map((x) => x.id)], [2, ['c1', 'c2']]);
+// already read: confirm form opens straight from the stored answer, the AI is not called (no second credit)
 items()[0].querySelector('[data-testid="capture-process"]').click(); await tick(400);
-eq('process = normal scan on the text, dated the capture day', [sent && sent.fn, sent && sent.body.text, sent && sent.body.today], ['parse-transaction', 'myBCA Transaksi Rp 45.000 di GOJEK berhasil', '2026-12-17']);
+let amt = m.el.querySelector('.fc-modal input[inputmode="decimal"], .fc-modal input[inputmode="numeric"]');
+eq('pre-read capture: no AI call, form prefilled 28.000', [sent, !!amt && /28/.test(amt.value), FAKE.DB.tables.finance_captures.map((x) => x.id)], [null, true, ['c2']]);
+const cancel = [...m.el.querySelectorAll('.fc-modal button')].find((b) => /Batal/.test(b.textContent)); if (cancel) cancel.click(); await tick(150);
+// not read yet: the normal notification scan runs, dated the capture day
+q(m.el, 'capture-card').click(); await tick(100);
+items()[0].querySelector('[data-testid="capture-process"]').click(); await tick(400);
+eq('unread capture = normal scan on the text, dated the capture day', [sent && sent.fn, sent && sent.body.text, sent && sent.body.today], ['parse-transaction', 'myBCA Transaksi Rp 45.000 di GOJEK berhasil', '2026-12-17']);
 eq('read capture leaves the list', [FAKE.DB.tables.finance_captures.length, !!q(m.el, 'capture-card')], [0, false]);
-const amt = m.el.querySelector('.fc-modal input[inputmode="decimal"], .fc-modal input[inputmode="numeric"]');
+amt = m.el.querySelector('.fc-modal input[inputmode="decimal"], .fc-modal input[inputmode="numeric"]');
 eq('confirm form opens prefilled', !!amt && /45/.test(amt.value), true);
 m.root.unmount();
 FAKE.DB.invoke = null;

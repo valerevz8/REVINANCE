@@ -22,7 +22,7 @@ import { splitLinkFor, readSplitHash, decodeSplit } from './lib/splitlink.js';
 import { computeRapor, raporMonthFor, raporCardWindow } from './lib/rapor.js';
 import { drawRaporCard, RAPOR_THEMES, RAPOR_LAYOUTS } from './lib/raporDraw.js';
 import { computeRank, RANKS } from './lib/rank.js';
-import { captureAmounts, captureCount } from './lib/capture.js';
+import { captureRead, captureCount } from './lib/capture.js';
 import { drawRankCard } from './lib/rankDraw.js';
 import { playRankUpChime } from './lib/chime.js';
 import { STMT_PROFILES, csvToRows, detectStmtColumns, guessStmtCategory, stmtRowsToTx } from './lib/statement.js';
@@ -3141,7 +3141,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   const [showCaptures, setShowCaptures] = useState(false);
   const [captureRun, setCaptureRun] = useState(null);
   const loadCaptures = useCallback(async () => {
-    try { const { data, error } = await supabase.from('finance_captures').select('id, created_at, text, amount').order('created_at', { ascending: true }).limit(50); if (!error && Array.isArray(data)) setCaptures(data); } catch (e) { /* table not there yet */ }
+    try { const { data, error } = await supabase.from('finance_captures').select('id, created_at, text, amount, items').order('created_at', { ascending: true }).limit(50); if (!error && Array.isArray(data)) setCaptures(data); } catch (e) { /* table not there yet */ }
   }, []);
   useEffect(() => {
     if (!loaded) return undefined; loadCaptures();
@@ -4230,7 +4230,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
         {tab === 'dashboard' && (
           <Dashboard topCards={(() => {
               const out = [];
-              if (captures.length) out.push(<CaptureHomeCard key="capture" lang={lang} count={captures.reduce((n, c) => n + captureCount(c.text), 0)} onOpen={() => setShowCaptures(true)} />);
+              if (captures.length) out.push(<CaptureHomeCard key="capture" lang={lang} count={captures.reduce((n, c) => n + captureCount(c), 0)} onOpen={() => setShowCaptures(true)} />);
               if (trialEnding && !trialEndHidden && trialUsage) out.push(<TrialEndCard key="trial" lang={lang} daysLeft={trialDaysLeft}
                 usage={{ ...trialUsage, fx: transactionsRaw.filter(x => x.currency && !['IDR', 'USD'].includes(x.currency)).length, trips: trips.length }}
                 onDismiss={() => { setTrialEndHidden(true); try { localStorage.setItem(`rv_trialend_${userId}`, todayISO()); } catch (e) { /* ignore */ } }} />);
@@ -4468,7 +4468,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       )}
       {showCaptures && captures.length > 0 && <CaptureInbox lang={lang} items={captures} onClose={() => setShowCaptures(false)} onRemove={dropCapture} onProcess={(c) => { setShowCaptures(false); if (!isPro) { openProLock('Capture'); return; } setCaptureRun(c); }} />}
       {captureRun && (
-        <QuickAddModal t={t} lang={lang} userId={userId} accounts={accounts} debts={debts} existingTx={transactionsRaw} initialText={captureRun.text} captureDate={toLocalISO(nowInTz(new Date(captureRun.created_at)))} onConsumed={() => dropCapture(captureRun.id)} onClose={() => setCaptureRun(null)}
+        <QuickAddModal t={t} lang={lang} userId={userId} accounts={accounts} debts={debts} existingTx={transactionsRaw} initialText={captureRun.text} initialData={(captureRead(captureRun) || {}).data} captureDate={toLocalISO(nowInTz(new Date(captureRun.created_at)))} onConsumed={() => dropCapture(captureRun.id)} onClose={() => setCaptureRun(null)}
           onSaveAll={async (items) => { const failed = []; for (let i = 0; i < items.length; i++) { const r = await saveScanItem(items[i]); if (r && r.error) failed.push(i); } if (failed.length === 0) setCaptureRun(null); if (failed.length) flashTxToast(false, t.txToastFail); else flashTxToast(true, items.length > 1 ? t.txToastOkN.replace('{n}', items.length) : t.txToastOk); return failed; }}
           onParsed={(prefill) => { setEditingTx(withTrip(prefill)); setCaptureRun(null); setShowTxModal(true); }} />
       )}
@@ -11024,13 +11024,13 @@ const CAPTURE_STR = {
   id: { row: 'Catat dari notifikasi (iPhone)', title: 'Catat dari notifikasi', intro: 'Ada notifikasi BCA, Gojek, GoPay atau lainnya? Ketuk 2x bagian belakang iPhone. Revi membaca layar dan menyimpannya ke antrian, lalu kamu tinggal konfirmasi di Revinance.',
     steps: 'Cara pasang (sekali saja)', stepList: ['Ketuk "Buat link pribadi".', 'Ketuk "Salin & pasang Revi Snap", lalu "Add Shortcut".', 'Buka app Shortcuts, ketuk Revi Snap sekali. Kalau ditanya izin, pilih "Allow". Muncul "✓ Revi Snap tersambung".', 'Buka Settings iPhone → Accessibility → Touch → Back Tap → Double Tap, lalu pilih "Revi Snap".', 'Saat notifikasi transaksi muncul, ketuk 2x belakang iPhone, lalu konfirmasi di Revinance.'],
     newKey: 'Buat link pribadi', rotate: 'Buat link baru', copy: 'Salin', copied: 'Tersalin', keyOnce: 'Link ini hanya ditampilkan sekali. Tempel di Shortcut dan jangan dibagikan ke orang lain. Link lama otomatis tidak berlaku.', hasKey: (d) => (d ? `Link aktif · terakhir dipakai ${d}` : 'Link aktif · belum pernah dipakai'), noKey: 'Belum ada link pribadi.',
-    install: 'Pasang Shortcut', copyInstall: 'Salin & pasang Revi Snap', reconnect: 'Sudah pasang Revi Snap? Cukup salin link baru, lalu ketuk Revi Snap sekali di app Shortcuts.', soon: 'Link Shortcut segera tersedia.', revoke: 'Hapus link', privacy: 'Shortcut hanya mengirim teks yang terlihat di layar saat kamu mengetuk. Teks disimpan maksimal 30 hari dan dihapus setelah kamu proses.', android: 'Android belum didukung.', fail: 'Gagal. Coba lagi.',
-    banner: (n) => `Revi menangkap ${n} transaksi`, nTx: (n) => `${n} transaksi`, total: 'total', bannerSub: 'Ketuk untuk konfirmasi jadi transaksi.', inbox: 'Menunggu konfirmasi', process: 'Proses', remove: 'Hapus', noAmt: 'Nominal belum terbaca', close: 'Tutup' },
+    copyInstall: 'Salin & pasang Revi Snap', reconnect: 'Sudah pasang Revi Snap? Cukup salin link baru, lalu ketuk Revi Snap sekali di app Shortcuts.', revoke: 'Hapus link', privacy: 'Shortcut hanya mengirim teks yang terlihat di layar saat kamu mengetuk. Teks disimpan maksimal 30 hari dan dihapus setelah kamu proses.', android: 'Android belum didukung.', fail: 'Gagal. Coba lagi.',
+    banner: (n) => `Revi menangkap ${n} transaksi`, nTx: (n) => `${n} transaksi`, total: 'total', bannerSub: 'Ketuk untuk konfirmasi jadi transaksi.', inbox: 'Menunggu konfirmasi', process: 'Proses', remove: 'Hapus', noAmt: 'Nominal belum terbaca', notRead: 'Belum dibaca Revi', close: 'Tutup' },
   en: { row: 'Log from notifications (iPhone)', title: 'Log from notifications', intro: 'Got a BCA, Gojek, GoPay or other notification? Double-tap the back of your iPhone. Revi reads the screen and queues it, then you confirm it in Revinance.',
     steps: 'Setup (once)', stepList: ['Tap "Create personal link".', 'Tap "Copy & install Revi Snap", then "Add Shortcut".', 'Open the Shortcuts app and tap Revi Snap once. If asked, tap "Allow". You will see "✓ Revi Snap tersambung".', 'Open iPhone Settings → Accessibility → Touch → Back Tap → Double Tap and choose "Revi Snap".', 'When a payment notification appears, double-tap the back of your iPhone, then confirm in Revinance.'],
     newKey: 'Create personal link', rotate: 'New link', copy: 'Copy', copied: 'Copied', keyOnce: 'This link is shown only once. Paste it into the Shortcut and never share it. Any older link stops working.', hasKey: (d) => (d ? `Link active · last used ${d}` : 'Link active · not used yet'), noKey: 'No personal link yet.',
-    install: 'Install Shortcut', copyInstall: 'Copy & install Revi Snap', reconnect: 'Revi Snap already installed? Just copy the new link and tap Revi Snap once in the Shortcuts app.', soon: 'Shortcut link coming soon.', revoke: 'Delete link', privacy: 'The Shortcut only sends the text on screen when you tap. It is kept at most 30 days and deleted once you process it.', android: 'Android is not supported yet.', fail: 'Failed. Please try again.',
-    banner: (n) => `Revi caught ${n} ${n === 1 ? 'transaction' : 'transactions'}`, nTx: (n) => `${n} transactions`, total: 'total', bannerSub: 'Tap to confirm them as transactions.', inbox: 'Waiting for you', process: 'Process', remove: 'Delete', noAmt: 'Amount not read yet', close: 'Close' },
+    copyInstall: 'Copy & install Revi Snap', reconnect: 'Revi Snap already installed? Just copy the new link and tap Revi Snap once in the Shortcuts app.', revoke: 'Delete link', privacy: 'The Shortcut only sends the text on screen when you tap. It is kept at most 30 days and deleted once you process it.', android: 'Android is not supported yet.', fail: 'Failed. Please try again.',
+    banner: (n) => `Revi caught ${n} ${n === 1 ? 'transaction' : 'transactions'}`, nTx: (n) => `${n} transactions`, total: 'total', bannerSub: 'Tap to confirm them as transactions.', inbox: 'Waiting for you', process: 'Process', remove: 'Delete', noAmt: 'Amount not read yet', notRead: 'Not read by Revi yet', close: 'Close' },
 };
 function CaptureSetupModal({ lang, onClose }) {
   const S = CAPTURE_STR[lang] || CAPTURE_STR.en;
@@ -11066,7 +11066,6 @@ function CaptureSetupModal({ lang, onClose }) {
           </>)}
           {err && <div className="fc-field-note" style={{ color: '#D9776B' }}>{err}</div>}
         </div>
-        {SHORTCUT_LINK ? <a className="fc-btn-ghost fc-cap-install" href={SHORTCUT_LINK} target="_blank" rel="noopener noreferrer">{S.install}</a> : <div className="fc-field-note" style={{ textAlign: 'center' }}>{S.soon}</div>}
         <div className="fc-field-note" style={{ marginTop: 10 }}>{S.privacy} {S.android}</div>
         {status && status.has_key && !key && <button type="button" className="fc-link-btn fc-cap-revoke" onClick={revoke} disabled={busy}>{S.revoke}</button>}
       </div>
@@ -11093,8 +11092,16 @@ function CaptureInbox({ lang, items, onProcess, onRemove, onClose }) {
         <div className="fc-cap-list">
           {items.map((c) => (
             <div key={c.id} className="fc-cap-item" data-testid="capture-item">
-              <div className="fc-cap-item-top"><b>{(() => { const a = captureAmounts(c.text); if (a.length > 1) return `${S.nTx(a.length)} · ${S.total} ${fmtIDR(a.reduce((x, y) => x + y, 0))}`; if (a.length === 1) return fmtIDR(a[0]); return Number(c.amount) > 0 ? fmtIDR(Number(c.amount)) : S.noAmt; })()}</b><small>{when(c.created_at)}</small></div>
-              <div className="fc-cap-item-text">{String(c.text).replace(/\s+/g, ' ').slice(0, 140)}</div>
+              {(() => {
+                const r = captureRead(c);
+                const money = (it) => (it.currency && it.currency !== 'IDR' ? `${it.currency} ${Number(it.amount).toLocaleString('en-US')}` : fmtIDR(Number(it.amount)));
+                const head = !r ? S.notRead : r.items.length > 1 ? `${S.nTx(r.items.length)} · ${S.total} ${fmtIDR(r.total)}` : money(r.items[0]);
+                const sub = r ? r.items.map((it) => [it.note || it.merchant || (((T[lang] || T.en).categories || {})[it.category]), r.items.length > 1 ? money(it) : ''].filter(Boolean).join(' ')).filter(Boolean).join(' · ') : String(c.text).replace(/\s+/g, ' ').slice(0, 140);
+                return (<>
+                  <div className="fc-cap-item-top"><b>{head}</b><small>{when(c.created_at)}</small></div>
+                  <div className="fc-cap-item-text">{sub}</div>
+                </>);
+              })()}
               <div className="fc-cap-item-acts">
                 <button type="button" className="fc-btn-ghost" onClick={() => onRemove(c.id)} data-testid="capture-remove">{S.remove}</button>
                 <button type="button" className="fc-btn-primary" onClick={() => onProcess(c)} data-testid="capture-process">{S.process}</button>
@@ -13214,7 +13221,7 @@ function TravelChip({ lang }) {
   return <div className="fc-travel-chip" data-testid="travel-chip"><Plane size={13} /> {TS.chip}: {CURRENCY_META[APP_TRAVEL.ccy].flag} {travelCountryName(APP_TRAVEL.ccy, lang)} · {APP_TRAVEL.ccy}</div>;
 }
 
-function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, onParsed, onSaveAll, initialText, captureDate, onConsumed }) {
+function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, onParsed, onSaveAll, initialText, initialData, captureDate, onConsumed }) {
   const C = CAM_STR[lang] || CAM_STR.en;
   const [stage, setStage] = useState(initialText ? 'reading' : 'camera'); // camera | reading | form | drafts
   const [text, setText] = useState('');
@@ -13226,9 +13233,10 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
   const pickedRef = useRef(0);
   const pathsRef = useRef([]); // receipt paths uploaded for the current multi result (discarded if the user cancels)
   useEffect(() => { aliveRef.current = true; warmAiFunction('parse-transaction'); return () => { aliveRef.current = false; }; }, []);
-  useEffect(() => { if (initialText) { setText(initialText); run(initialText, []); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (initialText) { setText(initialText); run(initialText, [], initialData); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function run(textVal, images) {
+  // preRead: an answer the AI already gave (a Revi Snap capture read on arrival) — used as is, nothing is read or charged again
+  async function run(textVal, images, preRead) {
     const my = ++runRef.current;
     const imgs = (images || []).slice(0, SCAN_MAX_PHOTOS);
     setStage('reading'); setError('');
@@ -13242,7 +13250,7 @@ function QuickAddModal({ t, lang, userId, accounts, debts, existingTx, onClose, 
       if (textVal && textVal.trim()) body.text = textVal.trim();
       if (imgs.length === 1) { body.image = imgs[0].base64; body.mediaType = imgs[0].mediaType; }
       else if (imgs.length > 1) body.images = imgs.map((im) => ({ data: im.base64, mediaType: im.mediaType }));
-      const { data, error: fnError } = await invokeAi('parse-transaction', body);
+      const { data, error: fnError } = preRead ? { data: preRead, error: null } : await invokeAi('parse-transaction', body);
       if (!aliveRef.current || my !== runRef.current) { discardAll(); return; }
       if (fnError) throw fnError;
       { const cm = aiCreditMessage(data, lang); if (cm) return fail(cm); }
@@ -14964,7 +14972,6 @@ const CSS = `
 .fc-cap-key { display: grid; gap: 8px; padding: 12px; border-radius: 18px; background: rgba(197,180,157,0.08); margin-bottom: 12px; }
 .fc-cap-key code { font-size: 12px; word-break: break-all; padding: 10px; border-radius: 12px; background: rgba(0,0,0,0.25); color: var(--fc-gold-bright); user-select: all; }
 .fc-app[data-theme="light"] .fc-cap-key code { background: rgba(37,37,37,0.06); }
-.fc-cap-install { display: flex; justify-content: center; text-decoration: none; }
 .fc-cap-revoke { display: block; margin: 10px auto 0; color: #D9776B; }
 .fc-cap-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--fc-text); font: inherit; cursor: pointer; border: 1px solid var(--fc-gold-bright); }
 .fc-cap-ico { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #E3CE9F, #B39255); color: #1a1714; flex: none; }
