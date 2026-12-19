@@ -25,6 +25,7 @@ const M = {
     ok1: (a: string, what: string) => `✓ ${a}${what ? ` · ${what}` : ""} ditangkap. Buka Revinance untuk konfirmasi.`,
     noTx: "Revi tidak menemukan transaksi di layar ini. Coba lagi saat notifikasi atau rincian pembayarannya terlihat.",
     later: "✓ Ditangkap. Revi akan membacanya saat kamu buka Revinance.",
+    paper: "Ini foto struk kertas. Pakai Scan Struk di Revinance biar akurat (kredit tidak terpakai).",
     open: "Buka Revinance untuk konfirmasi.", tap: "Ketuk untuk konfirmasi.", laterTap: "✓ Ditangkap. Ketuk untuk dibaca Revi.",
     okNoAmt: "✓ Ditangkap. Nominal belum kebaca, cek di Revinance ya.",
     badKey: "Revi Snap belum tersambung. Di Revinance: Pengaturan → Catat dari notifikasi → Salin link, lalu ketuk Revi Snap sekali di app Shortcuts.",
@@ -38,6 +39,7 @@ const M = {
     ok1: (a: string, what: string) => `✓ ${a}${what ? ` · ${what}` : ""} captured. Open Revinance to confirm.`,
     noTx: "Revi found no transaction on this screen. Try again while the notification or payment details are visible.",
     later: "✓ Captured. Revi will read it when you open Revinance.",
+    paper: "This is a photo of a paper receipt. Use Scan Receipt in Revinance for accuracy (no credit used).",
     open: "Open Revinance to confirm.", tap: "Tap to confirm.", laterTap: "✓ Captured. Tap to let Revi read it.",
     okNoAmt: "✓ Captured. The amount could not be read, check it in Revinance.",
     badKey: "Revi Snap is not connected. In Revinance: Settings → Log from notifications → Copy link, then tap Revi Snap once in the Shortcuts app.",
@@ -77,7 +79,7 @@ async function pushTo(db: any, uid: string, body: string, url: string, tag: stri
 
 type Item = { amount?: number; currency?: string; note?: string; merchant?: string };
 // Reads the captured text with the same AI as the app's notification scan, on behalf of the user (internal call, service key).
-async function readWithAi(db: any, uid: string, id: string, text: string, image: string): Promise<{ kind: "ok"; data: any; items: Item[] } | { kind: "none" } | { kind: "later" }> {
+async function readWithAi(db: any, uid: string, id: string, text: string, image: string): Promise<{ kind: "ok"; data: any; items: Item[] } | { kind: "none" } | { kind: "paper" } | { kind: "later" }> {
   try {
     const url = Deno.env.get("SUPABASE_URL")!, svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const { data: st } = await db.from("finance_settings").select("currency, timezone, bank_name").eq("user_id", uid).maybeSingle();
@@ -89,11 +91,12 @@ async function readWithAi(db: any, uid: string, id: string, text: string, image:
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${svc}`, apikey: svc, "x-rv-internal": svc },
       // With the screenshot the AI reads the screen itself, exactly like Scan Struk: the iOS text recognition is NOT sent along,
       // because its misread digits (7 -> 1, 656.100 -> 666) pulled the AI off the right number.
-      body: JSON.stringify({ ...(image ? { images: [{ data: image, mediaType: "image/jpeg" }] } : { text }), today, defaultCurrency: st?.currency || "IDR", holderName: st?.bank_name || undefined, opId: `cap_${id}`, __uid: uid }),
+      body: JSON.stringify({ ...(image ? { images: [{ data: image, mediaType: "image/jpeg" }], snap: true } : { text }), today, defaultCurrency: st?.currency || "IDR", holderName: st?.bank_name || undefined, opId: `cap_${id}`, __uid: uid }),
     }).finally(() => clearTimeout(tm));
     const data = await r.json().catch(() => null);
     if (!data) return { kind: "later" };
     if (data.error === "not_a_transaction" || data.error === "not_readable") return { kind: "none" };
+    if (data.error === "snap_paper") return { kind: "paper" };
     if (data.error || data.ok === false || !r.ok) return { kind: "later" }; // Free, no credits left, AI down...: the app reads it later
     const items: Item[] = Array.isArray(data.items) && data.items.length ? data.items : [data];
     if (!items.some((i) => Number(i.amount) > 0)) return { kind: "none" };
@@ -133,6 +136,7 @@ serve(async (req) => {
   const work = async (): Promise<{ msg: string; pushMsg: string; url: string }> => {
     const read = await readWithAi(db, uid, row.id as string, text, image);
     if (read.kind === "none") { await db.from("finance_captures").delete().eq("id", row.id); return { msg: L.noTx, pushMsg: L.noTx, url: "/" }; }
+    if (read.kind === "paper") { await db.from("finance_captures").delete().eq("id", row.id); return { msg: L.paper, pushMsg: L.paper, url: "/" }; }
     if (read.kind === "later") return { msg: L.later, pushMsg: L.laterTap, url: "/?snap=1" };
     const ok = read.items.filter((i) => Number(i.amount) > 0);
     await db.from("finance_captures").update({ items: read.data, amount: ok.length ? Number(ok[0].amount) : null }).eq("id", row.id);

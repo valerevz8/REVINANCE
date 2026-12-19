@@ -15,6 +15,7 @@
 // Dates: the default date is the CLIENT's local calendar day (body.today, validated), never the UTC server day.
 // Travel mode (v26): body.hintCurrency / hintCountry = the currency of the country the user is in; it becomes the default currency and
 // resolves ambiguous symbols ($ family, yen/yuan) to that currency.
+// v39: body.snap (Revi Snap screenshots): a photo of a paper receipt is refused with error snap_paper (not charged).
 // Requires secret: GEMINI_API_KEY
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { withCredits } from "./credits.ts";
@@ -81,6 +82,7 @@ function callGeminiHedged(url: string, body: unknown, apiKey: string, hedgeMs: n
   });
 }
 
+const SNAP_PAPER_LINE = `\nAlso give every item a boolean "paper": true when the image is a PHOTO of a printed PAPER receipt or bill (thermal paper, a physical bill photographed with a camera, possibly shown inside a photo viewer); false for a phone notification, a banking / e-wallet / shopping / ride-hailing app screen, an e-commerce order page or any digital receipt rendered on screen.`;
 const DOLLAR_FAMILY = new Set(["USD", "HKD", "SGD", "AUD", "NZD", "TWD", "CAD"]);
 const YEN_FAMILY = new Set(["JPY", "CNY"]);
 
@@ -88,7 +90,7 @@ serve(withCredits("scan", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const t0 = Date.now();
-    const { text, image, mediaType, images, defaultCurrency, hintCurrency, hintCountry, holderName, today: clientToday } = await req.json();
+    const { text, image, mediaType, images, defaultCurrency, hintCurrency, hintCountry, holderName, today: clientToday, snap } = await req.json();
     const hasText = text && typeof text === "string" && text.trim().length >= 5;
     // Photos: new `images: [{data, mediaType}]` (max MAX_IMAGES) or the legacy single `image` + `mediaType`.
     const photos: { data: string; mediaType: string }[] = [];
@@ -110,6 +112,9 @@ serve(withCredits("scan", async (req) => {
     const holder = cleanHolder(holderName);
     const today = resolveToday(clientToday);
     const nImages = photos.length;
+    // Revi Snap (a screenshot sent from the iPhone Shortcut): a photo of a PAPER receipt shown on screen is too small/blurry to read
+    // reliably (656.100 read as USD 666.1), so it is refused (not charged) and the user is pointed to Scan Struk.
+    const snapPaper = snap === true && nImages > 0;
     const parts: any[] = [];
     photos.forEach((p, i) => {
       if (nImages > 1) parts.push({ text: `Photo ${i + 1} of ${nImages}:` });
@@ -118,7 +123,7 @@ serve(withCredits("scan", async (req) => {
     parts.push({ text: hasText ? text : nImages > 1 ? "Extract every receipt/transaction shown in these photos." : "Extract the transaction details from this screenshot." });
 
     const requestBody = {
-      systemInstruction: { parts: [{ text: buildSystemPrompt(today, defCcy, nImages, holder) + hintLine }] },
+      systemInstruction: { parts: [{ text: buildSystemPrompt(today, defCcy, nImages, holder) + hintLine + (snapPaper ? SNAP_PAPER_LINE : "") }] },
       contents: [{ parts }],
       generationConfig: {
         maxOutputTokens: nImages > 0 ? 3500 : 1200,
@@ -148,6 +153,10 @@ serve(withCredits("scan", async (req) => {
       return json({ error: "parse_failed" });
     }
     if (parsed && parsed.error) return json(parsed);
+    if (snapPaper) {
+      const raw = Array.isArray(parsed?.items) ? parsed.items : parsed ? [parsed] : [];
+      if (raw.length > 0 && raw.every((it: any) => it && it.paper === true)) return json({ error: "snap_paper" });
+    }
     let items = normalizeScanItems(parsed, { today, defCcy, text: hasText ? text : "", hasImage: nImages > 0, nImages, holder });
     if (items.length === 0) return json({ error: "not_a_transaction" });
     // Travel mode: ambiguous symbols resolve to the travel currency (amounts are never converted).
