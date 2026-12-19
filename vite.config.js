@@ -10,9 +10,9 @@ export default defineConfig({
       workbox: {
         importScripts: ['push-handler.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // the main bundle passed the 2 MiB default
-        globIgnores: ['**/pdf.worker*', '**/xlsx-*.js', '**/pdf-*.js'], // statement-import libraries load on demand, not precached
+        globIgnores: ['**/pdf.worker*', '**/xlsx-*.js', '**/pdf-*.js', '**/jspdf*', '**/index.es-*.js', '**/og-image.png'], // on-demand libraries (statement import, PDF report) and the link-preview image are not precached: a smaller first install, so notifications are ready sooner
       },
-      includeAssets: ['apple-touch-icon.png', 'og-image.png', 'favicon.ico', 'favicon-32.png', 'favicon-64.png', 'rv-logo-horizontal.png', 'revi/*.webp'],
+      includeAssets: ['apple-touch-icon.png', 'favicon.ico', 'favicon-32.png', 'favicon-64.png', 'rv-logo-horizontal.png', 'revi/*.webp'],
       manifest: {
         name: 'REVINANCE',
         short_name: 'REVINANCE',

@@ -10339,7 +10339,7 @@ const RM_STR = {
     enable: 'Aktifkan', test: 'Kirim tes', testSent: 'Tes terkirim. Cek notifikasi di HP kamu.', testFail: 'Tes gagal terkirim. Coba aktifkan ulang notifikasi di perangkat ini.',
     save: 'Simpan', cancel: 'Batal', saved: 'Tersimpan.', enabledMsg: 'Notifikasi aktif di perangkat ini dan pengaturan tersimpan. Tekan "Kirim tes" untuk mencoba.', saveFail: 'Gagal menyimpan. Coba lagi.', loadFail: 'Pengaturan pengingat belum berhasil dimuat. Tutup lalu buka lagi saat koneksi stabil.', pickOffset: 'Pilih minimal satu waktu pengingat.',
     unsupported: 'Browser ini belum mendukung notifikasi push.', iosHint: 'Di iPhone, buka lewat Safari lalu tap Bagikan > Tambahkan ke Layar Utama, buka app dari ikon itu, baru aktifkan notifikasi.',
-    denied: 'Izin notifikasi ditolak. Aktifkan lewat Pengaturan perangkat untuk app ini.', swFail: 'Layanan notifikasi belum siap. Tutup lalu buka ulang app, lalu coba lagi.',
+    denied: 'Izin notifikasi ditolak. Aktifkan lewat Pengaturan perangkat untuk app ini.', swFail: 'Notifikasi belum siap karena koneksi lambat. Tunggu sebentar lalu tekan Aktifkan lagi.', swPreparing: 'Menyiapkan notifikasi... Pertama kali dari Home Screen bisa butuh beberapa detik.',
     help: 'Pengingat dikirim sekali per tagihan/piutang pada jam yang kamu pilih.', tzNote: 'Zona waktu',
     recap: 'Rekap mingguan', recapHelp: 'Tiap hari Minggu pada jam pilihanmu, kamu dapat ringkasan pengeluaran minggu itu. Dikirim hanya kalau ada catatan di minggu tersebut.', recapTime: 'Jam rekap mingguan',
     habit: 'Pengingat harian', habitHelp: 'Dapat pengingat tiap hari pada jam pilihanmu kalau kamu belum mencatat pemasukan/pengeluaran. Kalau sudah ada catatan hari itu, pengingat tidak dikirim. Bersifat opsional.', habitTime: 'Jam pengingat harian', habitNeedDevice: 'Aktifkan notifikasi di perangkat ini supaya pengingat bisa masuk.',
@@ -10350,7 +10350,7 @@ const RM_STR = {
     enable: 'Enable', test: 'Send test', testSent: 'Test sent. Check your phone for the notification.', testFail: 'The test could not be delivered. Try enabling notifications on this device again.',
     save: 'Save', cancel: 'Cancel', saved: 'Saved.', enabledMsg: 'Notifications are on for this device and your settings are saved. Tap "Send test" to try it.', saveFail: 'Could not save. Please try again.', loadFail: 'Reminder settings could not be loaded. Close and reopen when your connection is stable.', pickOffset: 'Pick at least one reminder time.',
     unsupported: 'This browser does not support push notifications yet.', iosHint: 'On iPhone, open the app in Safari, tap Share > Add to Home Screen, open it from that icon, then enable notifications.',
-    denied: 'Notification permission was denied. Enable it in the device settings for this app.', swFail: 'The notification service is not ready. Close and reopen the app, then try again.',
+    denied: 'Notification permission was denied. Enable it in the device settings for this app.', swFail: 'Notifications are not ready yet because the connection is slow. Wait a moment, then tap Enable again.', swPreparing: 'Getting notifications ready... The first time from the Home Screen can take a few seconds.',
     help: 'A reminder is sent once per bill/receivable at the time you choose.', tzNote: 'Time zone',
     recap: 'Weekly recap', recapHelp: 'Every Sunday at your chosen time you get a summary of that week\'s spending. Sent only if you logged something that week.', recapTime: 'Weekly recap time',
     habit: 'Daily reminder', habitHelp: 'Get a reminder every day at your chosen time if you have not logged any income/expense yet. If you already logged something that day, nothing is sent. Completely optional.', habitTime: 'Daily reminder time', habitNeedDevice: 'Turn on notifications on this device so the reminder can reach you.',
@@ -10427,10 +10427,14 @@ function RemindersModal({ t, lang, userId, appTz, onClose }) {
       step = 'service-worker';
       let reg;
       try {
-        // The app's PWA service worker is already registered by vite-plugin-pwa; only register if it somehow is not.
+        // The app's PWA service worker is registered by vite-plugin-pwa on load; register it here if that has not happened yet.
+        // First open from the Home Screen: iOS gives the installed app its own storage, so the worker installs from scratch
+        // (downloads the app for offline use) before push can be used. Wait for that instead of failing after a few seconds.
         reg = await navigator.serviceWorker.getRegistration();
-        if (!reg) { await navigator.serviceWorker.register('/sw.js'); }
-        reg = await rmTimeout(navigator.serviceWorker.ready, 8000, 'service-worker');
+        if (!reg) { await navigator.serviceWorker.register('/sw.js', { scope: '/' }); }
+        if (!(reg && reg.active)) setMsg({ text: S.swPreparing, bad: false });
+        reg = await rmTimeout(navigator.serviceWorker.ready, 60000, 'service-worker');
+        setMsg({ text: '', bad: false });
       } catch (e) { console.error('sw register failed:', e); setMsg({ text: `${S.swFail} (${step})`, bad: true }); if (o.habit) setHabit(false); if (o.recap) setRecap(false); setBusy(false); return; }
       step = 'langganan';
       let sub = await rmTimeout(reg.pushManager.getSubscription(), 5000, 'langganan');
