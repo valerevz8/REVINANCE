@@ -46,3 +46,9 @@ q(free.el, 'capture-card').click(); await tick(100);
 free.el.querySelector('[data-testid="capture-process"]').click(); await tick(150);
 eq('free: Proses opens the Pro popup, nothing is read', [!!document.querySelector('[data-testid="pro-lock-modal-Capture"]'), FAKE.DB.tables.finance_captures.length], [true, 1]);
 free.root.unmount();
+
+// --- Revi Snap push tapped: the app opens with ?snap=1 and shows the inbox right away (the param is then removed)
+try { window.history.replaceState({}, '', '/?snap=1'); } catch (e) { /* ignore */ }
+const pushed = await mount({ ...seed, finance_captures: [{ id: 'c8', user_id: U, created_at: '2026-12-17T05:00:00Z', text: 'x', amount: 28000, source: 'shortcut', items: { items: [{ type: 'expense', amount: 28000, currency: 'IDR', note: 'Paket Geprek Hemat' }] } }] }, null, { subInfo: { status: 'active' } }); await tick(400);
+eq('push tap opens the Revi Snap inbox', [pushed.el.querySelectorAll('[data-testid="capture-item"]').length, window.location.search], [1, '']);
+pushed.root.unmount();

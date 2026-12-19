@@ -3148,6 +3148,15 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     const onVis = () => { if (document.visibilityState === 'visible') loadCaptures(); };
     document.addEventListener('visibilitychange', onVis); return () => document.removeEventListener('visibilitychange', onVis);
   }, [loaded, loadCaptures]);
+  // Revi Snap push tapped (?snap=1 on launch, or a message from the service worker while the app is open): open the inbox.
+  useEffect(() => {
+    if (!loaded) return undefined;
+    const openSnap = () => { loadCaptures().then(() => setShowCaptures(true)); };
+    try { const u = new URL(window.location.href); if (u.searchParams.get('snap')) { u.searchParams.delete('snap'); window.history.replaceState({}, '', u.pathname + (u.search || '') + u.hash); openSnap(); } } catch (e) { /* ignore */ }
+    const onMsg = (e) => { const d = e && e.data; if (d && d.type === 'rv-open' && typeof d.url === 'string' && /[?&]snap=1/.test(d.url)) openSnap(); };
+    try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', onMsg); } catch (e) { /* ignore */ }
+    return () => { try { navigator.serviceWorker && navigator.serviceWorker.removeEventListener('message', onMsg); } catch (e) { /* ignore */ } };
+  }, [loaded, loadCaptures]);
   const dropCapture = (id) => { setCaptures((c) => c.filter((x) => x.id !== id)); supabase.from('finance_captures').delete().eq('id', id).then(() => {}, () => {}); };
   const raporData = useMemo(() => (raporMonth ? computeRapor(transactions, raporMonth, todayISO()) : null), [raporMonth, transactions]); // eslint-disable-line react-hooks/exhaustive-deps
   const [raporSeen, setRaporSeen] = useState(() => { try { return localStorage.getItem(`rv_rapor_seen_${userId}`) || ''; } catch { return ''; } });
@@ -11019,7 +11028,7 @@ function DataSafetyModal({ lang, onClose, onOpenPolicy }) {
    The app lists waiting captures on Home; "Proses" runs the normal notification scan on the text, so the user confirms it in the
    usual form. Android has no equivalent yet (would need a native app with notification access). */
 const CAPTURE_URL = 'https://pyowgrssllabamqnkleo.supabase.co/functions/v1/capture'; // + ?k=<key>: the personal link pasted into Revi Snap on install
-const SHORTCUT_LINK = 'https://www.icloud.com/shortcuts/b9f8ae3614264087aeb7eb7d501524ba'; // shared "Revi Snap": on its first run it saves the personal link from the clipboard to Shortcuts/revi-link.txt
+const SHORTCUT_LINK = 'https://www.icloud.com/shortcuts/9c5ff27ae9db4c1d824485b19345ea10'; // shared "Revi Snap": on its first run it saves the personal link from the clipboard to Shortcuts/revi-link.txt
 const CAPTURE_STR = {
   id: { row: 'Catat dari notifikasi (iPhone)', title: 'Catat dari notifikasi', intro: 'Ada notifikasi BCA, Gojek, GoPay atau lainnya? Ketuk 2x bagian belakang iPhone. Revi membaca layar dan menyimpannya ke antrian, lalu kamu tinggal konfirmasi di Revinance.',
     steps: 'Cara pasang (sekali saja)', stepList: ['Ketuk "Buat link pribadi".', 'Ketuk "Salin & pasang Revi Snap", lalu "Add Shortcut".', 'Buka app Shortcuts, ketuk Revi Snap sekali. Kalau ditanya izin, pilih "Allow". Muncul "✓ Revi Snap tersambung".', 'Buka Settings iPhone → Accessibility → Touch → Back Tap → Double Tap, lalu pilih "Revi Snap".', 'Saat notifikasi transaksi muncul, ketuk 2x belakang iPhone, lalu konfirmasi di Revinance.'],
