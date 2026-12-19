@@ -15,6 +15,7 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { withCredits } from "./credits.ts";
+import { geminiPost, geminiConfigured } from "./gemini.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,7 +26,7 @@ const GEMINI_MODEL = "gemini-3.5-flash-lite";
 // Second model for the hedge / first retry. Observed 2026-10-29 00:40 WIB: lite took 11-14 s while gemini-3.5-flash answered in 2-3 s;
 // the two models also have separate rate-limit buckets, so a 429 on one is not a 429 on the other.
 const GEMINI_FALLBACK = "gemini-3.5-flash";
-const GEMINI_HEDGE_MS = 1400;
+const GEMINI_HEDGE_MS = 3000; // was 1400: fired on many normal calls (2nd paid call on a pricier model); still rescues real stalls
 // Per-attempt hard timeout. Was 4500: during a Gemini slow spell (2026-10-21 ~02:40 WIB) every attempt exceeded it and ALL were
 // aborted, so 11 voice requests failed. A normal call answers in ~1-3 s and the hedge still fires at GEMINI_HEDGE_MS, so a larger
 // ceiling only matters when Gemini is slow: the request now gets time to finish instead of being killed.
@@ -191,7 +192,7 @@ const CATEGORY_KEYWORD_RULES = `Category keyword rules (apply these FIRST, they 
 // so one stuck Gemini call can no longer set the latency (previously unbounded: observed 16-80 s outliers).
 // 503/429/network errors/timeouts are retried. The first successful response wins and the others are aborted.
 // The winning Response body is returned unread; its timer stays armed so a stalled body read is also bounded.
-function callGeminiHedged(url: string, body: unknown, apiKey: string): Promise<{ resp: Response | null; errText: string }> {
+function callGeminiHedged(url: string, body: unknown): Promise<{ resp: Response | null; errText: string }> {
   const payload = JSON.stringify(body);
   const ctrls: AbortController[] = [];
   const timers: ReturnType<typeof setTimeout>[] = [];
@@ -212,12 +213,7 @@ function callGeminiHedged(url: string, body: unknown, apiKey: string): Promise<{
       const tm = setTimeout(() => { try { c.abort(); } catch { /* ignore */ } }, ATTEMPT_TIMEOUT_MS);
       timers.push(tm);
       const attemptUrl = started % 2 === 0 ? url.replace(GEMINI_MODEL, GEMINI_FALLBACK) : url;
-      fetch(attemptUrl, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-        body: payload,
-        signal: c.signal,
-      }).then(async (resp) => {
+      geminiPost(attemptUrl, payload, c.signal).then(async (resp) => {
         pending--;
         if (done) return;
         if (resp.ok) {
@@ -257,8 +253,7 @@ serve(withCredits("voice", async (req) => {
       });
     }
 
-    const apiKey = Deno.env.get("GEMINI_API_KEY");
-    if (!apiKey) {
+    if (!geminiConfigured()) {
       return new Response(JSON.stringify({ error: "server_not_configured" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -328,7 +323,6 @@ If the transcript does not describe any financial transaction at all, return exa
     const { resp, errText } = await callGeminiHedged(
       `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
       requestBody,
-      apiKey,
     );
 
     if (!resp || !resp.ok) {

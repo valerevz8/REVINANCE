@@ -19,6 +19,7 @@
 // Requires secret: GEMINI_API_KEY
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { withCredits } from "./credits.ts";
+import { geminiPost, geminiConfigured } from "./gemini.ts";
 import { MAX_IMAGES, cleanHolder, buildSystemPrompt, buildScanResponse, buildHeaderPrompt, mergeHeaderPass, needsHeaderPass, normCcy, normalizeScanItems, resolveToday } from "./scan_logic.ts";
 
 const corsHeaders = {
@@ -31,7 +32,7 @@ const GEMINI_FALLBACK = "gemini-3.5-flash";
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 // Up to 3 attempts plus one hedge after hedgeMs; each attempt aborted after timeoutMs. First success wins, others are aborted.
-function callGeminiHedged(url: string, body: unknown, apiKey: string, hedgeMs: number, timeoutMs: number): Promise<{ resp: Response | null; errText: string }> {
+function callGeminiHedged(url: string, body: unknown, hedgeMs: number, timeoutMs: number): Promise<{ resp: Response | null; errText: string }> {
   const payload = JSON.stringify(body);
   const ctrls: AbortController[] = [];
   const timers: ReturnType<typeof setTimeout>[] = [];
@@ -52,7 +53,7 @@ function callGeminiHedged(url: string, body: unknown, apiKey: string, hedgeMs: n
       const tm = setTimeout(() => { try { c.abort(); } catch { /* ignore */ } }, timeoutMs);
       timers.push(tm);
       const attemptUrl = started % 2 === 0 ? url.replace(GEMINI_MODEL, GEMINI_FALLBACK) : url; // attempts 1,3 = lite; attempt 2 (hedge / first retry) = fallback model
-      fetch(attemptUrl, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": apiKey }, body: payload, signal: c.signal })
+      geminiPost(attemptUrl, payload, c.signal)
         .then(async (resp) => {
           pending--;
           if (done) return;
@@ -100,8 +101,7 @@ serve(withCredits("scan", async (req) => {
     if (photos.length > MAX_IMAGES) return json({ error: "too_many_images", max: MAX_IMAGES }, 400);
     if (!hasText && photos.length === 0) return json({ error: "missing_input" }, 400);
 
-    const apiKey = Deno.env.get("GEMINI_API_KEY");
-    if (!apiKey) return json({ error: "server_not_configured" }, 500);
+    if (!geminiConfigured()) return json({ error: "server_not_configured" }, 500);
 
     const hint = normCcy(hintCurrency);
     const defCcy = hint || normCcy(defaultCurrency) || "IDR";
@@ -133,11 +133,14 @@ serve(withCredits("scan", async (req) => {
     };
     // Observed 2026-11-20: scans took 8-30 s, almost all of it Gemini tail latency on the first model. Hedge earlier on the second
     // model and cut per-attempt timeouts so one stuck call is replaced quickly. Several photos legitimately need more time.
-    const hedgeMs = nImages > 1 ? Math.min(9000, 3000 + nImages * 600) : nImages === 1 ? 1800 : 1000;
+    // Hedge = a second call on the pricier fallback model when the first is slow. Measured 2026-12-19: text 0.6-1.5 s, one image
+    // 1.5-2.6 s, so the old 1.0 s / 1.8 s thresholds fired on most normal scans (paying twice, the 2nd on a ~5x pricier model).
+    // Now it only fires when the first call is genuinely stuck (the 8-30 s stalls it was made for); normal scans are not slower.
+    const hedgeMs = nImages > 1 ? Math.min(9000, 3000 + nImages * 600) : nImages === 1 ? 4000 : 2500;
     const timeoutMs = nImages > 1 ? Math.min(40000, 12000 + nImages * 3000) : nImages === 1 ? 9000 : 6000;
     const { resp, errText } = await callGeminiHedged(
       `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-      requestBody, apiKey, hedgeMs, timeoutMs,
+      requestBody, hedgeMs, timeoutMs,
     );
     const t1 = Date.now();
     if (!resp || !resp.ok) {
@@ -176,7 +179,7 @@ serve(withCredits("scan", async (req) => {
           `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
           { systemInstruction: { parts: [{ text: buildHeaderPrompt(today, nImages) }] }, contents: [{ parts: hp }],
             generationConfig: { maxOutputTokens: 600, responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "minimal" } } },
-          apiKey, 2000, nImages > 1 ? Math.min(20000, 6000 + nImages * 1500) : 6000,
+          2000, nImages > 1 ? Math.min(20000, 6000 + nImages * 1500) : 6000,
         );
         if (r2.resp && r2.resp.ok) {
           const d2 = await r2.resp.json();
