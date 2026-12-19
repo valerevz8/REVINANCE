@@ -498,6 +498,7 @@ const EXPENSE_CATS = ['food', 'hangout', 'rent', 'transport', 'entertainment', '
 // Friend-trial link: https://app.revinance.app/?trial=REV-XXXXXX. The code is kept in localStorage (OAuth/email sign-up
 // redirects drop the query string) and claimed server-side by rv_claim_trial right after the user is signed in.
 const TRIAL_KEY = 'rv_trial_code';
+const SPLIT_ADD_KEY = 'rv_split_add'; // { id, to, at }: a friend's split bill share to log once they are signed in
 const PLAN_KEY = 'rv_plan_intent';
 try {
   if (typeof window !== 'undefined') {
@@ -511,6 +512,11 @@ try {
         if (u.searchParams.has('pay')) { ['pay', 'order', 'order_id', 'status_code', 'transaction_status'].forEach((k) => u.searchParams.delete(k)); window.history.replaceState({}, '', (/^\/auth\/?$/.test(u.pathname) ? '/' : u.pathname) + (u.search || '') + u.hash); }
       }
       if (u.searchParams.has('plan') || u.searchParams.has('period') || u.searchParams.has('billing')) { u.searchParams.delete('plan'); u.searchParams.delete('period'); u.searchParams.delete('billing'); window.history.replaceState({}, '', (/^\/auth\/?$/.test(u.pathname) ? '/' : u.pathname) + (u.search || '') + u.hash); } // /auth?plan=… is just an entry URL: same app, clean address
+    }
+    { // split bill page "Catat bagianmu": ?split_add=<id>&to=<name> -> remembered across login, then the add form opens once
+      const sa = (u.searchParams.get('split_add') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 8);
+      if (sa.length === 8) { try { localStorage.setItem(SPLIT_ADD_KEY, JSON.stringify({ id: sa, to: (u.searchParams.get('to') || '').slice(0, 40), at: Date.now() })); } catch (e) { /* ignore */ } }
+      if (u.searchParams.has('split_add')) { u.searchParams.delete('split_add'); u.searchParams.delete('to'); window.history.replaceState({}, '', u.pathname + (u.search || '') + u.hash); }
     }
     const c = u.searchParams.get('trial');
     if (c) {
@@ -3149,6 +3155,23 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     const onVis = () => { if (document.visibilityState === 'visible') loadCaptures(); };
     document.addEventListener('visibilitychange', onVis); return () => document.removeEventListener('visibilitychange', onVis);
   }, [loaded, loadCaptures]);
+  // Split bill share "Catat bagianmu" (remembered across login): open the add form with the friend's share filled in, once.
+  useEffect(() => {
+    if (!loaded) return;
+    let p = null; try { p = JSON.parse(localStorage.getItem(SPLIT_ADD_KEY) || 'null'); localStorage.removeItem(SPLIT_ADD_KEY); } catch (e) { p = null; }
+    if (!p || !p.id || Date.now() - Number(p.at || 0) > 86400000) return;
+    supabase.rpc('rv_split_get', { p_id: p.id }).then(({ data: code }) => {
+      const d = typeof code === 'string' ? decodeSplit(code) : null;
+      const who = d && d.people.find((x) => x.name.trim().toLowerCase() === String(p.to || '').trim().toLowerCase());
+      if (!d || !who || !(who.amount > 0)) return;
+      const doneKey = `rv_split_added_${userId}_${p.id}_${who.name.toLowerCase()}`;
+      try { if (localStorage.getItem(doneKey)) { flashTxToast(true, lang === 'id' ? 'Bagian split bill ini sudah kamu catat.' : 'You already logged this split bill share.'); return; } } catch (e) { /* ignore */ }
+      const date = d.receiptDate || d.date || todayISO();
+      const note = (`Split bill ${d.merchant || (d.by ? (lang === 'id' ? `dari ${d.by}` : `from ${d.by}`) : '')}`).trim().slice(0, 40);
+      const item = { type: 'expense', amount: roundCcy(who.amount, d.currency), currency: d.currency, category: 'food', note, date, dateRead: true, kind: 'receipt', image: 1 };
+      setCaptureRun({ id: `split:${p.id}`, kind: 'split', doneKey, text: note, created_at: `${date}T12:00:00`, items: { ...item, items: [item], count: 1 } });
+    }, () => {});
+  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   // Revi Snap push tapped (?snap=1 on launch, or a message from the service worker while the app is open): open the inbox.
   useEffect(() => {
     if (!loaded) return undefined;
@@ -4478,7 +4501,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       )}
       {showCaptures && captures.length > 0 && <CaptureInbox lang={lang} items={captures} onClose={() => setShowCaptures(false)} onRemove={dropCapture} onProcess={(c) => { setShowCaptures(false); if (!isPro) { openProLock('Capture'); return; } setCaptureRun(c); }} />}
       {captureRun && (
-        <QuickAddModal t={t} lang={lang} userId={userId} accounts={accounts} debts={debts} existingTx={transactionsRaw} initialText={captureRun.text} initialData={(captureRead(captureRun) || {}).data} captureDate={toLocalISO(nowInTz(new Date(captureRun.created_at)))} onConsumed={() => dropCapture(captureRun.id)} onClose={() => setCaptureRun(null)}
+        <QuickAddModal t={t} lang={lang} userId={userId} accounts={accounts} debts={debts} existingTx={transactionsRaw} initialText={captureRun.text} initialData={(captureRead(captureRun) || {}).data} captureDate={toLocalISO(nowInTz(new Date(captureRun.created_at)))} onConsumed={() => { if (captureRun.kind === 'split') { try { localStorage.setItem(captureRun.doneKey, '1'); } catch (e) { /* ignore */ } } else dropCapture(captureRun.id); }} onClose={() => setCaptureRun(null)}
           onSaveAll={async (items) => { const failed = []; for (let i = 0; i < items.length; i++) { const r = await saveScanItem(items[i]); if (r && r.error) failed.push(i); } if (failed.length === 0) setCaptureRun(null); if (failed.length) flashTxToast(false, t.txToastFail); else flashTxToast(true, items.length > 1 ? t.txToastOkN.replace('{n}', items.length) : t.txToastOk); return failed; }}
           onParsed={(prefill) => { setEditingTx(withTrip(prefill)); setCaptureRun(null); setShowTxModal(true); }} />
       )}
@@ -11258,10 +11281,10 @@ function RaporHomeCard({ lang, monthKey, onOpen, onDismiss }) {
 const SPLITVIEW_STR = {
   id: { yourOrder: 'Pesananmu', subYou: 'Subtotal item kamu', billSub: 'Subtotal bon', billTotal: 'Total bon (+ pajak/service)', mult: 'Pengali', how: 'Cara hitungnya', howLine: (a, x, b) => `${a} × ${x} = ${b}`, howWhy: (t, s, x) => `Pengali ${x} = total bon ${t} ÷ subtotal bon ${s}. Pajak dan service dibagi sesuai porsi pesanan masing-masing.`, allItems: 'Semua item di bon', you: 'kamu', perHead: (p, n) => `${p} ÷ ${n}`, check: 'Cek: jumlah semua bagian = total bon',
     from: (n) => (n ? `Split bill dari ${n}` : 'Split bill'), yours: 'Bagianmu', items: 'Yang kamu pesan', shared: (n) => `dibagi ${n}`, all: 'Rincian semua orang', total: 'Total tagihan',
-    invalid: 'Link split bill ini tidak bisa dibuka. Minta link baru ke temanmu.', cta: 'Catat keuanganmu juga di Revinance', ctaSub: 'Gratis. Scan struk, split bill, dan rekap mingguan otomatis.', open: 'Coba Revinance' },
+    invalid: 'Link split bill ini tidak bisa dibuka. Minta link baru ke temanmu.', cta: 'Catat keuanganmu juga di Revinance', ctaSub: 'Gratis. Scan struk, split bill, dan rekap mingguan otomatis.', open: 'Coba Revinance', addMine: (a) => `Catat bagianku ${a} ke Revinance`, haveAcct: 'Sudah punya Revinance? Catat bagianmu', addNote: 'Revinance terbuka dengan bagianmu sudah terisi. Tinggal pilih akunnya.' },
   en: { yourOrder: 'Your order', subYou: 'Your items subtotal', billSub: 'Receipt subtotal', billTotal: 'Receipt total (+ tax/service)', mult: 'Multiplier', how: 'How it adds up', howLine: (a, x, b) => `${a} × ${x} = ${b}`, howWhy: (t, s, x) => `Multiplier ${x} = receipt total ${t} ÷ receipt subtotal ${s}. Tax and service are shared in proportion to what each person ordered.`, allItems: 'Everything on the receipt', you: 'you', perHead: (p, n) => `${p} ÷ ${n}`, check: 'Check: all shares add up to the receipt total',
     from: (n) => (n ? `Split bill from ${n}` : 'Split bill'), yours: 'Your share', items: 'What you had', shared: (n) => `split ${n} ways`, all: 'Everyone\'s share', total: 'Bill total',
-    invalid: 'This split bill link cannot be opened. Ask your friend for a new one.', cta: 'Track your money with Revinance too', ctaSub: 'Free. Receipt scan, split bill and an automatic weekly recap.', open: 'Try Revinance' },
+    invalid: 'This split bill link cannot be opened. Ask your friend for a new one.', cta: 'Track your money with Revinance too', ctaSub: 'Free. Receipt scan, split bill and an automatic weekly recap.', open: 'Try Revinance', addMine: (a) => `Add my share ${a} to Revinance`, haveAcct: 'Already on Revinance? Add your share', addNote: 'Opens Revinance with your share filled in. You just pick the account.' },
 };
 const SPLIT_PAGE_VARIANT = 'receipt'; // 'classic' | 'receipt' | 'gold' (receipt chosen; the others stay available)
 const SPLIT_DETAIL = 'a'; // detail layout of the receipt page: 'a' struk detail | 'b' cara hitung | 'c' bon lengkap
@@ -11274,9 +11297,9 @@ function SplitShortPage({ id, to }) {
     return () => { alive = false; };
   }, [id]);
   if (state.loading) return <div className="fc-app" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }} data-testid="split-loading"><RvLoader size={28} /></div>;
-  return <SplitSharePage data={state.code ? decodeSplit(state.code) : null} to={to} />;
+  return <SplitSharePage data={state.code ? decodeSplit(state.code) : null} to={to} shortId={id} />;
 }
-function SplitSharePage({ data, to, variant = SPLIT_PAGE_VARIANT, detail = SPLIT_DETAIL }) {
+function SplitSharePage({ data, to, shortId = '', variant = SPLIT_PAGE_VARIANT, detail = SPLIT_DETAIL }) {
   const lang = data && data.lang === 'en' ? 'en' : 'id'; // the sender's language (the friends are theirs)
   const S = SPLITVIEW_STR[lang];
   // The friend's own phone setting decides light/dark (no toggle on the page).
@@ -11295,10 +11318,18 @@ function SplitSharePage({ data, to, variant = SPLIT_PAGE_VARIANT, detail = SPLIT
     <>{data && data.people.map((p, i) => <div key={i} className={`fc-split-row ${me && p === me ? 'fc-splitv-hl' : ''}`}><span>{p.name}</span><span>{m(p.amount)}</span></div>)}
       {data && <div className="fc-split-final-row"><span>{S.total}</span><span data-testid="split-total">{m(data.total)}</span></div>}</>
   );
+  // A friend who already uses Revinance logs their share in one tap (signed in here) or after signing in (remembered across login).
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => { let alive = true; try { supabase.auth.getSession().then(({ data: d }) => { if (alive) setSignedIn(!!(d && d.session)); }, () => {}); } catch (e) { /* ignore */ } return () => { alive = false; }; }, []);
+  const addHref = shortId && me ? `/?split_add=${shortId}&to=${encodeURIComponent(me.name)}` : '';
+  const addBtn = addHref ? <a className={signedIn ? 'fc-btn-primary' : 'fc-btn-ghost'} href={addHref} data-testid="split-add-mine" style={{ justifyContent: 'center', textDecoration: 'none', marginTop: 10 }}>{signedIn ? S.addMine(m(me.amount)) : S.haveAcct}</a> : null;
   const cta = (
     <div className="fc-card fc-splitv-cta">
-      <b>{S.cta}</b><span>{S.ctaSub}</span>
-      <a className="fc-btn-primary" href="/" style={{ justifyContent: 'center', textDecoration: 'none', marginTop: 10 }}>{S.open}</a>
+      {signedIn && addBtn ? (<>{addBtn}<span style={{ marginTop: 8 }}>{S.addNote}</span></>) : (<>
+        <b>{S.cta}</b><span>{S.ctaSub}</span>
+        <a className="fc-btn-primary" href="/" style={{ justifyContent: 'center', textDecoration: 'none', marginTop: 10 }}>{S.open}</a>
+        {addBtn}
+      </>)}
     </div>
   );
   let body = null;

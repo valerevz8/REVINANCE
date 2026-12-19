@@ -52,3 +52,15 @@ try { window.history.replaceState({}, '', '/?snap=1'); } catch (e) { /* ignore *
 const pushed = await mount({ ...seed, finance_captures: [{ id: 'c8', user_id: U, created_at: '2026-12-17T05:00:00Z', text: 'x', amount: 28000, source: 'shortcut', items: { items: [{ type: 'expense', amount: 28000, currency: 'IDR', note: 'Paket Geprek Hemat' }] } }] }, null, { subInfo: { status: 'active' } }); await tick(400);
 eq('push tap opens the Revi Snap inbox', [pushed.el.querySelectorAll('[data-testid="capture-item"]').length, window.location.search], [1, '']);
 pushed.root.unmount();
+
+// --- split bill share "Catat bagianmu": remembered link -> add form opens with the friend's share, no AI call, logged once
+{
+  const { encodeSplit } = await import('../../src/lib/splitlink.js');
+  const code = encodeSplit({ lang: 'id', by: 'Vaza', date: '2026-12-18', currency: 'IDR', total: 747900, subtotal: 647500, merchant: 'TULUM JAKARTA', receiptDate: '2026-11-28', people: [{ name: 'Vaza', amount: 436034, subtotal: 377500 }, { name: 'Desi', amount: 311866, subtotal: 270000 }], items: [] });
+  localStorage.setItem('rv_split_add', JSON.stringify({ id: 'Ab3dE9xQ', to: 'desi', at: Date.now() }));
+  sent = null;
+  const sm = await mount({ ...seed, finance_captures: [], split_links: [{ id: 'Ab3dE9xQ', code }] }, null, { subInfo: { status: 'trial', trial_ends_at: '2027-01-30T00:00:00Z' } }); await tick(500);
+  const amt2 = sm.el.querySelector('.fc-modal input[inputmode="decimal"], .fc-modal input[inputmode="numeric"]');
+  eq('split share opens the add form with my share, no AI read, key consumed', [!!amt2 && /311/.test(amt2.value), sent, localStorage.getItem('rv_split_add')], [true, null, null]);
+  sm.root.unmount();
+}
