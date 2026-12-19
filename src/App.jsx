@@ -1721,6 +1721,8 @@ function FundsWarn({ lang, chk, hasAmount }) {
   return null;
 }
 const fmtAcc = (a) => fmtMoney(a.nativeBalance != null ? a.nativeBalance : a.balance, a.currency || 'IDR');
+// Every account picker shows what is left in it: "BCA · Rp1.275.550" (in the account's own currency).
+const accOptLabel = (a) => `${a.name} · ${fmtAcc(a)}`;
 function mapDebtRow(row) {
   return {
     id: row.id, name: row.name, total: Number(row.total), remaining: Number(row.remaining),
@@ -2012,16 +2014,15 @@ async function resizeImageFile(file, maxDim = IMG_MAX_DIM, quality = IMG_QUALITY
       return out;
     } catch (e) { /* fall through */ }
   }
+  // Fallback: decode through an object URL (no multi-megabyte data URL string to hold in memory).
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new window.Image();
-      img.onload = () => { try { resolve(canvasToImage(img, img.width, img.height, maxDim, quality)); } catch (e) { reject(e); } };
-      img.onerror = () => reject(new Error('image_load_failed'));
-      img.src = reader.result;
-    };
-    reader.onerror = () => reject(new Error('file_read_failed'));
-    reader.readAsDataURL(file);
+    let url = null;
+    try { url = URL.createObjectURL(file); } catch (e) { reject(e); return; }
+    const img = new window.Image();
+    const done = (fn) => { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } fn(); };
+    img.onload = () => done(() => { try { resolve(canvasToImage(img, img.naturalWidth || img.width, img.naturalHeight || img.height, maxDim, quality)); } catch (e) { reject(e); } });
+    img.onerror = () => done(() => reject(new Error('image_load_failed')));
+    img.src = url;
   });
 }
 
@@ -2056,8 +2057,8 @@ const XFER_STR = {
   en: { transfer: 'Transfer', between: 'Between accounts', newAcc: 'new account', fee: 'fee', toExpense: 'Not my account? Record as an expense', toTransfer: (n) => `Make it a transfer to ${n}` },
 };
 const CAM_STR = {
-  id: { shoot: 'Ambil foto', gallery: 'Galeri / file', close: 'Tutup', denied: 'Kamera tidak bisa dibuka. Pakai tombol di bawah untuk memotret atau pilih dari galeri.', starting: 'Membuka kamera…', hintReceipt: 'Posisikan struk di dalam bingkai', multiInfo: 'Bisa baca 10 struk dalam 1 scan, dan upload sampai 10 foto sekaligus.', typeInstead: 'Tulis / tempel teks', reading: 'Membaca…', retry: 'Coba lagi', retake: 'Foto ulang', pick: 'Pilih item kamu', itemsRead: 'item terbaca', equalMine: 'Bagianku (1/{n})', equalShare: 'Bagikan hasil bagi rata', multiHint: 'Bisa pilih sampai 10 foto sekaligus', tooMany: (n) => `Maksimal 10 foto sekali scan. ${n} foto dipilih, yang dibaca 10 pertama.`, notReadable: 'Struknya tidak terbaca jelas, jadi tidak dikenai kredit. Coba foto ulang lebih dekat dan terang, atau input manual.', tooManyErr: 'Maksimal 10 foto sekali scan.', limitedN: (kept, dropped) => `Kredit kamu hanya cukup untuk ${kept} struk, jadi ${dropped} struk lainnya belum dibaca dan tidak dikenai kredit. Scan ulang setelah kredit tersedia.`, unreadableN: (n) => `${n} struk tidak terbaca jelas (tidak dikenai kredit). Isi manual atau foto ulang.`, readingN: (n) => `Membaca ${n} foto…`, creditsUsed: (n) => `${n} kredit terpakai (1 per struk terbaca).` },
-  en: { shoot: 'Take photo', gallery: 'Gallery / file', close: 'Close', denied: 'Camera is unavailable. Use the buttons below to take a photo or pick from your gallery.', starting: 'Opening camera…', hintReceipt: 'Place the receipt inside the frame', multiInfo: 'Reads up to 10 receipts in one scan, and upload up to 10 photos at once.', typeInstead: 'Type / paste text', reading: 'Reading…', retry: 'Try again', retake: 'Retake', pick: 'Pick your items', itemsRead: 'items read', equalMine: 'My share (1/{n})', equalShare: 'Share the equal split', multiHint: 'You can pick up to 10 photos at once', tooMany: (n) => `Max 10 photos per scan. ${n} selected, reading the first 10.`, notReadable: "Couldn't read the receipt clearly, so no credit was used. Retake it closer and brighter, or add it manually.", tooManyErr: 'Max 10 photos per scan.', limitedN: (kept, dropped) => `Your credits only cover ${kept} receipt(s), so ${dropped} other receipt(s) were not read and not charged. Scan again once credits are available.`, unreadableN: (n) => `${n} receipt(s) could not be read clearly (not charged). Fill in manually or retake.`, readingN: (n) => `Reading ${n} photos…`, creditsUsed: (n) => `${n} credit(s) used (1 per receipt read).` },
+  id: { openFail: 'Foto ini tidak bisa dibuka. Biasanya karena penyimpanan atau memori HP hampir penuh. Kosongkan sedikit ruang (atau tutup app lain), lalu coba lagi.', shoot: 'Ambil foto', gallery: 'Galeri / file', close: 'Tutup', denied: 'Kamera tidak bisa dibuka. Pakai tombol di bawah untuk memotret atau pilih dari galeri.', starting: 'Membuka kamera…', hintReceipt: 'Posisikan struk di dalam bingkai', multiInfo: 'Bisa baca 10 struk dalam 1 scan, dan upload sampai 10 foto sekaligus.', typeInstead: 'Tulis / tempel teks', reading: 'Membaca…', retry: 'Coba lagi', retake: 'Foto ulang', pick: 'Pilih item kamu', itemsRead: 'item terbaca', equalMine: 'Bagianku (1/{n})', equalShare: 'Bagikan hasil bagi rata', multiHint: 'Bisa pilih sampai 10 foto sekaligus', tooMany: (n) => `Maksimal 10 foto sekali scan. ${n} foto dipilih, yang dibaca 10 pertama.`, notReadable: 'Struknya tidak terbaca jelas, jadi tidak dikenai kredit. Coba foto ulang lebih dekat dan terang, atau input manual.', tooManyErr: 'Maksimal 10 foto sekali scan.', limitedN: (kept, dropped) => `Kredit kamu hanya cukup untuk ${kept} struk, jadi ${dropped} struk lainnya belum dibaca dan tidak dikenai kredit. Scan ulang setelah kredit tersedia.`, unreadableN: (n) => `${n} struk tidak terbaca jelas (tidak dikenai kredit). Isi manual atau foto ulang.`, readingN: (n) => `Membaca ${n} foto…`, creditsUsed: (n) => `${n} kredit terpakai (1 per struk terbaca).` },
+  en: { openFail: 'This photo could not be opened. This usually means the phone storage or memory is almost full. Free up some space (or close other apps), then try again.', shoot: 'Take photo', gallery: 'Gallery / file', close: 'Close', denied: 'Camera is unavailable. Use the buttons below to take a photo or pick from your gallery.', starting: 'Opening camera…', hintReceipt: 'Place the receipt inside the frame', multiInfo: 'Reads up to 10 receipts in one scan, and upload up to 10 photos at once.', typeInstead: 'Type / paste text', reading: 'Reading…', retry: 'Try again', retake: 'Retake', pick: 'Pick your items', itemsRead: 'items read', equalMine: 'My share (1/{n})', equalShare: 'Share the equal split', multiHint: 'You can pick up to 10 photos at once', tooMany: (n) => `Max 10 photos per scan. ${n} selected, reading the first 10.`, notReadable: "Couldn't read the receipt clearly, so no credit was used. Retake it closer and brighter, or add it manually.", tooManyErr: 'Max 10 photos per scan.', limitedN: (kept, dropped) => `Your credits only cover ${kept} receipt(s), so ${dropped} other receipt(s) were not read and not charged. Scan again once credits are available.`, unreadableN: (n) => `${n} receipt(s) could not be read clearly (not charged). Fill in manually or retake.`, readingN: (n) => `Reading ${n} photos…`, creditsUsed: (n) => `${n} credit(s) used (1 per receipt read).` },
 };
 
 // Full-screen capture sheet: live camera (rear camera on phones) with a shutter and a gallery/file picker.
@@ -2088,22 +2089,32 @@ function CameraCapture({ lang, onCapture, onCaptureMany, onClose, onTypeInstead,
     return () => { cancelled = true; if (streamRef.current) streamRef.current.getTracks().forEach(tr => tr.stop()); streamRef.current = null; };
   }, [failed]);
 
+  // iOS sometimes hands over a photo from the library with an EMPTY type (e.g. some HEIC files): accept it and let decoding decide,
+  // and say so when a picture cannot be opened instead of silently doing nothing.
+  const [pickErr, setPickErr] = useState('');
+  const isImg = (f) => !!f && (String(f.type || '').startsWith('image/') || (!f.type && /\.(heic|heif|jpe?g|png|webp|gif|bmp|tiff?)$/i.test(f.name || '')) || (!f.type && !f.name));
+  // A big library photo is decoded while the live camera also holds memory; on a phone low on memory that decode can fail,
+  // so the camera is stopped first. Any failure is shown and reported (kind "photo") so it can be traced.
+  const stopCamera = () => { if (streamRef.current) { streamRef.current.getTracks().forEach(tr => tr.stop()); streamRef.current = null; } };
+  const reportPhotoFail = (e, files) => { try { if (window.__rvLogError) window.__rvLogError('photo', e, { componentStack: (files || []).map((f) => `${f && f.type || '?'} ${f && f.size || 0}B`).join(', ') }); } catch (e2) { /* ignore */ } };
   async function fromFile(file) {
-    if (!file || !file.type.startsWith('image/')) return;
-    setBusy(true);
-    try { onCapture(await resizeImageFile(file, maxDim || IMG_MAX_DIM, quality || IMG_QUALITY)); } catch (e) { setBusy(false); }
+    if (!file) return;
+    if (!isImg(file)) { setPickErr(C.openFail); reportPhotoFail(new Error('not_an_image'), [file]); return; }
+    setBusy(true); setPickErr(''); stopCamera();
+    try { onCapture(await resizeImageFile(file, maxDim || IMG_MAX_DIM, quality || IMG_QUALITY)); } catch (e) { console.error('photo open failed:', file.type, e); reportPhotoFail(e, [file]); setBusy(false); setPickErr(C.openFail); }
   }
   async function fromFiles(list) {
-    const files = Array.from(list || []).filter((f) => f && f.type && f.type.startsWith('image/'));
-    if (files.length === 0) return;
+    const all = Array.from(list || []).filter(Boolean);
+    const files = all.filter(isImg);
+    if (files.length === 0) { if (all.length) { setPickErr(C.openFail); reportPhotoFail(new Error('not_an_image'), all); } return; }
     if (!onCaptureMany || files.length === 1) return fromFile(files[0]);
-    setBusy(true);
+    setBusy(true); setPickErr(''); stopCamera();
     try {
       const use = files.slice(0, SCAN_MAX_PHOTOS);
       const imgs = [];
       for (const f of use) imgs.push(await resizeImageFile(f, scanDimFor(use.length), SCAN_QUALITY));
       onCaptureMany(imgs, files.length);
-    } catch (e) { setBusy(false); }
+    } catch (e) { console.error('photos open failed:', e); reportPhotoFail(e, files); setBusy(false); setPickErr(C.openFail); }
   }
   function shoot() {
     const v = videoRef.current;
@@ -2116,12 +2127,12 @@ function CameraCapture({ lang, onCapture, onCaptureMany, onClose, onTypeInstead,
     <div className="fc-cam" role="dialog" aria-modal="true" data-testid="camera-capture">
       <div className="fc-cam-top">
         <button type="button" className="fc-cam-round" onClick={onClose} aria-label={C.close} data-testid="camera-close"><X size={20} /></button>
-        {onTypeInstead && <button type="button" className="fc-cam-text" onClick={onTypeInstead} data-testid="camera-type">{C.typeInstead}</button>}
       </div>
       <div className="fc-cam-stage">
         {!failed && <video ref={videoRef} className="fc-cam-video" playsInline muted />}
         {!failed && !live && <div className="fc-cam-msg"><RvLoader size={40} /></div>}
         {failed && <div className="fc-cam-msg">{C.denied}</div>}
+        {pickErr && <div className="fc-cam-msg" role="alert" data-testid="camera-pick-err" style={{ color: '#F2B8B0' }}>{pickErr}</div>}
         {onCaptureMany && <div className="fc-cam-info" data-testid="cam-multi-info"><Camera size={13} aria-hidden="true" /><span>{C.multiInfo}</span></div>}
         {!failed && live && <div className="fc-cam-frame" aria-hidden="true"><span>{C.hintReceipt}</span></div>}
       </div>
@@ -5201,7 +5212,7 @@ function TripModal({ S, trip, accounts, onClose, onSave }) {
           <label className="fc-field"><span>{S.fundAcct}</span>
             <select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
               <option value="">{S.fundNone}</option>
-              {accounts.map(a => <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}
+              {accounts.map(a => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}
             </select>
             {(() => { const a = accounts.find(x => x.id === accountId); return a ? <div className="fc-field-note">{a.name} · {a.currency} · {S.balance} {fmtAcc(a)}</div> : null; })()}
             <div className="fc-field-note">{S.fundNote}</div>
@@ -8671,7 +8682,7 @@ function PortfolioTradeModal({ S, lang, accounts, trades, editing, quotes, histo
                     <ChevronRight size={16} className="fc-sheet-chev" />
                     <select className="fc-sheet-selecthidden" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
                       <option value="">{S.accountNone}</option>
-                      {accounts.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+                      {accounts.map(x => <option key={x.id} value={x.id}>{accOptLabel(x)}</option>)}
                     </select>
                   </span>
                 </label>
@@ -9969,7 +9980,7 @@ function TxModal({ trips, t, lang, debts, accounts, investBudgets, presetDebtId,
           <label className="fc-field"><span>{t.account}</span>
             <select value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
               <option value="">{t.noAccount}</option>
-              {accounts.map(a => <option key={a.id} value={a.id}>{a.name}{a.currency !== 'IDR' ? ` (${a.currency})` : ''}</option>)}
+              {accounts.map(a => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}
             </select>
             {!accountId && <div className="fc-field-warning">{t.noAccountWarning}</div>}
           </label>
@@ -10061,7 +10072,7 @@ function MarkPaidAccountModal({ t, lang, item, accounts, onClose, onConfirm }) {
           <label className="fc-field">
             <span>{t.payFromAccount}</span>
             <select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              {accounts.map(a => <option key={a.id} value={a.id}>{a.name} — {fmtAcc(a)}</option>)}
+              {accounts.map(a => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}
             </select>
             <FundsWarn lang={lang} chk={fundsChk} hasAmount />
           </label>
@@ -10103,7 +10114,7 @@ function ReceivablePaidModal({ t, receivable, accounts, onClose, onConfirm }) {
           <label className="fc-field">
             <span>{t.receiveIntoAccount}</span>
             <select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              {accounts.map(a => <option key={a.id} value={a.id}>{a.name} — {fmtAcc(a)}</option>)}
+              {accounts.map(a => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}
             </select>
           </label>
         )}
@@ -10305,7 +10316,7 @@ function ImportSheet({ t, lang, accounts, transactions, transfers, onImport, onC
             <button type="button" className="fc-btn-ghost" style={{ width: '100%', justifyContent: 'center', marginTop: 8 }} onClick={() => { setStage('pick'); setItems([]); setRows([]); setErr(''); }}>{S.again}</button>
           </div>
         ) : (<>
-          <label className="fc-field"><span>{S.wallet}</span><select value={accId} onChange={(e) => setAccId(e.target.value)} data-testid="imp-wallet">{accs.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+          <label className="fc-field"><span>{S.wallet}</span><select value={accId} onChange={(e) => setAccId(e.target.value)} data-testid="imp-wallet">{accs.map(a => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}</select></label>
           <label className="fc-field"><span>{S.tpl}</span>
             <select value={tplId} onChange={(e) => setTplId(e.target.value)} data-testid="imp-template">
               <option value="auto">{S.auto}</option>
@@ -12330,7 +12341,7 @@ function ReceivableModal({ t, lang, accounts, editingReceivable, onClose, onSave
             <label className="fc-field">
               <span>{t.lendFromAccount}</span>
               <select value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
-                {accounts.map(a => <option key={a.id} value={a.id}>{a.name} — {fmtAcc(a)}</option>)}
+                {accounts.map(a => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}
               </select>
               {(() => {
                 const acc = accounts.find(a => a.id === accountId); if (!acc) return null;
@@ -12430,7 +12441,7 @@ function WithdrawModal({ t, lang, goal, accounts, onClose, onSave, invest }) {
         {over && <div className="fc-field-warning" data-testid="withdraw-over">{W.tooMuch}</div>}
         <label className="fc-field"><span>{W.account}</span>
           <select value={accountId} onChange={(e) => setAccountId(e.target.value)} data-testid="withdraw-account">
-            {(accounts || []).map(a => <option key={a.id} value={a.id}>{a.name}{a.currency && a.currency !== 'IDR' ? ` (${a.currency})` : ''}</option>)}
+            {(accounts || []).map(a => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}
             {!invest && <option value="">{W.none}</option>}
           </select>
           {!accountId && <div className="fc-field-note">{invest ? W.needAcct : W.noteNone}</div>}
@@ -12462,7 +12473,7 @@ function ContributionModal({ t, lang, goal, accounts, onClose, onSave }) {
         <label className="fc-field"><span>{t.account}</span>
           <select value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
             <option value="">{t.noAccount}</option>
-            {(accounts || []).map(a => <option key={a.id} value={a.id}>{a.name}{a.currency && a.currency !== 'IDR' ? ` (${a.currency})` : ''}</option>)}
+            {(accounts || []).map(a => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}
           </select>
           {!accountId && <div className="fc-field-warning">{t.noAccountWarning}</div>}
           {(() => {
@@ -13188,7 +13199,7 @@ function RecurringModal({ t, lang, debts, accounts, editingRecurring, onClose, o
           <label className="fc-field"><span>{t.account}</span>
             <select value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
               <option value="">{t.noAccount}</option>
-              {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              {accounts.map(a => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}
             </select>
             {!accountId && <div className="fc-field-warning">{t.noAccountWarning}</div>}
           </label>
@@ -13938,7 +13949,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
                       <div className="fc-field" style={{ width: '100%', marginTop: 4 }}>
                         <select value={oneAcct.id} onChange={(e) => setOneAcct({ id: e.target.value })} data-testid="bulk-account-select">
                           <option value="">{CS.bulkAcctPick}</option>
-                          {accounts.map(a => <option key={a.id} value={a.id}>{a.name} — {fmtAcc(a)}</option>)}
+                          {accounts.map(a => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}
                         </select>
                         <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                           <button type="button" className="fc-btn-ghost" onClick={() => setOneAcct(null)}>{t.cancel}</button>
@@ -14083,7 +14094,7 @@ function VoiceCaptureModal({ t, lang, accounts, debts, existingTx, onClose, onSa
                 <label className="fc-field"><span>{t.account}</span>
                   <select value={editing.accountId || ''} onChange={(e) => updateDraft(editingIdx, { accountId: e.target.value })}>
                     <option value="">{t.noAccount}</option>
-                    {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    {accounts.map((a) => <option key={a.id} value={a.id}>{accOptLabel(a)}</option>)}
                   </select>
                   {!editing.accountId && <div className="fc-field-warning">{t.noAccountWarning}</div>}
                 </label>
@@ -15753,7 +15764,7 @@ const CSS = `
 .fc-cam-stage { flex:1; position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; }
 .fc-cam-video { width:100%; height:100%; object-fit:cover; background:#000; }
 .fc-cam-msg { position:absolute; left:24px; right:24px; text-align:center; font-size:14px; line-height:1.5; color:rgba(255,255,255,.8); }
-.fc-cam-frame { position:absolute; inset:8% 7.5% 15%; border:2px solid rgba(255,255,255,.55); border-radius:24px; box-shadow:0 0 0 100vmax rgba(0,0,0,.28); pointer-events:none; display:flex; align-items:flex-end; justify-content:center; }
+.fc-cam-frame { position:absolute; inset:calc(env(safe-area-inset-top) + 76px) 7.5% 96px; /* clear of the close button (and the status bar on a Home Screen app) at the top, and of the hint + info pill at the bottom */ border:2px solid rgba(255,255,255,.55); border-radius:24px; box-shadow:0 0 0 100vmax rgba(0,0,0,.28); pointer-events:none; display:flex; align-items:flex-end; justify-content:center; }
 .fc-cam-info { position:absolute; bottom:8px; width:max-content; left:50%; transform:translateX(-50%); z-index:2; display:flex; align-items:center; gap:7px; max-width:calc(100% - 28px); padding:5px 11px; border-radius:999px; background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); color:rgba(255,255,255,.92); font-size:10.5px; line-height:1.25; text-align:center; pointer-events:none; }
 .fc-cam-info svg { flex-shrink:0; opacity:.85; }
 .fc-cam-frame span { margin-bottom:-26px; font-size:11.5px; color:rgba(255,255,255,.85); }
