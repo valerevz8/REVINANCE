@@ -76,3 +76,20 @@ pushed.root.unmount();
   eq('tapping it opens the profile sheet with the fields', !!document.querySelector('[data-testid="profile-sheet"] [data-testid="bank-name-input"]'), true);
   sm2.root.unmount();
 }
+
+// --- inbox shows the TRANSACTION date read from the screen, not when the screenshot was sent
+{
+  const it = (o) => ({ type: 'expense', amount: 42000, currency: 'IDR', category: 'transport', note: 'The Tokyo Studio', ...o });
+  const cs = [{ id: 'd1', user_id: U, created_at: '2026-12-19T16:03:00Z', text: 'x', amount: 42000, source: 'shortcut', items: { items: [it({ date: '2026-12-03', dateRead: true, time: '07:44' })] } },
+    { id: 'd2', user_id: U, created_at: '2026-12-19T16:04:00Z', text: 'x', amount: 46228, source: 'shortcut', items: { items: [it({ amount: 46228, note: 'Shop', date: '2026-12-19', dateRead: false })] } },
+    { id: 'd3', user_id: U, created_at: '2026-12-19T16:05:00Z', text: 'x', amount: 40000, source: 'shortcut', items: { items: [it({ amount: 40000, date: '2025-11-20', dateRead: true, time: '13:22' })] } }];
+  const dm = await mount({ ...seed, finance_captures: cs }, null, { subInfo: { status: 'active' } }); await tick(300);
+  q(dm.el, 'capture-card').click(); await tick(100);
+  const w = [...document.querySelectorAll('[data-testid="capture-when"]')].map((x) => x.textContent);
+  eq('inbox dates: read date + time, "no date" when none on screen, year when not this year', [/^3 Des · 07:44$/.test(w[0]), w[1], /2025/.test(w[2]) && /13:22/.test(w[2])], [true, 'tanggal tidak ada di layar', true]);
+  // processing opens the form on the read date
+  document.querySelector('[data-testid="capture-process"]').click(); await tick(400);
+  const di = document.querySelector('.fc-modal input[type="date"]');
+  eq('confirm form uses the date read from the screen', di && di.value, '2026-12-03');
+  dm.root.unmount();
+}

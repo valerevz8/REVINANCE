@@ -11140,11 +11140,13 @@ const CAPTURE_STR = {
     steps: 'Cara pasang (sekali saja)', stepList: ['Ketuk "Buat link pribadi".', 'Ketuk "Salin & pasang Revi Snap", lalu "Add Shortcut".', 'Buka app Shortcuts, ketuk Revi Snap sekali. Kalau ditanya izin, pilih "Allow". Muncul "✓ Revi Snap tersambung".', 'Buka Settings iPhone → Accessibility → Touch → Back Tap → Double Tap, lalu pilih "Revi Snap".', 'Saat notifikasi transaksi muncul, ketuk 2x belakang iPhone, lalu konfirmasi di Revinance.'],
     newKey: 'Buat link pribadi', rotate: 'Buat link baru', copy: 'Salin', copied: 'Tersalin', keyOnce: 'Link ini hanya ditampilkan sekali. Tempel di Shortcut dan jangan dibagikan ke orang lain. Link lama otomatis tidak berlaku.', hasKey: (d) => (d ? `Link aktif · terakhir dipakai ${d}` : 'Link aktif · belum pernah dipakai'), noKey: 'Belum ada link pribadi.',
     copyInstall: 'Salin & pasang Revi Snap', reconnect: 'Sudah pasang Revi Snap? Cukup salin link baru, lalu ketuk Revi Snap sekali di app Shortcuts.', revoke: 'Hapus link', privacy: 'Shortcut hanya mengirim teks yang terlihat di layar saat kamu mengetuk. Teks disimpan maksimal 30 hari dan dihapus setelah kamu proses.', android: 'Android belum didukung.', fail: 'Gagal. Coba lagi.',
+    noDate: 'tanggal tidak ada di layar', manyDates: 'beberapa tanggal',
     banner: (n) => `Revi menangkap ${n} transaksi`, nTx: (n) => `${n} transaksi`, total: 'total', bannerSub: 'Ketuk untuk konfirmasi jadi transaksi.', inbox: 'Menunggu konfirmasi', process: 'Proses', remove: 'Hapus', noAmt: 'Nominal belum terbaca', notRead: 'Belum dibaca Revi', close: 'Tutup' },
   en: { row: 'Log from notifications (iPhone)', title: 'Log from notifications', intro: 'Got a BCA, Gojek, GoPay or other notification? Double-tap the back of your iPhone. Revi reads the screen and queues it, then you confirm it in Revinance. For bank/e-wallet notifications and app screens (Shopee, Gojek, mobile banking). Paper receipt? Use Scan Receipt for accuracy.',
     steps: 'Setup (once)', stepList: ['Tap "Create personal link".', 'Tap "Copy & install Revi Snap", then "Add Shortcut".', 'Open the Shortcuts app and tap Revi Snap once. If asked, tap "Allow". You will see "✓ Revi Snap tersambung".', 'Open iPhone Settings → Accessibility → Touch → Back Tap → Double Tap and choose "Revi Snap".', 'When a payment notification appears, double-tap the back of your iPhone, then confirm in Revinance.'],
     newKey: 'Create personal link', rotate: 'New link', copy: 'Copy', copied: 'Copied', keyOnce: 'This link is shown only once. Paste it into the Shortcut and never share it. Any older link stops working.', hasKey: (d) => (d ? `Link active · last used ${d}` : 'Link active · not used yet'), noKey: 'No personal link yet.',
     copyInstall: 'Copy & install Revi Snap', reconnect: 'Revi Snap already installed? Just copy the new link and tap Revi Snap once in the Shortcuts app.', revoke: 'Delete link', privacy: 'The Shortcut only sends the text on screen when you tap. It is kept at most 30 days and deleted once you process it.', android: 'Android is not supported yet.', fail: 'Failed. Please try again.',
+    noDate: 'no date on screen', manyDates: 'several dates',
     banner: (n) => `Revi caught ${n} ${n === 1 ? 'transaction' : 'transactions'}`, nTx: (n) => `${n} transactions`, total: 'total', bannerSub: 'Tap to confirm them as transactions.', inbox: 'Waiting for you', process: 'Process', remove: 'Delete', noAmt: 'Amount not read yet', notRead: 'Not read by Revi yet', close: 'Close' },
 };
 function CaptureSetupModal({ lang, onClose }) {
@@ -11199,7 +11201,17 @@ function CaptureHomeCard({ lang, count, onOpen }) {
 }
 function CaptureInbox({ lang, items, onProcess, onRemove, onClose }) {
   const S = CAPTURE_STR[lang] || CAPTURE_STR.en;
-  const when = (iso) => new Date(iso).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const loc = lang === 'id' ? 'id-ID' : 'en-US';
+  const when = (iso) => new Date(iso).toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  // The TRANSACTION's date (and time) as read from the screen — not when the screenshot was sent, which is always "now".
+  const txDay = (it) => { const d = String(it.date || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null; const y = d.slice(0, 4) !== String(new Date().getFullYear()); return new Date(d + 'T12:00:00').toLocaleDateString(loc, { day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) }) + (it.time ? ` · ${it.time}` : ''); };
+  const readWhen = (r, c) => {
+    if (!r) return when(c.created_at);
+    const known = r.items.filter((it) => it.dateRead !== false);
+    if (!known.length) return S.noDate;
+    const days = [...new Set(known.map((it) => it.date))];
+    return days.length > 1 ? S.manyDates : txDay(r.items.length === 1 ? known[0] : { date: days[0] }) || when(c.created_at);
+  };
   return (
     <div className="fc-modal-backdrop" onClick={onClose}>
       <div className="fc-modal" data-testid="capture-inbox" onClick={(e) => e.stopPropagation()}>
@@ -11213,7 +11225,7 @@ function CaptureInbox({ lang, items, onProcess, onRemove, onClose }) {
                 const head = !r ? S.notRead : r.items.length > 1 ? `${S.nTx(r.items.length)} · ${S.total} ${fmtIDR(r.total)}` : money(r.items[0]);
                 const sub = r ? r.items.map((it) => [it.note || it.merchant || (((T[lang] || T.en).categories || {})[it.category]), r.items.length > 1 ? money(it) : ''].filter(Boolean).join(' ')).filter(Boolean).join(' · ') : String(c.text).replace(/\s+/g, ' ').slice(0, 140);
                 return (<>
-                  <div className="fc-cap-item-top"><b>{head}</b><small>{when(c.created_at)}</small></div>
+                  <div className="fc-cap-item-top"><b>{head}</b><small data-testid="capture-when">{readWhen(r, c)}</small></div>
                   <div className="fc-cap-item-text">{sub}</div>
                 </>);
               })()}
