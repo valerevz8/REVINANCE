@@ -3241,8 +3241,9 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     document.addEventListener('visibilitychange', onVis); return () => document.removeEventListener('visibilitychange', onVis);
   }, [loaded, loadCaptures]);
   // Split bill share "Catat bagianmu" (remembered across login): open the add form with the friend's share filled in, once.
+  // A brand-new user (came from "Coba Revinance") first finishes the setup wizard, so the share lands as their first transaction.
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || showOnboardingWizard || (!displayName && !settingsFailed)) return; // no name yet = the setup wizard is (about to be) on screen
     let p = null; try { p = JSON.parse(localStorage.getItem(SPLIT_ADD_KEY) || 'null'); localStorage.removeItem(SPLIT_ADD_KEY); } catch (e) { p = null; }
     if (!p || !p.id || Date.now() - Number(p.at || 0) > 86400000) return;
     supabase.rpc('rv_split_get', { p_id: p.id }).then(({ data: code }) => {
@@ -3256,7 +3257,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       const item = { type: 'expense', amount: roundCcy(who.amount, d.currency), currency: d.currency, category: 'food', note, date, dateRead: true, kind: 'receipt', image: 1 };
       setCaptureRun({ id: `split:${p.id}`, kind: 'split', doneKey, text: note, created_at: `${date}T12:00:00`, items: { ...item, items: [item], count: 1 } });
     }, () => {});
-  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loaded, showOnboardingWizard, displayName]); // eslint-disable-line react-hooks/exhaustive-deps
   // Revi Snap push tapped (?snap=1 on launch, or a message from the service worker while the app is open): open the inbox.
   useEffect(() => {
     if (!loaded) return undefined;
@@ -11514,10 +11515,10 @@ function RaporHomeCard({ lang, monthKey, onOpen, onDismiss }) {
 const SPLITVIEW_STR = {
   id: { yourOrder: 'Pesananmu', subYou: 'Subtotal item kamu', billSub: 'Subtotal bon', billTotal: 'Total bon (+ pajak/service)', mult: 'Pengali', how: 'Cara hitungnya', howLine: (a, x, b) => `${a} × ${x} = ${b}`, howWhy: (t, s, x) => `Pengali ${x} = total bon ${t} ÷ subtotal bon ${s}. Pajak dan service dibagi sesuai porsi pesanan masing-masing.`, allItems: 'Semua item di bon', you: 'kamu', perHead: (p, n) => `${p} ÷ ${n}`, check: 'Cek: jumlah semua bagian = total bon',
     from: (n) => (n ? `Split bill dari ${n}` : 'Split bill'), yours: 'Bagianmu', items: 'Yang kamu pesan', shared: (n) => `dibagi ${n}`, all: 'Rincian semua orang', total: 'Total tagihan',
-    invalid: 'Link split bill ini tidak bisa dibuka. Minta link baru ke temanmu.', cta: 'Catat keuanganmu juga di Revinance', ctaSub: 'Gratis. Scan struk, split bill, dan rekap mingguan otomatis.', open: 'Coba Revinance', addMine: (a) => `Catat bagianku ${a} ke Revinance`, haveAcct: 'Sudah punya Revinance? Catat bagianmu', addNote: 'Revinance terbuka dengan bagianmu sudah terisi. Tinggal pilih akunnya.' },
+    invalid: 'Link split bill ini tidak bisa dibuka. Minta link baru ke temanmu.', cta: 'Catat keuanganmu juga di Revinance', ctaShare: (a) => `Daftar gratis, bagianmu ${a} langsung tercatat jadi transaksi pertamamu.`, ctaSub: 'Gratis. Scan struk, split bill, dan rekap mingguan otomatis.', open: 'Coba Revinance', addMine: (a) => `Catat bagianku ${a} ke Revinance`, haveAcct: 'Sudah punya Revinance? Catat bagianmu', addNote: 'Revinance terbuka dengan bagianmu sudah terisi. Tinggal pilih akunnya.' },
   en: { yourOrder: 'Your order', subYou: 'Your items subtotal', billSub: 'Receipt subtotal', billTotal: 'Receipt total (+ tax/service)', mult: 'Multiplier', how: 'How it adds up', howLine: (a, x, b) => `${a} × ${x} = ${b}`, howWhy: (t, s, x) => `Multiplier ${x} = receipt total ${t} ÷ receipt subtotal ${s}. Tax and service are shared in proportion to what each person ordered.`, allItems: 'Everything on the receipt', you: 'you', perHead: (p, n) => `${p} ÷ ${n}`, check: 'Check: all shares add up to the receipt total',
     from: (n) => (n ? `Split bill from ${n}` : 'Split bill'), yours: 'Your share', items: 'What you had', shared: (n) => `split ${n} ways`, all: 'Everyone\'s share', total: 'Bill total',
-    invalid: 'This split bill link cannot be opened. Ask your friend for a new one.', cta: 'Track your money with Revinance too', ctaSub: 'Free. Receipt scan, split bill and an automatic weekly recap.', open: 'Try Revinance', addMine: (a) => `Add my share ${a} to Revinance`, haveAcct: 'Already on Revinance? Add your share', addNote: 'Opens Revinance with your share filled in. You just pick the account.' },
+    invalid: 'This split bill link cannot be opened. Ask your friend for a new one.', cta: 'Track your money with Revinance too', ctaShare: (a) => `Sign up free and your ${a} share becomes your first transaction.`, ctaSub: 'Free. Receipt scan, split bill and an automatic weekly recap.', open: 'Try Revinance', addMine: (a) => `Add my share ${a} to Revinance`, haveAcct: 'Already on Revinance? Add your share', addNote: 'Opens Revinance with your share filled in. You just pick the account.' },
 };
 const SPLIT_PAGE_VARIANT = 'receipt'; // 'classic' | 'receipt' | 'gold' (receipt chosen; the others stay available)
 const SPLIT_DETAIL = 'a'; // detail layout of the receipt page: 'a' struk detail | 'b' cara hitung | 'c' bon lengkap
@@ -11559,8 +11560,8 @@ function SplitSharePage({ data, to, shortId = '', variant = SPLIT_PAGE_VARIANT, 
   const cta = (
     <div className="fc-card fc-splitv-cta">
       {signedIn && addBtn ? (<>{addBtn}<span style={{ marginTop: 8 }}>{S.addNote}</span></>) : (<>
-        <b>{S.cta}</b><span>{S.ctaSub}</span>
-        <a className="fc-btn-primary" href="/" style={{ justifyContent: 'center', textDecoration: 'none', marginTop: 10 }}>{S.open}</a>
+        <b>{S.cta}</b><span>{me && addHref ? S.ctaShare(m(me.amount)) : S.ctaSub}</span>
+        <a className="fc-btn-primary" href={addHref || '/'} data-testid="split-try" style={{ justifyContent: 'center', textDecoration: 'none', marginTop: 10 }}>{S.open}</a>
         {addBtn}
       </>)}
     </div>

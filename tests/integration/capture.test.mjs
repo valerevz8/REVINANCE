@@ -96,3 +96,13 @@ pushed.root.unmount();
   eq('confirm form uses the date read from the screen', di && di.value, '2026-12-03');
   dm.root.unmount();
 }
+
+// --- a brand-new user from "Coba Revinance": the split share waits until the setup wizard is done (kept, not lost)
+{
+  const { encodeSplit } = await import('../../src/lib/splitlink.js');
+  const code = encodeSplit({ lang: 'id', by: 'Vaza', date: '2026-12-18', currency: 'IDR', total: 99380, people: [{ name: 'Citra', amount: 31790, items: [] }, { name: 'Vaza', amount: 67590, items: [] }] });
+  localStorage.setItem('rv_split_add', JSON.stringify({ id: 'Nw3dE9xQ', to: 'Citra', at: Date.now() }));
+  const nm = await mount({ finance_settings: [{ user_id: U, language: 'id', currency: 'IDR' }], finance_accounts: [], finance_transactions: [], finance_captures: [], split_links: [{ id: 'Nw3dE9xQ', code }] }); await tick(400);
+  eq('new user: no add form over the setup wizard, the share is kept for after it', [!!document.querySelector('.fc-modal input[inputmode="decimal"], .fc-modal input[inputmode="numeric"]'), !!localStorage.getItem('rv_split_add')], [false, true]);
+  nm.root.unmount(); localStorage.removeItem('rv_split_add');
+}

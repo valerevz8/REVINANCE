@@ -81,7 +81,7 @@ const el4 = document.createElement('div'); document.body.appendChild(el4);
 const root4 = app.__createRoot(el4); root4.render(app.__React.createElement(app.__App)); await tick(150);
 eq('short link opens the split page for the recipient', [!!el4.querySelector('[data-testid="split-page"]'), !!el4.querySelector('[data-testid="split-me"]'), !!el4.querySelector('[data-testid="paper-toggle"]')], [true, true, false]);
 const addA = el4.querySelector('[data-testid="split-add-mine"]');
-eq('not signed in (no Revinance yet): "Coba Revinance" invite is shown', [...el4.querySelectorAll('.fc-splitv-cta a')].map((x) => x.textContent)[0], 'Coba Revinance');
+eq('not signed in (no Revinance yet): "Coba Revinance" carries the share into sign-up', (() => { const a = el4.querySelector('[data-testid="split-try"]'); return [a && a.textContent, a && a.getAttribute('href'), /bagianmu Rp[\d.]+ langsung tercatat/.test(el4.querySelector('.fc-splitv-cta').textContent)]; })(), ['Coba Revinance', '/?split_add=Ab3dE9xQ&to=Budi', true]);
 eq('recipient gets "Sudah punya Revinance? Catat bagianmu" linking to their share', [addA && addA.textContent, addA && addA.getAttribute('href')], ['Sudah punya Revinance? Catat bagianmu', '/?split_add=Ab3dE9xQ&to=Budi']);
 root4.unmount();
 window.history.replaceState({}, '', '/s/Zz9zZz9z');
