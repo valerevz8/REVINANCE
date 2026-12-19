@@ -29,7 +29,9 @@ Deno.serve(async (req) => {
   const isReview = f.kind === "review";
   const stars = isReview && f.rating ? "★".repeat(Number(f.rating)) + "☆".repeat(Math.max(0, 5 - Number(f.rating))) : "";
   const when = new Date(f.created_at).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
-  const subject = `[Revinance Feedback] ${isReview ? `Review ${stars}` : "Request fitur"} dari ${name}`;
+  // Plain-text subject (no star symbols, which spam filters dislike), unique per message so Gmail never folds two into one thread.
+  const snippet = String(f.message || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  const subject = `[Revinance Feedback] ${isReview ? `Review ${f.rating || "-"}/5` : "Request fitur"} dari ${name}${snippet ? `: ${snippet}` : ""}`;
   const ctx = f.app_ctx && typeof f.app_ctx === "object" ? Object.entries(f.app_ctx).map(([k, v]) => `${esc(k)}: ${esc(typeof v === "string" ? v : JSON.stringify(v))}`).join("<br>") : "";
   const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:560px;margin:0 auto;padding:20px;color:#1a1a1a">
 <h2 style="margin:0 0 6px">${isReview ? "Review baru" : "Request fitur baru"}</h2>

@@ -170,6 +170,15 @@ const T = {
     recurringAutoNote: 'Bisa untuk pengeluaran (kost, langganan) maupun pemasukan (gaji bulanan) yang berulang. Pemasukan dicatat otomatis saat jatuh tempo. Tagihan muncul sebagai pengingat dan baru dicatat setelah kamu tandai lunas.',
     obTitle: 'Selamat Datang di REVINANCE', obSubtitle: 'Sistem finansial pribadi untuk membantu kamu memahami ke mana uangmu pergi, bagaimana kondisinya, dan bagaimana uangmu berkembang.',
     obStart: 'Mulai Sekarang',
+    obSafeTitle: 'Aman Untuk Dipakai', obSafeDesc: 'Satu angka: berapa uang yang benar-benar bebas kamu pakai sampai gajian, setelah tagihan dan anggaranmu disisihkan.',
+    obAiTitle: 'Catat Cepat dengan AI', obAiDesc: 'Foto struk (sampai 10 sekaligus), kirim screenshot, atau cukup ngomong. Revi yang mengisi, kamu tinggal cek dan simpan.',
+    obSplit2Desc: 'Bagi struk per orang, lalu kirim link pendek ke WhatsApp. Temanmu bisa lihat rinciannya tanpa akun, dan yang pakai Revinance bisa langsung catat bagiannya.',
+    obRankTitle: 'Revi Rank', obRankDesc: 'Setiap hari kamu mencatat, rank-mu naik dari Rookie sampai Legend dan Revi ganti kostum. Lupa sehari? Revi tidur siang menjaga streak-mu.',
+    obRaporTitle: 'Rapor & Rekap Mingguan', obRaporDesc: 'Tiap Minggu Revi mengirim rekap pengeluaranmu, dan tiap bulan ada rapor dengan nilai keuangan 0–100 yang bisa kamu bagikan.',
+    obPlanTitle: 'Anggaran, Tabungan & Investasi', obPlanDesc: 'Atur batas pengeluaran per kategori, target tabungan, dan rencana investasi, lalu pantau progresnya.',
+    obBillsTitle: 'Tagihan, Hutang & Akun', obBillsDesc: 'Tagihan rutin, cicilan, paylater, hutang, dan piutang dengan pengingat, plus semua rekening, e-wallet, dan uang tunaimu di satu tempat.',
+    obSnapTitle: 'Revi Snap', obSnapDesc: 'Khusus iPhone: ketuk 2x bagian belakang HP saat ada notifikasi bank atau e-wallet. Revi membaca layarnya dan menyiapkan transaksinya untuk kamu konfirmasi.',
+    obCcyTravelTitle: '24 Mata Uang & Travel Mode', obCcyTravelDesc: 'Catat dalam 24 mata uang dan tampilkan semuanya dalam mata uang pilihanmu. Saat traveling, Travel Mode memisahkan anggaran dan pengeluaran perjalanan.',
     obMultiScanTitle: 'Scan Banyak Struk Sekaligus', obMultiScanDesc: 'Satu scan bisa membaca sampai 10 struk, dan kamu bisa kirim sampai 10 foto sekaligus. Semuanya dibaca dan masuk ke daftar draft untuk kamu cek.', obQuickAddTitle: 'Input Pengeluaran dengan AI', obQuickAddDesc: 'Scan screenshot atau struk, atau gunakan Quick Add dan Voice untuk mencatat transaksi dalam hitungan detik.',
     obSplitBillTitle: 'Split Bill', obSplitBillDesc: 'Scan struk, bagi item untuk beberapa orang, lalu bagikan rincian tagihan masing-masing dengan cepat.',
     obBudgetTitle: 'Budget & Investment Plan', obBudgetDesc: 'Atur batas pengeluaran dan target investasi, lalu pantau progresnya.',
@@ -225,7 +234,7 @@ const T = {
     upgradeToPro: 'Upgrade ke Pro', maybeLater: 'Nanti',
     period7d: '7H', period1m: '1B', period3m: '3B', period1y: '1T',
     dataAvailableSince: 'Data tersedia sejak', noAccountTx: 'Belum ada transaksi di akun ini.', moneyFlow: 'Arus Uang',
-    settingsProfile: 'PROFIL', profileName: 'Nama', bankNameLabel: 'Nama di bank', bankNameHint: 'Opsional. Isi nama lengkap persis seperti di rekening bank kamu. Dipakai waktu scan: resi atau transfer yang ditujukan ke nama ini otomatis dikenali sebagai pemasukan ke akun kamu, bukan pengeluaran.', spaceLabel: 'Ledger',
+    settingsProfile: 'PROFIL', profileRow: 'Profil', profileName: 'Nama', bankNameLabel: 'Nama di bank', bankNameHint: 'Opsional. Isi nama lengkap persis seperti di rekening bank kamu. Dipakai waktu scan: resi atau transfer yang ditujukan ke nama ini otomatis dikenali sebagai pemasukan ke akun kamu, bukan pengeluaran.', spaceLabel: 'Ledger',
     settingsMoney: 'KEUANGAN', settingsGoals: 'Target Tabungan/Bulan', settingsBudget: 'Kategori & Budget', settingsRecurring: 'Transaksi Berulang', settingsReminders: 'Pengingat',
     savingsTargetLabel: 'Target Tabungan per Bulan', savingsTargetHint: 'Realisasinya bakal keliatan di halaman Review, dibandingin sama sisa uang (pemasukan − pengeluaran − bayar hutang) tiap bulan.',
     settingsPreferences: 'PREFERENSI', settingsCurrency: 'Mata Uang', settingsFx: 'Kurs', fxUpdated: 'Diperbarui', fxUnavailable: 'Kurs terbaru tidak tersedia. Menampilkan kurs terakhir yang tersedia.', settingsLoadFail: 'Pengaturan kamu belum berhasil dimuat. Periksa koneksi lalu muat ulang.', settingsRetry: 'Muat ulang', fxGap: 'Kurs mata uang asing belum tersedia. Saldo, tagihan, dan transaksi non-Rupiah belum ikut dihitung sampai kurs berhasil dimuat (perlu koneksi internet).', fxRefresh: 'Perbarui kurs', fxNoRate: 'Kurs belum tersedia. Coba lagi sebentar.', draftSomeFailed: '{n} item belum tersimpan (saldo kurang, kurs belum ada, atau koneksi). Cek lalu coba lagi.', fxImpact: 'Akan memengaruhi akun sekitar', txCurrency: 'Mata uang transaksi', accCurrency: 'Mata uang akun', accCurrencyLocked: 'Mata uang akun tidak bisa diubah setelah dibuat.', debtImpact: 'Akan mengurangi hutang sekitar', ccyLocked: 'Mata uang tidak bisa diubah setelah dibuat.', itemCurrency: 'Mata uang', displayCurrencyNote: 'Mata uang tampilan untuk total dan ringkasan. Transaksi tetap dalam mata uang aslinya.', settingsLanguage: 'Bahasa', settingsNotifications: 'Notifikasi', settingsAppearance: 'Tampilan',
@@ -386,6 +395,15 @@ const T = {
     recurringAutoNote: 'Works for recurring expenses (rent, subscriptions) and recurring income (monthly salary). Income is logged automatically when due. Bills show up as reminders and are logged once you mark them paid.',
     obTitle: 'Welcome to REVINANCE', obSubtitle: 'Your personal finance system — built to help you understand where your money goes, where it stands, and where it\u2019s growing.',
     obStart: "Okay, Let's Go",
+    obSafeTitle: 'Safe to Spend', obSafeDesc: 'One number: how much money is truly free to use until payday, after your bills and budgets are set aside.',
+    obAiTitle: 'Log Fast with AI', obAiDesc: 'Snap receipts (up to 10 at once), share a screenshot, or just say it. Revi fills it in, you check and save.',
+    obSplit2Desc: 'Split a receipt per person, then send a short link on WhatsApp. Friends see their part without an account, and friends on Revinance can log their share in one tap.',
+    obRankTitle: 'Revi Rank', obRankDesc: 'Every day you log, your rank climbs from Rookie to Legend and Revi gets a new outfit. Missed a day? A Revi nap protects your streak.',
+    obRaporTitle: 'Report Card & Weekly Recap', obRaporDesc: 'Every Sunday Revi sends your weekly recap, and every month you get a shareable report card with a 0–100 money score.',
+    obPlanTitle: 'Budgets, Savings & Investing', obPlanDesc: 'Set spending limits per category, saving goals and an investment plan, then track your progress.',
+    obBillsTitle: 'Bills, Debts & Accounts', obBillsDesc: 'Recurring bills, instalments, paylater, debts and receivables with reminders, plus all your bank accounts, e-wallets and cash in one place.',
+    obSnapTitle: 'Revi Snap', obSnapDesc: 'iPhone only: double-tap the back of your phone when a bank or e-wallet notification shows up. Revi reads the screen and prepares the transaction for you to confirm.',
+    obCcyTravelTitle: '24 Currencies & Travel Mode', obCcyTravelDesc: 'Log in 24 currencies and see everything in the currency you choose. While travelling, Travel Mode keeps trip budgets and spending separate.',
     obMultiScanTitle: 'Scan Many Receipts at Once', obMultiScanDesc: 'One scan can read up to 10 receipts, and you can send up to 10 photos at once. Everything is read into a draft list for you to review.', obQuickAddTitle: 'AI Expense Capture', obQuickAddDesc: 'Scan screenshots, receipts, or use Quick Add and Voice to log transactions in seconds.',
     obSplitBillTitle: 'Split Bill', obSplitBillDesc: "Scan a receipt, split items among people, and quickly share each person's breakdown.",
     obBudgetTitle: 'Budget & Investment Plan', obBudgetDesc: 'Set spending limits and investment targets, then track your progress.',
@@ -441,7 +459,7 @@ const T = {
     upgradeToPro: 'Upgrade to Pro', maybeLater: 'Maybe Later',
     period7d: '7D', period1m: '1M', period3m: '3M', period1y: '1Y',
     dataAvailableSince: 'Data available since', noAccountTx: 'No transactions on this account yet.', moneyFlow: 'Money Flow',
-    settingsProfile: 'PROFILE', profileName: 'Name', bankNameLabel: 'Name on your bank account', bankNameHint: 'Optional. Your full name exactly as it appears on your bank account. Used when scanning: a receipt or transfer addressed to this name is recognised as income into your account, not an expense.', spaceLabel: 'Ledger',
+    settingsProfile: 'PROFILE', profileRow: 'Profile', profileName: 'Name', bankNameLabel: 'Name on your bank account', bankNameHint: 'Optional. Your full name exactly as it appears on your bank account. Used when scanning: a receipt or transfer addressed to this name is recognised as income into your account, not an expense.', spaceLabel: 'Ledger',
     settingsMoney: 'MONEY', settingsGoals: 'Monthly Savings Target', settingsBudget: 'Category & Budget', settingsRecurring: 'Recurring Transactions', settingsReminders: 'Reminders',
     savingsTargetLabel: 'Monthly Savings Target', savingsTargetHint: "Your progress will show on the Review page, compared against what's left each month (income − expenses − debt payments).",
     settingsPreferences: 'PREFERENCES', settingsCurrency: 'Currency', settingsFx: 'Exchange rates', fxUpdated: 'Updated', fxUnavailable: 'Latest exchange rate unavailable. Showing last available rate.', settingsLoadFail: 'Your settings could not be loaded. Check your connection and reload.', settingsRetry: 'Reload', fxGap: 'Exchange rates are not available yet. Balances, bills and transactions in other currencies are not counted until rates load (needs an internet connection).', fxRefresh: 'Refresh rates', fxNoRate: 'Exchange rate not available yet. Try again shortly.', draftSomeFailed: '{n} item(s) were not saved (not enough balance, missing exchange rate, or connection). Check and try again.', fxImpact: 'Will affect the account by about', txCurrency: 'Transaction currency', accCurrency: 'Account currency', accCurrencyLocked: "Account currency can't be changed after it's created.", debtImpact: 'Will reduce the debt by about', ccyLocked: "Currency can't be changed after it's created.", itemCurrency: 'Currency', displayCurrencyNote: 'Display currency for totals and summaries. Transactions stay in their original currency.', settingsLanguage: 'Language', settingsNotifications: 'Notifications', settingsAppearance: 'Appearance',
@@ -2752,7 +2770,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
     let pending = null; try { pending = localStorage.getItem(PLAN_KEY); } catch (e) { /* ignore */ }
     if (!pending || !loaded || !subInfo || showOnboardingWizard || showOnboarding || whatsNew) return;
     const tm = setTimeout(() => {
-      const r = intentRef.current; let seen = null; try { seen = localStorage.getItem(`fc-onboarded-v2-${r.userId}`); } catch (e) { /* ignore */ }
+      const r = intentRef.current; let seen = null; try { seen = localStorage.getItem(`fc-onboarded-v3-${r.userId}`); } catch (e) { /* ignore */ }
       if (!seen || !r.loaded || !r.subInfo || r.wizard || r.onboarding || r.whatsNew) return; // something opened meanwhile: this effect re-runs when it closes
       let v = null; try { v = localStorage.getItem(PLAN_KEY); localStorage.removeItem(PLAN_KEY); } catch (e) { /* ignore */ }
       if (!v) return;
@@ -2767,7 +2785,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
       // Versioned so a meaningful onboarding-content update (like the 8-group rewrite) shows
       // once more even to users who already dismissed an older version — otherwise the old
       // per-user localStorage flag would hide it forever, update or not.
-      const seen = localStorage.getItem(`fc-onboarded-v2-${userId}`);
+      const seen = localStorage.getItem(`fc-onboarded-v3-${userId}`);
       if (!seen) setShowOnboarding(true);
     } catch (e) { /* ignore */ }
   }, [userId]);
@@ -2783,7 +2801,7 @@ function FinanceApp({ session, theme, onThemeChange, subInfo }) {
   function closeWhatsNew() { setWhatsNew(null); try { localStorage.setItem(`fc-whatsnew-${userId}`, APP_VERSION); } catch (e) { /* ignore */ } }
   function dismissOnboarding() {
     setShowOnboarding(false);
-    try { localStorage.setItem(`fc-onboarded-v2-${userId}`, '1'); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(`fc-onboarded-v3-${userId}`, '1'); } catch (e) { /* ignore */ }
   }
 
   const t = T[lang];
@@ -11628,6 +11646,7 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
   const [showSafety, setShowSafety] = useState(false);
   const [showCapture, setShowCapture] = useState(false);
 
+  const [showProfile, setShowProfile] = useState(false);
   async function saveProfile() {
     if (!editName.trim()) return;
     setSavingProfile(true);
@@ -11670,33 +11689,12 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
           </div>
         </div>); })()}
         <div className="fc-settings-scroll">
-          {(() => { const BZ = BIZ_STR[lang] || BIZ_STR.en; return (<>
-            <div className="fc-settings-group-title">REVINANCE</div>
-            <div className="fc-settings-block" data-testid="edition-block">
-              <div className="fc-settings-row" style={{ cursor: 'default' }}>
-                <span>{BZ.rowLabel}</span>
-                <div className="fc-lang-toggle fc-mode-toggle fc-mode-toggle-text" role="tablist" aria-label={BZ.rowLabel}>
-                  <button type="button" role="tab" aria-selected={true} data-testid="edition-personal" className="fc-lang-active">{BZ.personal}</button>
-                  <span className="fc-lang-sep" aria-hidden="true">|</span>
-                  <button type="button" role="tab" aria-selected={false} data-testid="edition-business" onClick={() => setInfoPop('biz')}>{BZ.business}</button>
-                </div>
-              </div>
-            </div>
-          </>); })()}
-
-          <div className="fc-settings-group-title">{t.settingsProfile}</div>
-          <div className="fc-settings-block">
-            <label className="fc-field"><span>{t.profileName}</span><input type="text" value={editName} onChange={(e) => setEditName(e.target.value)} /></label>
-            <label className="fc-field"><span>{t.spaceLabel}</span><input type="text" value={editSpace} placeholder={displayName ? t.ledgerTitle.replace('{name}', displayName) : ''} onChange={(e) => setEditSpace(e.target.value)} /></label>
-            <label className="fc-field"><span>{t.bankNameLabel}</span><input type="text" data-testid="bank-name-input" value={editBank} autoComplete="name" onChange={(e) => setEditBank(e.target.value)} />
-              <small className="fc-field-hint" data-testid="bank-name-hint">{t.bankNameHint}</small></label>
-            <button type="button" className="fc-btn-primary" style={{ alignSelf: 'flex-start' }} disabled={savingProfile} onClick={saveProfile}>
-              {savingProfile ? <RvLoader size={14} className="fc-rvdraw-btn" /> : t.save}
-            </button>
-          </div>
-
           <div className="fc-settings-group-title">{(ACC_STR[lang] || ACC_STR.en).row}</div>
           <div className="fc-settings-block">
+            <button type="button" className="fc-settings-row" data-testid="profile-row" onClick={() => setShowProfile(true)}>
+              <span>{t.profileRow}<span style={{ display: 'block', fontSize: 11.5, opacity: 0.65, fontWeight: 400, marginTop: 2 }}>{[displayName, spaceName].filter(Boolean).join(' · ')}</span></span>
+              <ChevronRight size={15} />
+            </button>
             <button type="button" className="fc-settings-row" data-testid="account-row" onClick={() => setShowAccount(true)}>
               <span>{(ACC_STR[lang] || ACC_STR.en).title}</span>
               <span className="fc-acc-rowright"><span className={`fc-acc-chip ${isPro ? 'fc-acc-chip-pro' : ''}`}>{isPro ? 'Pro ✦' : 'Free'}</span><ChevronRight size={15} /></span>
@@ -11711,6 +11709,53 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
           <div className="fc-settings-group-title">{proStr(lang).creditsTitle}</div>
           <AiCreditsCard lang={lang} isPro={isPro} />
 
+          <div className="fc-settings-group-title">{t.settingsPreferences}</div>
+          <div className="fc-settings-block">
+            <div className="fc-settings-row" style={{ cursor: 'default' }}>
+              <span>{t.settingsLanguage}</span>
+              <button type="button" className="fc-lang-toggle" onClick={() => setLang(lang === 'id' ? 'en' : 'id')}>
+                <span className={lang === 'id' ? 'fc-lang-active' : ''}>ID</span><span className="fc-lang-sep">/</span><span className={lang === 'en' ? 'fc-lang-active' : ''}>EN</span>
+              </button>
+            </div>
+            <SettingsRow t={t} label={t.settingsNotifications} onClick={onOpenReminders} />
+            <SettingsRow t={t} label={(CAPTURE_STR[lang] || CAPTURE_STR.en).row} onClick={() => (isPro ? setShowCapture(true) : openProLock('Capture'))} />
+            <BiometricSettingRow lang={lang} userId={userId} userEmail={userEmail} />
+            <div className="fc-settings-row" style={{ cursor: 'default' }}>
+              <span>{t.settingsAppearance}</span>
+              <button type="button" className="fc-lang-toggle" onClick={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
+              </button>
+            </div>
+            <SettingsPick label={t.settingsCurrency} value={(isPro || FREE_CCY.includes(appCcy)) ? appCcy : 'IDR'} onChange={(e) => onChangeCurrency(e.target.value)}
+              display={(() => { const c = (isPro || FREE_CCY.includes(appCcy)) ? appCcy : 'IDR'; return `${CURRENCY_META[c].flag} ${c}`; })()}>
+              {CURRENCY_CODES.map(c => <option key={c} value={c}>{CURRENCY_META[c].flag} {c} · {CURRENCY_META[c].name} ({CURRENCY_META[c].symbol}){!isPro && !FREE_CCY.includes(c) ? ` ${proStr(lang).ccyProShort}` : ''}</option>)}
+            </SettingsPick>
+            <div className="fc-settings-row" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
+              <div style={{ fontSize: 11.5, opacity: 0.65, lineHeight: 1.4 }}>{t.displayCurrencyNote}</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ fontSize: 12, opacity: 0.8 }}>
+                  {t.settingsFx}{fxAt ? ` · ${t.fxUpdated} ${(() => { try { const x = new Intl.DateTimeFormat(lang === 'id' ? 'id-ID' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'short' }).format(new Date(fxAt)); return lang === 'id' ? x.replace('.', ':') : x; } catch (e) { return ''; } })()}` : ''}
+                </span>
+                <button type="button" className="fc-btn-ghost" style={{ padding: '4px 10px', fontSize: 12 }} onClick={onRefreshFx} disabled={fxRefreshing}>{fxRefreshing ? <RvLoader size={14} className="fc-rvdraw-btn" /> : t.fxRefresh}</button>
+              </div>
+              {fxFailed && <div style={{ fontSize: 11.5, color: '#c98f4f' }}>{t.fxUnavailable}</div>}
+            </div>
+            <div className="fc-settings-row" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+              <SettingsPick inline label={lang === 'id' ? 'Zona waktu' : 'Time zone'} value={appTz} onChange={(e) => onChangeTimezone(e.target.value)}
+                display={appTz && TZ_NAMES[appTz] ? TZ_NAMES[appTz] : (lang === 'id' ? 'Otomatis' : 'Automatic')}>
+                <option value="">{lang === 'id' ? 'Otomatis (perangkat)' : 'Auto (device)'}</option>
+                {TZ_OPTIONS.map(z => <option key={z} value={z}>{tzOffsetLabel(z)} · {TZ_NAMES[z]}</option>)}
+              </SettingsPick>
+              <div style={{ fontSize: 11.5, opacity: 0.65, lineHeight: 1.4 }}>{lang === 'id' ? 'Menentukan pergantian hari untuk pencatatan (termasuk scan, split bill & voice).' : 'Sets when the day rolls over for new entries (including scan, split bill & voice).'}</div>
+            </div>
+            <div className="fc-settings-row" style={{ cursor: 'default' }}>
+              <span>{t.settingsWeekStart}</span>
+              <button type="button" className="fc-lang-toggle" onClick={() => onChangeWeekStart(weekStart === 'sunday' ? 'monday' : 'sunday')}>
+                <span className={weekStart === 'sunday' ? 'fc-lang-active' : ''}>{t.weekStartSunday}</span><span className="fc-lang-sep">/</span><span className={weekStart === 'monday' ? 'fc-lang-active' : ''}>{t.weekStartMonday}</span>
+              </button>
+            </div>
+          </div>
+
           <div className="fc-settings-group-title">{t.settingsMoney}</div>
           <div className="fc-settings-block">
             <SettingsRow t={t} label={(EF_STR[lang] || EF_STR.en).title} onClick={onOpenEmergency} actionLabel={emergencyText || (EF_STR[lang] || EF_STR.en).settingsHint} />
@@ -11724,6 +11769,15 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
                 <span>{RH.label}<span style={{ display: 'block', fontSize: 11.5, opacity: 0.65, fontWeight: 400, marginTop: 2 }}>{RH.hint}</span></span>
                 <button type="button" data-testid="recurring-home-toggle" className={`fc-toggle-switch ${recurringInHome ? 'fc-toggle-switch-on' : ''}`} onClick={() => onChangeRecurringInHome(!recurringInHome)} aria-pressed={recurringInHome} aria-label={RH.label}><span className="fc-toggle-switch-dot" /></button>
               </div>); })()}
+          </div>
+
+          <div className="fc-settings-group-title">{t.settingsBudgetGroup}</div>
+          <div className="fc-settings-block">
+            <SettingsPick label={t.settingsBudgetReset} value={budgetResetDay} testId="budget-reset-day" onChange={(e) => onChangeBudgetResetDay(e.target.value)}
+              display={Number(budgetResetDay) === 1 ? t.budgetResetFirst : String(budgetResetDay)}>
+              {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d === 1 ? t.budgetResetFirst : d}</option>)}
+            </SettingsPick>
+            <div className="fc-field-note" style={{ margin: '4px 2px 12px' }}>{t.budgetResetNote}</div>
           </div>
 
           <div className="fc-settings-group-title">{(TRAVSET_STR[lang] || TRAVSET_STR.en).group}</div>
@@ -11749,74 +11803,32 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
               </>); })()}
           </div>
 
-          <div className="fc-settings-group-title">{t.settingsPreferences}</div>
-          <div className="fc-settings-block">
-            <SettingsPick label={t.settingsCurrency} value={(isPro || FREE_CCY.includes(appCcy)) ? appCcy : 'IDR'} onChange={(e) => onChangeCurrency(e.target.value)}
-              display={(() => { const c = (isPro || FREE_CCY.includes(appCcy)) ? appCcy : 'IDR'; return `${CURRENCY_META[c].flag} ${c}`; })()}>
-              {CURRENCY_CODES.map(c => <option key={c} value={c}>{CURRENCY_META[c].flag} {c} · {CURRENCY_META[c].name} ({CURRENCY_META[c].symbol}){!isPro && !FREE_CCY.includes(c) ? ` ${proStr(lang).ccyProShort}` : ''}</option>)}
-            </SettingsPick>
-            <div className="fc-settings-row" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
-              <div style={{ fontSize: 11.5, opacity: 0.65, lineHeight: 1.4 }}>{t.displayCurrencyNote}</div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ fontSize: 12, opacity: 0.8 }}>
-                  {t.settingsFx}{fxAt ? ` · ${t.fxUpdated} ${(() => { try { const x = new Intl.DateTimeFormat(lang === 'id' ? 'id-ID' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'short' }).format(new Date(fxAt)); return lang === 'id' ? x.replace('.', ':') : x; } catch (e) { return ''; } })()}` : ''}
-                </span>
-                <button type="button" className="fc-btn-ghost" style={{ padding: '4px 10px', fontSize: 12 }} onClick={onRefreshFx} disabled={fxRefreshing}>{fxRefreshing ? <RvLoader size={14} className="fc-rvdraw-btn" /> : t.fxRefresh}</button>
-              </div>
-              {fxFailed && <div style={{ fontSize: 11.5, color: '#c98f4f' }}>{t.fxUnavailable}</div>}
-            </div>
-            <div className="fc-settings-row" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
-              <SettingsPick inline label={lang === 'id' ? 'Zona waktu' : 'Time zone'} value={appTz} onChange={(e) => onChangeTimezone(e.target.value)}
-                display={appTz && TZ_NAMES[appTz] ? TZ_NAMES[appTz] : (lang === 'id' ? 'Otomatis' : 'Automatic')}>
-                <option value="">{lang === 'id' ? 'Otomatis (perangkat)' : 'Auto (device)'}</option>
-                {TZ_OPTIONS.map(z => <option key={z} value={z}>{tzOffsetLabel(z)} · {TZ_NAMES[z]}</option>)}
-              </SettingsPick>
-              <div style={{ fontSize: 11.5, opacity: 0.65, lineHeight: 1.4 }}>{lang === 'id' ? 'Menentukan pergantian hari untuk pencatatan (termasuk scan, split bill & voice).' : 'Sets when the day rolls over for new entries (including scan, split bill & voice).'}</div>
-            </div>
-            <div className="fc-settings-row" style={{ cursor: 'default' }}>
-              <span>{t.settingsLanguage}</span>
-              <button type="button" className="fc-lang-toggle" onClick={() => setLang(lang === 'id' ? 'en' : 'id')}>
-                <span className={lang === 'id' ? 'fc-lang-active' : ''}>ID</span><span className="fc-lang-sep">/</span><span className={lang === 'en' ? 'fc-lang-active' : ''}>EN</span>
-              </button>
-            </div>
-            <SettingsRow t={t} label={t.settingsNotifications} onClick={onOpenReminders} />
-            <BiometricSettingRow lang={lang} userId={userId} userEmail={userEmail} />
-            <div className="fc-settings-row" style={{ cursor: 'default' }}>
-              <span>{t.settingsAppearance}</span>
-              <button type="button" className="fc-lang-toggle" onClick={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}>
-                {theme === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
-              </button>
-            </div>
-            <div className="fc-settings-row" style={{ cursor: 'default' }}>
-              <span>{t.settingsWeekStart}</span>
-              <button type="button" className="fc-lang-toggle" onClick={() => onChangeWeekStart(weekStart === 'sunday' ? 'monday' : 'sunday')}>
-                <span className={weekStart === 'sunday' ? 'fc-lang-active' : ''}>{t.weekStartSunday}</span><span className="fc-lang-sep">/</span><span className={weekStart === 'monday' ? 'fc-lang-active' : ''}>{t.weekStartMonday}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="fc-settings-group-title">{t.settingsBudgetGroup}</div>
-          <div className="fc-settings-block">
-            <SettingsPick label={t.settingsBudgetReset} value={budgetResetDay} testId="budget-reset-day" onChange={(e) => onChangeBudgetResetDay(e.target.value)}
-              display={Number(budgetResetDay) === 1 ? t.budgetResetFirst : String(budgetResetDay)}>
-              {Array.from({ length: 31 }, (_, i) => i + 1).map(d => <option key={d} value={d}>{d === 1 ? t.budgetResetFirst : d}</option>)}
-            </SettingsPick>
-            <div className="fc-field-note" style={{ margin: '4px 2px 12px' }}>{t.budgetResetNote}</div>
-          </div>
-
           <div className="fc-settings-group-title">{t.settingsData}</div>
           <div className="fc-settings-block">
             <SettingsRow t={t} label={t.settingsImportExport} onClick={onExportData} actionLabel={t.settingsExportAction} actionIcon={<Download size={13} />} />
             <SettingsRow t={t} label={(IMPORT_STR[lang] || IMPORT_STR.en).row} onClick={() => setShowImport(true)} actionLabel={(IMPORT_STR[lang] || IMPORT_STR.en).action} actionIcon={<Upload size={13} />} />
             <RestoreRow t={t} lang={lang} onExport={onExportData} />
             <SettingsRow t={t} label={(SAFE_STR[lang] || SAFE_STR.en).row} onClick={() => setShowSafety(true)} />
-            <SettingsRow t={t} label={(CAPTURE_STR[lang] || CAPTURE_STR.en).row} onClick={() => (isPro ? setShowCapture(true) : openProLock('Capture'))} />
           </div>
 
           <div className="fc-settings-group-title">{(INSTALL_STR[lang] || INSTALL_STR.en).group}</div>
           <div className="fc-settings-block">
             <SettingsRow t={t} label={(INSTALL_STR[lang] || INSTALL_STR.en).row} onClick={() => setShowInstall(true)} />
           </div>
+
+          {(() => { const BZ = BIZ_STR[lang] || BIZ_STR.en; return (<>
+            <div className="fc-settings-group-title">REVINANCE</div>
+            <div className="fc-settings-block" data-testid="edition-block">
+              <div className="fc-settings-row" style={{ cursor: 'default' }}>
+                <span>{BZ.rowLabel}</span>
+                <div className="fc-lang-toggle fc-mode-toggle fc-mode-toggle-text" role="tablist" aria-label={BZ.rowLabel}>
+                  <button type="button" role="tab" aria-selected={true} data-testid="edition-personal" className="fc-lang-active">{BZ.personal}</button>
+                  <span className="fc-lang-sep" aria-hidden="true">|</span>
+                  <button type="button" role="tab" aria-selected={false} data-testid="edition-business" onClick={() => setInfoPop('biz')}>{BZ.business}</button>
+                </div>
+              </div>
+            </div>
+          </>); })()}
 
           <div className="fc-settings-group-title">{t.settingsSupport}</div>
           <div className="fc-settings-block">
@@ -11828,6 +11840,20 @@ function SettingsPanel({ accounts, transactions, transfers, onImportStatement, o
           </div>
         </div>
       </div>
+      {showProfile && (
+        <div className="fc-modal-backdrop" onClick={() => setShowProfile(false)}>
+          <div className="fc-modal" data-testid="profile-sheet" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440 }}>
+            <div className="fc-modal-header"><span>{t.profileRow}</span><button type="button" className="fc-icon-btn" aria-label="Close" onClick={() => setShowProfile(false)}><X size={16} /></button></div>
+            <label className="fc-field"><span>{t.profileName}</span><input type="text" value={editName} onChange={(e) => setEditName(e.target.value)} /></label>
+            <label className="fc-field"><span>{t.spaceLabel}</span><input type="text" value={editSpace} placeholder={displayName ? t.ledgerTitle.replace('{name}', displayName) : ''} onChange={(e) => setEditSpace(e.target.value)} /></label>
+            <label className="fc-field"><span>{t.bankNameLabel}</span><input type="text" data-testid="bank-name-input" value={editBank} autoComplete="name" onChange={(e) => setEditBank(e.target.value)} />
+              <small className="fc-field-hint" data-testid="bank-name-hint">{t.bankNameHint}</small></label>
+            <button type="button" className="fc-btn-primary" style={{ alignSelf: 'flex-start' }} disabled={savingProfile} onClick={async () => { await saveProfile(); setShowProfile(false); }}>
+              {savingProfile ? <RvLoader size={14} className="fc-rvdraw-btn" /> : t.save}
+            </button>
+          </div>
+        </div>
+      )}
       {showInstall && <InstallGuideModal lang={lang} onClose={() => setShowInstall(false)} />}
       {showCapture && <CaptureSetupModal lang={lang} onClose={() => setShowCapture(false)} />}
       {showSafety && <DataSafetyModal lang={lang} onClose={() => setShowSafety(false)} onOpenPolicy={() => { setShowSafety(false); setStaticDoc('privacy'); }} />}
@@ -13157,19 +13183,19 @@ function OnboardingWizard({ t, theme, lang, onFinish }) {
 
 function OnboardingModal({ t, onDismiss }) {
   const free = [
-    { icon: Camera, title: t.obMultiScanTitle, desc: t.obMultiScanDesc },
-    { icon: Sparkles, title: t.obQuickAddTitle, desc: t.obQuickAddDesc },
-    { icon: Receipt, title: t.obSplitBillTitle, desc: t.obSplitBillDesc },
-    { icon: AlertCircle, title: t.obBudgetTitle, desc: t.obBudgetDesc },
-    { icon: PiggyBank, title: t.obSavingGoalsTitle, desc: t.obSavingGoalsDesc },
-    { icon: Repeat, title: t.obRecurringTitle, desc: t.obRecurringDesc },
-    { icon: Landmark, title: t.obAccountsTitle, desc: t.obAccountsDesc },
+    { icon: Sparkles, title: t.obAiTitle, desc: t.obAiDesc },
+    { icon: Wallet, title: t.obSafeTitle, desc: t.obSafeDesc },
+    { icon: Receipt, title: t.obSplitBillTitle, desc: t.obSplit2Desc },
+    { icon: Trophy, title: t.obRankTitle, desc: t.obRankDesc },
+    { icon: Star, title: t.obRaporTitle, desc: t.obRaporDesc },
+    { icon: PiggyBank, title: t.obPlanTitle, desc: t.obPlanDesc },
+    { icon: Landmark, title: t.obBillsTitle, desc: t.obBillsDesc },
     { icon: FileText, title: t.obReportTitle, desc: t.obReportDesc },
   ];
   const pro = [
+    { icon: Smartphone, title: t.obSnapTitle, desc: t.obSnapDesc },
     { icon: PieIcon, title: t.obPortfolioTitle, desc: t.obPortfolioDesc },
-    { icon: Globe, title: t.obCurrencyTitle, desc: t.obCurrencyDesc },
-    { icon: Plane, title: t.obTravelTitle, desc: t.obTravelDesc },
+    { icon: Globe, title: t.obCcyTravelTitle, desc: t.obCcyTravelDesc },
     { icon: BarChart3, title: t.obAdvancedTitle, desc: t.obAdvancedDesc },
   ];
   const row = (it, i, isPro) => (
@@ -15250,7 +15276,7 @@ const CSS = `
 .fc-settings-panel { background: var(--fc-surface); border: 1px solid var(--fc-border); border-radius: 24px; width: min(440px, 92vw); max-height: 85vh; display: flex; flex-direction: column; }
 .fc-settings-panel > .fc-modal-header { padding: 22px 22px 14px; }
 .fc-settings-scroll { overflow-y: auto; padding: 4px 22px 22px; }
-.fc-settings-group-title { font-size: 11px; letter-spacing: 0.8px; color: var(--fc-text-dim); margin: 18px 0 8px; }
+.fc-settings-group-title { font-size: 11px; letter-spacing: 0.8px; color: var(--fc-text-dim); margin: 18px 0 8px; text-transform: uppercase; }
 .fc-settings-block { background: var(--fc-surface2); border-radius: 18px; padding: 4px 14px; display: flex; flex-direction: column; }
 .fc-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: none; border: none; border-bottom: 1px solid var(--fc-border); color: var(--fc-text); padding: 13px 0; font-size: 13.5px; cursor: pointer; text-align: left; text-decoration: none; }
 .fc-settings-row-bio { gap: 18px; padding-top: 14px; padding-bottom: 14px; }

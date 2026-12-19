@@ -64,3 +64,15 @@ pushed.root.unmount();
   eq('split share opens the add form with my share, no AI read, key consumed', [!!amt2 && /311/.test(amt2.value), sent, localStorage.getItem('rv_split_add')], [true, null, null]);
   sm.root.unmount();
 }
+
+// --- Settings: profile is one row; the form opens in its own sheet
+{
+  const sm2 = await mount({ ...seed, finance_captures: [] }, null, { subInfo: { status: 'active' } }); await tick(300);
+  sm2.el.querySelector('.fc-avatar-btn').click(); await tick(150);
+  document.querySelector('.fc-account-row').click(); await tick(200);
+  const row = document.querySelector('[data-testid="profile-row"]');
+  eq('profile is a single row showing the name', !!row && /Vaza/.test(row.textContent) && !document.querySelector('[data-testid="bank-name-input"]'), true);
+  if (row) { row.click(); await tick(100); }
+  eq('tapping it opens the profile sheet with the fields', !!document.querySelector('[data-testid="profile-sheet"] [data-testid="bank-name-input"]'), true);
+  sm2.root.unmount();
+}
